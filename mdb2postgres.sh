@@ -6,7 +6,7 @@
 
 DBMS=postgres
 DBUSER=rfda
-export PGHOST=localhost
+# export PGHOST=localhost
 
 
 MDB=${1:-TEST.mdb}
