@@ -3,16 +3,17 @@ let s:so_save = &g:so | let s:siso_save = &g:siso | setg so=0 siso=0 | setl so=-
 let v:this_session=expand("<sfile>:p")
 silent only
 silent tabonly
-cd ~/PDP-Alpha/pgdata
+cd ~/rfda/source
 if expand('%') == '' && !&modified && line('$') <= 1 && getline(1) == ''
   let s:wipebuf = bufnr('%')
 endif
 set shortmess=aoO
 argglobal
 %argdel
-$argadd pg_hba.conf
-edit ~/PDP-Alpha/pgdata/pg_hba.conf
+$argadd ~/rfda/config/settings/base.py
+edit ~/rfda/source/admin.py
 argglobal
+balt ~/rfda/source/models.py
 setlocal fdm=manual
 setlocal fde=0
 setlocal fmr={{{,}}}
@@ -23,26 +24,28 @@ setlocal fdn=20
 setlocal fen
 silent! normal! zE
 let &fdl = &fdl
-let s:l = 89 - ((19 * winheight(0) + 16) / 33)
+let s:l = 5 - ((4 * winheight(0) + 35) / 71)
 if s:l < 1 | let s:l = 1 | endif
 keepjumps exe s:l
 normal! zt
-keepjumps 89
+keepjumps 5
 normal! 0
 tabnext 1
-badd +0 ~/PDP-Alpha/pgdata/pg_hba.conf
+badd +117 ~/rfda/config/settings/base.py
+badd +1 ~/rfda/config/settings/local.py
+badd +595 ~/rfda/source/models.py
+badd +0 ~/rfda/source/admin.py
 if exists('s:wipebuf') && len(win_findbuf(s:wipebuf)) == 0 && getbufvar(s:wipebuf, '&buftype') isnot# 'terminal'
   silent exe 'bwipe ' . s:wipebuf
 endif
 unlet! s:wipebuf
-set winheight=1 winwidth=20 shortmess=filnxtToOF
+set winheight=1 winwidth=20 shortmess=filnxtToOFc
 let s:sx = expand("<sfile>:p:r")."x.vim"
 if filereadable(s:sx)
   exe "source " . fnameescape(s:sx)
 endif
 let &g:so = s:so_save | let &g:siso = s:siso_save
 set hlsearch
-nohlsearch
 doautoall SessionLoadPost
 unlet SessionLoad
 " vim: set ft=vim :
