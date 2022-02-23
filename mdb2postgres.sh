@@ -31,12 +31,12 @@ fi
 checkdb=`psql -U postgres -qA -t postgres -c "SELECT datname FROM pg_database where datname='${lMdbBASE}'"`
 if [[ ${checkdb} == ${lMdbBASE} ]]; then
     # backup existed database first
-    pg_dump ${lMdbBASE} | gzip > ${lMdbBASE}.sql.gz
-    dropdb ${lMdbBASE}
+    pg_dump -U postgres ${lMdbBASE} | gzip > ${lMdbBASE}.sql.gz
+    dropdb -U postgres ${lMdbBASE}
 fi
 
 # create database and import table schema
-createdb -O $DBUSER ${lMdbBASE}
+createdb -U postgres -O $DBUSER ${lMdbBASE}
 # mdb-schema ${MDB} ${DBMS} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${lMdbBASE}
 mdb-schema ${MDB} ${DBMS} |  psql -U $DBUSER -d ${lMdbBASE}
 psql -U postgres -d ${lMdbBASE} <<END
