@@ -1,0 +1,7 @@
+from django.apps import AppConfig
+
+
+class SourceConfig(AppConfig):
+    # default_auto_field = 'django.db.models.BigAutoField'
+    default_auto_field = "django.db.models.AutoField"
+    name = "source"
