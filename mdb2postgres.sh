@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+
+# install mdbtools first!
+# mdbtools: https://github.com/brianb/mdbtools
+# ref: https://wiki.postgresql.org/wiki/Converting_from_other_Databases_to_PostgreSQL
+
+DBMS=postgres
+DBUSER=rfda
+export PGHOST=localhost
+
+
+MDB=${1:-TEST.mdb}
+
+# extract the mdb file basename, and substitute upcase letters to lowercase
+if [[ $MDB == *.mdb ]] ; then
+  MdbBASE=`basename ${MDB} .mdb`
+  lMdbBASE=`basename ${MDB} .mdb | tr 'A-Z' 'a-z'`
+else
+  MdbBASE=`basename ${MDB} .accdb`
+  lMdbBASE=`basename ${MDB} .accdb | tr 'A-Z' 'a-z'`
+fi
+
+echo "... Processing ${MdbBASE}"
+# create mdb file basename and create directory for output
+if [ ! -d ${lMdbBASE} ]; then
+    mkdir -p ${lMdbBASE}
+fi
+
+# check if the target database exists or not
+# if the database exists, back it up first
+checkdb=`psql -U postgres -qA -t postgres -c "SELECT datname FROM pg_database where datname='${lMdbBASE}'"`
+if [[ ${checkdb} == ${lMdbBASE} ]]; then
+    # backup existed database first
+    pg_dump ${lMdbBASE} | gzip > ${lMdbBASE}.sql.gz
+    dropdb ${lMdbBASE}
+fi
+
+# create database and import table schema
+createdb -O $DBUSER ${lMdbBASE}
+# mdb-schema ${MDB} ${DBMS} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${lMdbBASE}
+mdb-schema ${MDB} ${DBMS} |  psql -U $DBUSER -d ${lMdbBASE}
+psql -U postgres -d ${lMdbBASE} <<END
+UPDATE pg_cast SET castcontext = 'a' WHERE oid IN (
+  SELECT c.oid
+  FROM pg_cast c
+  inner join pg_type src ON src.oid = c.castsource
+  inner join pg_type tgt ON tgt.oid = c.casttarget
+  WHERE (src.typname ILIKE '%int%' AND tgt.typname ILIKE 'bool%')
+);
+END
+
+
+# import data
+for T in $(mdb-tables ${MDB}); do
+    mdb-export ${MDB} ${T} > ${lMdbBASE}/${T}.csv
+    # mdb-export -q "'" -I ${DBMS} ${MDB} ${T} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${lMdbBASE}
+    mdb-export -q "'" -I ${DBMS} ${MDB} ${T} | psql -U $DBUSER -d ${lMdbBASE}
+done
