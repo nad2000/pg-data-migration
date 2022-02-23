@@ -272,3 +272,5 @@ tags
 rfda/media/
 
 .pytest_cache/
+.session.vim
+tags.tmp

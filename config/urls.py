@@ -1,4 +1,6 @@
 from django.conf import settings
+from django.views.decorators.cache import cache_page
+from django.http import HttpResponse
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
@@ -9,9 +11,7 @@ from rest_framework.authtoken.views import obtain_auth_token
 
 urlpatterns = [
     path("", TemplateView.as_view(template_name="pages/home.html"), name="home"),
-    path(
-        "about/", TemplateView.as_view(template_name="pages/about.html"), name="about"
-    ),
+    path("about/", TemplateView.as_view(template_name="pages/about.html"), name="about"),
     # Django Admin, use {% url 'admin:index' %}
     path(settings.ADMIN_URL, admin.site.urls),
     # User management
@@ -31,6 +31,14 @@ urlpatterns += [
         "api/docs/",
         SpectacularSwaggerView.as_view(url_name="api-schema"),
         name="api-docs",
+    ),
+    path(
+        "robots.txt",
+        cache_page(None)(
+            lambda *args, **kwargs: HttpResponse(
+                "User-agent: *\nDisallow: /", content_type="text/plain"
+            )
+        ),
     ),
 ]
 
