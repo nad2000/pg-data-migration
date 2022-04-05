@@ -51,8 +51,9 @@ END
 
 
 # import data
-for T in $(mdb-tables "${MDB}"); do
-    mdb-export "${MDB}" ${T} > ${lMdbBASE}/${T}.csv
-    # mdb-export -q "'" -I ${DBMS} "${MDB}" ${T} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${lMdbBASE}
-    mdb-export -q "'" -I ${DBMS} "${MDB}" ${T} | psql -U $DBUSER -d ${lMdbBASE}
+mdb-tables -1 "${MDB}" | while read T ; do
+  echo "*** ${T}"
+  mdb-export "${MDB}" "${T}" > "${lMdbBASE}/${T}.csv"
+  # mdb-export -q "'" -I ${DBMS} "${MDB}" ${T} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${lMdbBASE}
+  mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" | psql -U $DBUSER -d ${lMdbBASE}
 done
