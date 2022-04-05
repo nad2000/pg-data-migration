@@ -9,15 +9,15 @@ DBUSER=rfda
 # export PGHOST=localhost
 
 
-MDB=${1:-TEST.mdb}
+MDB="${1:-TEST.mdb}"
 
 # extract the mdb file basename, and substitute upcase letters to lowercase
 if [[ $MDB == *.mdb ]] ; then
-  MdbBASE=`basename ${MDB} .mdb`
-  lMdbBASE=`basename ${MDB} .mdb | tr 'A-Z' 'a-z'`
+  MdbBASE=`basename "${MDB}" .mdb`
+  lMdbBASE=`basename "${MDB}" .mdb | tr 'A-Z' 'a-z'`
 else
-  MdbBASE=`basename ${MDB} .accdb`
-  lMdbBASE=`basename ${MDB} .accdb | tr 'A-Z' 'a-z'`
+  MdbBASE=`basename "${MDB}" .accdb`
+  lMdbBASE=`basename "${MDB}" .accdb | tr 'A-Z' 'a-z'`
 fi
 
 echo "... Processing ${MdbBASE}"
@@ -37,8 +37,8 @@ fi
 
 # create database and import table schema
 createdb -U postgres -O $DBUSER ${lMdbBASE}
-# mdb-schema ${MDB} ${DBMS} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${lMdbBASE}
-mdb-schema ${MDB} ${DBMS} |  psql -U $DBUSER -d ${lMdbBASE}
+# mdb-schema "${MDB}" ${DBMS} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${lMdbBASE}
+mdb-schema "${MDB}" ${DBMS} |  psql -U $DBUSER -d ${lMdbBASE}
 psql -U postgres -d ${lMdbBASE} <<END
 UPDATE pg_cast SET castcontext = 'a' WHERE oid IN (
   SELECT c.oid
@@ -51,8 +51,8 @@ END
 
 
 # import data
-for T in $(mdb-tables ${MDB}); do
-    mdb-export ${MDB} ${T} > ${lMdbBASE}/${T}.csv
-    # mdb-export -q "'" -I ${DBMS} ${MDB} ${T} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${lMdbBASE}
-    mdb-export -q "'" -I ${DBMS} ${MDB} ${T} | psql -U $DBUSER -d ${lMdbBASE}
+for T in $(mdb-tables "${MDB}"); do
+    mdb-export "${MDB}" ${T} > ${lMdbBASE}/${T}.csv
+    # mdb-export -q "'" -I ${DBMS} "${MDB}" ${T} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${lMdbBASE}
+    mdb-export -q "'" -I ${DBMS} "${MDB}" ${T} | psql -U $DBUSER -d ${lMdbBASE}
 done

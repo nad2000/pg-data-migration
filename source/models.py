@@ -17,7 +17,7 @@ class ArFundsRequested(models.Model):
 
     class Meta:
         managed = False
-        db_table = "ar_funds_requested"
+        db_table = "Ar_Funds_Requested"
 
 
 class ArPanelFull(models.Model):
@@ -26,7 +26,7 @@ class ArPanelFull(models.Model):
 
     class Meta:
         managed = False
-        db_table = "ar_panel_full"
+        db_table = "Ar_Panel_Full"
 
 
 class ArPanelPreliminary(models.Model):
@@ -35,7 +35,7 @@ class ArPanelPreliminary(models.Model):
 
     class Meta:
         managed = False
-        db_table = "ar_panel_preliminary"
+        db_table = "Ar_Panel_Preliminary"
 
 
 class ArProposalFull(models.Model):
@@ -56,7 +56,7 @@ class ArProposalFull(models.Model):
 
     class Meta:
         managed = False
-        db_table = "ar_proposal_full"
+        db_table = "Ar_Proposal_Full"
 
 
 class ArProposalFullTeam(models.Model):
@@ -70,7 +70,7 @@ class ArProposalFullTeam(models.Model):
 
     class Meta:
         managed = False
-        db_table = "ar_proposal_full_team"
+        db_table = "Ar_Proposal_Full_Team"
 
 
 class ArProposalPrelimTeam(models.Model):
@@ -83,8 +83,8 @@ class ArProposalPrelimTeam(models.Model):
 
     class Meta:
         managed = False
-        db_table = "ar_proposal_prelim_team"
-        unique_together = (("proposal", "code"),)
+        db_table = "Ar_Proposal_Prelim_Team"
+        unique_together = (("Proposal", "Code"),)
 
 
 class ArProposalPreliminary(models.Model):
@@ -102,7 +102,7 @@ class ArProposalPreliminary(models.Model):
 
     class Meta:
         managed = False
-        db_table = "ar_proposal_preliminary"
+        db_table = '"Ar_Proposal_Preliminary"'
 
 
 class ArRccFull(models.Model):
@@ -111,7 +111,7 @@ class ArRccFull(models.Model):
 
     class Meta:
         managed = False
-        db_table = "ar_rcc_full"
+        db_table = "Ar_Rcc_Full"
 
 
 class ArRccPreliminary(models.Model):
@@ -120,7 +120,7 @@ class ArRccPreliminary(models.Model):
 
     class Meta:
         managed = False
-        db_table = "ar_rcc_preliminary"
+        db_table = "Ar_Rcc_Preliminary"
 
 
 class Committee(models.Model):
@@ -133,8 +133,8 @@ class Committee(models.Model):
 
     class Meta:
         managed = False
-        db_table = "committee"
-        unique_together = (("person", "elected"),)
+        db_table = "Committee"
+        unique_together = (("Person", "Elected"),)
 
 
 class Contract(models.Model):
@@ -159,7 +159,7 @@ class Contract(models.Model):
 
     class Meta:
         managed = False
-        db_table = "contract"
+        db_table = "Contract"
 
 
 class ContractAllocations(models.Model):
@@ -181,7 +181,7 @@ class ContractAllocations(models.Model):
 
     class Meta:
         managed = False
-        db_table = "contract_allocations"
+        db_table = "Contract_Allocations"
 
 
 class ContractLogs(models.Model):
@@ -191,7 +191,7 @@ class ContractLogs(models.Model):
 
     class Meta:
         managed = False
-        db_table = "contract_logs"
+        db_table = "Contract_Logs"
 
 
 class ContractPartner(models.Model):
@@ -202,8 +202,8 @@ class ContractPartner(models.Model):
 
     class Meta:
         managed = False
-        db_table = "contract_partner"
-        unique_together = (("contract", "partner"),)
+        db_table = "Contract_Partner"
+        unique_together = (("Contract", "Partner"),)
 
 
 class ContractTeam(models.Model):
@@ -219,7 +219,7 @@ class ContractTeam(models.Model):
 
     class Meta:
         managed = False
-        db_table = "contract_team"
+        db_table = "Contract_Team"
 
 
 class ContractVisits(models.Model):
