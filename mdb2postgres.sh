@@ -10,15 +10,11 @@ DBUSER=rfda
 
 
 MDB="${1:-TEST.mdb}"
+EXT="${MDB##*.}"
 
 # extract the mdb file basename, and substitute upcase letters to lowercase
-if [[ $MDB == *.mdb ]] ; then
-  MdbBASE=`basename "${MDB}" .mdb`
-  lMdbBASE=`basename "${MDB}" .mdb | tr 'A-Z' 'a-z'`
-else
-  MdbBASE=`basename "${MDB}" .accdb`
-  lMdbBASE=`basename "${MDB}" .accdb | tr 'A-Z' 'a-z'`
-fi
+MdbBASE=`basename "${MDB}" ".${EXT}"`
+lMdbBASE=`basename "${MDB}" ".${EXT}" | tr 'A-Z' 'a-z'`
 
 echo "... Processing ${MdbBASE}"
 # create mdb file basename and create directory for output
@@ -38,7 +34,8 @@ fi
 # create database and import table schema
 createdb -U postgres -O $DBUSER ${lMdbBASE}
 # mdb-schema "${MDB}" ${DBMS} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${lMdbBASE}
-mdb-schema "${MDB}" ${DBMS} |  psql -U $DBUSER -d ${lMdbBASE}
+mdb-schema "${MDB}" ${DBMS} > "${lMdbBASE}/db-schema.sql"
+psql -U $DBUSER -d ${lMdbBASE} < "${lMdbBASE}/db-schema.sql"
 psql -U postgres -d ${lMdbBASE} <<END
 UPDATE pg_cast SET castcontext = 'a' WHERE oid IN (
   SELECT c.oid
@@ -54,6 +51,8 @@ END
 mdb-tables -1 "${MDB}" | while read T ; do
   echo "*** ${T}"
   mdb-export "${MDB}" "${T}" > "${lMdbBASE}/${T}.csv"
+  mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" > "${lMdbBASE}/${T}.data.sql"
   # mdb-export -q "'" -I ${DBMS} "${MDB}" ${T} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${lMdbBASE}
-  mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" | psql -U $DBUSER -d ${lMdbBASE}
+  # mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" | psql -U $DBUSER -d ${lMdbBASE}
+  psql -U $DBUSER -d ${lMdbBASE} < "${lMdbBASE}/${T}.data.sql"
 done
