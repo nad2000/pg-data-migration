@@ -84,7 +84,7 @@ class ArProposalPrelimTeam(models.Model):
     class Meta:
         managed = False
         db_table = "Ar_Proposal_Prelim_Team"
-        unique_together = (("Proposal", "Code"),)
+        unique_together = (("proposal", "code"),)
 
 
 class ArProposalPreliminary(models.Model):
@@ -134,7 +134,7 @@ class Committee(models.Model):
     class Meta:
         managed = False
         db_table = "Committee"
-        unique_together = (("Person", "Elected"),)
+        unique_together = (("person", "elected"),)
 
 
 class Contract(models.Model):
@@ -203,7 +203,7 @@ class ContractPartner(models.Model):
     class Meta:
         managed = False
         db_table = "Contract_Partner"
-        unique_together = (("Contract", "Partner"),)
+        unique_together = (("contract", "partner"),)
 
 
 class ContractTeam(models.Model):
@@ -715,3 +715,18 @@ class Visionmatauranga(models.Model):
     class Meta:
         managed = False
         db_table = "visionmatauranga"
+
+
+class Author(models.Model):
+    pid = models.IntegerField()
+    person = models.CharField(max_length=7)
+    seq = models.IntegerField(blank=True, null=True)
+    name = models.CharField(max_length=50, blank=True, null=True)
+    surname = models.CharField(max_length=40, blank=True, null=True)
+    firstname = models.CharField(max_length=50, blank=True, null=True)
+    initials = models.CharField(max_length=15, blank=True, null=True)
+    isi_loc = models.CharField(max_length=50, blank=True, null=True)
+
+    class Meta:
+        managed = False
+        db_table = "author"

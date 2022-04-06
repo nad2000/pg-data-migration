@@ -582,3 +582,22 @@ class ToaMasterAdmin(admin.ModelAdmin):
 class VisionmataurangaAdmin(admin.ModelAdmin):
     list_display = ("id", "innovation", "taiao", "hauora", "matauranga")
     list_filter = ("innovation", "taiao", "hauora", "matauranga")
+
+
+@admin.register(Author)
+class AuthorAdmin(admin.ModelAdmin):
+    list_display = (
+        "pid",
+        "person",
+        "seq",
+        "name",
+        "surname",
+        "firstname",
+        "initials",
+        "isi_loc",
+    )
+    search_fields = (
+        "name",
+        "surname",
+        "firstname",
+    )
