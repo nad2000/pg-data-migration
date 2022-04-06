@@ -7,6 +7,8 @@
 DBMS=postgres
 DBUSER=rfda
 # export PGHOST=localhost
+export PGDATABASE=${2:-rfda}
+export PGUSER=$DBUSER
 
 
 MDB="${1:-TEST.mdb}"
@@ -14,32 +16,33 @@ EXT="${MDB##*.}"
 
 # extract the mdb file basename, and substitute upcase letters to lowercase
 MdbBASE=`basename "${MDB}" ".${EXT}"`
-lMdbBASE=`basename "${MDB}" ".${EXT}" | tr 'A-Z' 'a-z'`
+SCHEMA=`basename "${MDB}" ".${EXT}" | tr 'A-Z' 'a-z'`
 
 echo "... Processing ${MdbBASE}"
 # create mdb file basename and create directory for output
-if [ ! -d ${lMdbBASE} ]; then
-    mkdir -p ${lMdbBASE}
+if [ ! -d ${SCHEMA} ]; then
+    mkdir -p ${SCHEMA}
 fi
 
 # check if the target database exists or not
 # if the database exists, back it up first
-checkdb=`psql -U postgres -qA -t postgres -c "SELECT datname FROM pg_database where datname='${lMdbBASE}'"`
-if [[ ${checkdb} == ${lMdbBASE} ]]; then
-    # backup existed database first
-    pg_dump -U postgres ${lMdbBASE} | gzip > ${lMdbBASE}.sql.gz
-    dropdb -U postgres ${lMdbBASE}
-fi
+## checkdb=`psql -U postgres -qA -t postgres -c "SELECT datname FROM pg_database where datname='${SCHEMA}'"`
+## if [[ ${checkdb} == ${SCHEMA} ]]; then
+##     # backup existed database first
+##     pg_dump -U postgres ${SCHEMA} | gzip > ${SCHEMA}.sql.gz
+##     dropdb -U postgres ${SCHEMA}
+    psql -U postgres -d "${PGDATABASE}" -c "DROP SCHEMA IF EXISTS \"${SCHEMA}\" CASCADE;"
+## fi
 
 # create database and import table schema
-createdb -U postgres -O $DBUSER ${lMdbBASE}
-# mdb-schema "${MDB}" ${DBMS} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${lMdbBASE}
-psql -U $DBUSER -d "${lMdbBASE}" -c "CREATE SCHEMA IF NOT EXISTS \"${lMdbBASE}\";"
-mdb-schema "${MDB}" ${DBMS} > "${lMdbBASE}/db-schema.sql"
-sed -i "/SET / a SET search_path=\"${lMdbBASE}\",public;" "${lMdbBASE}/db-schema.sql"
-sed -i "s/CREATE TABLE IF NOT EXISTS /\0 \"${lMdbBASE}\"./" "${lMdbBASE}/db-schema.sql"
-psql -U $DBUSER -d ${lMdbBASE} -f "${lMdbBASE}/db-schema.sql"
-psql -U postgres -d ${lMdbBASE} <<END
+## createdb -U postgres -O $DBUSER ${SCHEMA}
+# mdb-schema "${MDB}" ${DBMS} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${SCHEMA}
+psql -U $DBUSER -c "CREATE SCHEMA IF NOT EXISTS \"${SCHEMA}\";"
+mdb-schema "${MDB}" ${DBMS} > "${SCHEMA}/db-schema.sql"
+sed -i "/SET / a SET search_path=\"${SCHEMA}\",public;" "${SCHEMA}/db-schema.sql"
+sed -i "s/CREATE TABLE IF NOT EXISTS /\0 \"${SCHEMA}\"./" "${SCHEMA}/db-schema.sql"
+psql -U $DBUSER -f "${SCHEMA}/db-schema.sql"
+psql -U postgres -d "${PGDATABASE}" <<END
 UPDATE pg_cast SET castcontext = 'a' WHERE oid IN (
   SELECT c.oid
   FROM pg_cast c
@@ -53,10 +56,10 @@ END
 # import data
 mdb-tables -1 "${MDB}" | while read T ; do
   echo "*** ${T}"
-  mdb-export "${MDB}" "${T}" > "${lMdbBASE}/${T}.csv"
-  mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" > "${lMdbBASE}/${T}.data.sql"
-  sed -i "1 i SET search_path=\"${lMdbBASE}\",public;" "${lMdbBASE}/${T}.data.sql"
-  # mdb-export -q "'" -I ${DBMS} "${MDB}" ${T} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${lMdbBASE}
-  # mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" | psql -U $DBUSER -d ${lMdbBASE}
-  psql -U $DBUSER -d "${lMdbBASE}" -f "${lMdbBASE}/${T}.data.sql"
+  mdb-export "${MDB}" "${T}" > "${SCHEMA}/${T}.csv"
+  mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" > "${SCHEMA}/${T}.data.sql"
+  sed -i "1 i SET search_path=\"${SCHEMA}\",public;" "${SCHEMA}/${T}.data.sql"
+  # mdb-export -q "'" -I ${DBMS} "${MDB}" ${T} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${SCHEMA}
+  # mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" | psql -U $DBUSER -d ${SCHEMA}
+  psql -U $DBUSER -f "${SCHEMA}/${T}.data.sql"
 done
