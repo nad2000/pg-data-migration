@@ -6,7 +6,9 @@
 
 DBMS=postgres
 DBUSER=rfda
-# export PGHOST=localhost
+if [ ! -f /run/postgresql/.s.PGSQL.5432 ] ; then
+  export PGHOST=localhost
+fi
 export PGDATABASE=${2:-rfda}
 export PGUSER=$DBUSER
 
