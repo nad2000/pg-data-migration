@@ -54,9 +54,61 @@ UPDATE pg_cast SET castcontext = 'a' WHERE oid IN (
 );
 END
 
+IGNORE="""00_kmt-panellists
+00_kmt_unique_investigators
+00_panellists
+00_source_to_grid_clean
+00_temp_people-ethnicity_2_del
+00_unmatched_tidied
+anzsrc2020_seo
+applinks
+ar_proposal_full old
+ar_proposal_full_20130128
+ar_proposal_preliminary_20130128
+autfrom6904
+contract-old
+contract_partner
+copy of ar_proposal_full
+copy of contract 20200805
+copy of contract-copy_20170629
+copy of contract_20170629
+copy of contract_allocations
+copy of contract_allocations 20200805
+copy of contract_team
+copy of contract_team 20200805
+copy of proposal_preliminary
+copy of rcc_people
+dp_contract_allocations
+marsden update - schools & depts
+newpeople
+old_source
+paste errors
+proposal_abstract
+proposal_full core
+proposal_full_orig
+proposal_full_partner
+proposal_preliminary_backup_20190501
+pubfrom6904
+rcc_master with old codes
+rcc_people with old and new codes
+refemail
+reportprecis
+rpgroup
+rptemplate
+switchboard items
+system
+uacc
+z_rcc_match
+z_xlspubs
+zrccdetail
+zrccmaster
+zrccrefs"""
+
 
 # import data
 mdb-tables -1 "${MDB}" | while read T ; do
+  if [[ "${T}" = "Copy Of *" ]] ; then continue; fi
+  if [[ ${IGNORE} = *${T,,}* ]] ; then continue; fi
   echo "*** ${T}"
   mdb-export "${MDB}" "${T}" > "${SCHEMA}/${T}.csv"
   mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" > "${SCHEMA}/${T}.data.sql"
@@ -65,3 +117,8 @@ mdb-tables -1 "${MDB}" | while read T ; do
   # mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" | psql -U $DBUSER -d ${SCHEMA}
   psql -U $DBUSER -f "${SCHEMA}/${T}.data.sql"
 done
+
+while IFS= read -r T ; do
+  echo "*** ${T}"
+  psql -U $DBUSER -c "DROP TABLE IF EXISTS \"${SCHEMA}\".\"${T}\";"
+done <<<"$IGNORE"
