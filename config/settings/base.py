@@ -103,6 +103,7 @@ THIRD_PARTY_APPS = [
 
 LOCAL_APPS = [
     "rfda.users",
+    "stage",
     "source",
     # Your stuff: custom apps go here
 ]

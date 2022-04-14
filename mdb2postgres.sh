@@ -107,9 +107,10 @@ zrccrefs"""
 
 # import data
 mdb-tables -1 "${MDB}" | while read T ; do
-  if [[ "${T}" = "Copy Of *" ]] ; then continue; fi
-  if [[ ${IGNORE} = *${T,,}* ]] ; then continue; fi
-  echo "*** ${T}"
+  if [[ "${T}" = "Copy Of *" ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
+  # if [[ ${IGNORE} = *\n${T,,}* ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
+  if grep -qE "^${T,,}$" <<<$IGNORE ; then echo "*** SKIPPING '${T}'"; continue; fi
+  echo "*** '${T}'"
   mdb-export "${MDB}" "${T}" > "${SCHEMA}/${T}.csv"
   mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" > "${SCHEMA}/${T}.data.sql"
   sed -i "1 i SET search_path=\"${SCHEMA}\",public;" "${SCHEMA}/${T}.data.sql"
@@ -119,6 +120,7 @@ mdb-tables -1 "${MDB}" | while read T ; do
 done
 
 while IFS= read -r T ; do
+  if [ -z "${T}" ] ; then continue; fi
   echo "*** ${T}"
   psql -U $DBUSER -c "DROP TABLE IF EXISTS \"${SCHEMA}\".\"${T}\";"
 done <<<"$IGNORE"
