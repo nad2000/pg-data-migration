@@ -54,3 +54,10 @@ SELECT s.ethniccode, s.ethnicgroup
 FROM "${SCHEMA}".ethnicity_master AS s LEFT JOIN ethnicity AS d ON d.code=s.ethniccode
 WHERE d.id IS NULL;
 EOF
+
+psql  <<EOF
+INSERT INTO iwi(code, description)
+SELECT s.iwi, s.iwi_desc
+FROM "${SCHEMA}".iwi_master AS s LEFT JOIN iwi AS d ON d.code=s.iwi
+WHERE d.id IS NULL;
+EOF

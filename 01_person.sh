@@ -192,3 +192,16 @@ FROM person AS p
 WHERE d.id IS NULL
 ORDER BY p.id, e.id;
 EOF
+
+psql  <<EOF
+INSERT INTO person_iwi(
+  rank, lastchange, who, iwi_id, person_id)
+SELECT
+  s.rank, s.date_lastchange, s.who, c.id, p.id
+FROM person AS p
+  JOIN "${SCHEMA}"."people-iwi" AS s ON s.person=p.person
+  JOIN iwi AS c ON c.code=s.iwi
+  LEFT JOIN person_iwi AS d ON d.person_id=p.id AND d.iwi_id=c.id
+WHERE d.id IS NULL
+ORDER BY p.id, c.id;
+EOF
