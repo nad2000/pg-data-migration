@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS rcc_master
     description character varying(80) COLLATE pg_catalog."default",
     source character varying(255) COLLATE pg_catalog."default",
     code character varying(255) COLLATE pg_catalog."default",
-    CONSTRAINT rcc_master_pkey PRIMARY KEY (rcc)
+    CONSTRAINT rcc_master_pkey PRIMARY KEY (id)
 )
 TABLESPACE pg_default;
 

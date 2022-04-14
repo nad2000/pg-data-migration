@@ -168,3 +168,14 @@ FROM "${SCHEMA}".author AS s LEFT JOIN person AS p ON p.person=s.person
 WHERE p.id IS NULL
 ORDER BY s.person, s.recno DESC, s.surname, s.firstname, s.initials;
 EOF
+
+psql  <<EOF
+INSERT INTO person_rcc(person_id, rcc_id)
+SELECT p.id, r.id
+FROM person AS p
+  JOIN "${SCHEMA}".rcc_people  AS s ON s.person=p.person
+  JOIN rcc_master AS r ON r.rcc=s.rcc
+  LEFT JOIN person_rcc AS d ON d.person_id=p.id AND d.rcc_id=r.id
+WHERE d.id IS NULL
+ORDER BY 1, 2;
+EOF
