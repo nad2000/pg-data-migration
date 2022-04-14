@@ -179,3 +179,16 @@ FROM person AS p
 WHERE d.id IS NULL
 ORDER BY 1, 2;
 EOF
+
+psql  <<EOF
+INSERT INTO person_ethnicity(
+  rank, lastchange, who, ethnicity_id, person_id)
+SELECT
+  s.rank, s.date_lastchange, s.who, e.id, p.id
+FROM person AS p
+  JOIN "${SCHEMA}"."people-ethnicity" AS s ON s.person=p.person
+  JOIN ethnicity AS e ON e.code=s.ethnicity
+  LEFT JOIN person_ethnicity AS d ON d.person_id=p.id AND d.ethnicity_id=e.id
+WHERE d.id IS NULL
+ORDER BY p.id, e.id;
+EOF

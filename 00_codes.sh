@@ -37,3 +37,20 @@ SELECT s.rcc, s.description, s.source, s.code
 FROM "${SCHEMA}".rcc_master AS s LEFT JOIN rcc_master AS d ON d.rcc=d.rcc
 WHERE d.id IS NULL;
 EOF
+
+psql -tq -c "SELECT 1 FROM ethnicity LIMIT 1" &>/dev/null || psql  <<EOF
+CREATE TABLE IF NOT EXISTS ethnicity
+(
+    id serial NOT NULL,
+    code character varying(255) COLLATE pg_catalog."default" NOT NULL,
+    "group" character varying(50) COLLATE pg_catalog."default",
+    CONSTRAINT ethnicity_pkey PRIMARY KEY (id)
+);
+EOF
+
+psql  <<EOF
+INSERT INTO ethnicity(code, "group")
+SELECT s.ethniccode, s.ethnicgroup
+FROM "${SCHEMA}".ethnicity_master AS s LEFT JOIN ethnicity AS d ON d.code=s.ethniccode
+WHERE d.id IS NULL;
+EOF
