@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 DBUSER=rfda
-if [ ! -f /run/postgresql/.s.PGSQL.5432 ] ; then
+if [ ! -S /run/postgresql/.s.PGSQL.5432 ] ; then
   export PGHOST=localhost
 fi
 export PGDATABASE="${2-rfda}"
