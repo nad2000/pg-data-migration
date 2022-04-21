@@ -1,0 +1,203 @@
+from django.db import models
+from model_utils import Choices
+from taggit.managers import TaggableManager
+
+# from django_fsm import FSMField
+from model_utils.fields import StatusField
+
+
+class Iwi(models.Model):
+
+    code = models.CharField(max_length=255)
+    description = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "iwi"
+
+
+class PersonIwi(models.Model):
+    person = models.ForeignKey("Person", on_delete=models.CASCADE)
+    iwi = models.ForeignKey(Iwi, on_delete=models.CASCADE)
+    rank = models.IntegerField()
+    last_change = models.DateTimeField(null=True, blank=True)
+    who = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "person_iwi"
+
+
+class PersonRcc(models.Model):
+    person = models.ForeignKey("Person", on_delete=models.CASCADE)
+    rcc = models.ForeignKey("Rcc", on_delete=models.CASCADE)
+
+    class Meta:
+        db_table = "person_rcc"
+
+
+class PersonEthnicity(models.Model):
+    person = models.ForeignKey("Person", on_delete=models.CASCADE)
+    ethnicity = models.ForeignKey("Ethnicity", on_delete=models.CASCADE)
+    rank = models.IntegerField()
+    last_change = models.DateTimeField(null=True, blank=True)
+    who = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "person_ethnicity"
+
+
+class Person(models.Model):
+    person = models.CharField(max_length=7)
+    orc_id = models.CharField(max_length=20, blank=True, null=True)
+    activity = models.CharField(max_length=2, blank=True, null=True)
+    title = models.CharField(max_length=35, blank=True, null=True)
+    initials = models.CharField(max_length=15, blank=True, null=True)
+    firstname = models.CharField(max_length=30, blank=True, null=True)
+    lastname = models.CharField(max_length=50, blank=True, null=True)
+    salutation = models.CharField(max_length=100, blank=True, null=True)
+    friendly_name = models.CharField(max_length=50, blank=True, null=True)
+    label_name = models.CharField(max_length=120, blank=True, null=True)
+    source = models.CharField(max_length=3, blank=True, null=True)
+    position = models.CharField(max_length=80, blank=True, null=True)
+    address = models.TextField(blank=True, null=True)
+    delivery = models.TextField(blank=True, null=True)
+    pocode = models.CharField(max_length=8, blank=True, null=True)
+    city = models.CharField(max_length=25, blank=True, null=True)
+    country = models.CharField(max_length=30, blank=True, null=True)
+    phone = models.CharField(max_length=20, blank=True, null=True)
+    extension = models.CharField(max_length=5, blank=True, null=True)
+    fax = models.CharField(max_length=20, blank=True, null=True)
+    phone_pvt = models.CharField(max_length=20, blank=True, null=True)
+    email = models.CharField(max_length=50, blank=True, null=True)
+    institution = models.CharField(max_length=120, blank=True, null=True)
+    department = models.CharField(max_length=120, blank=True, null=True)
+    active = models.BooleanField()
+    notation = models.TextField(blank=True, null=True)
+    publish = models.BooleanField()
+    rcc_comment = models.TextField(blank=True, null=True)
+    gender = models.CharField(max_length=1, blank=True, null=True)
+    maori_descent = models.BooleanField()
+    year_hipd = models.IntegerField(blank=True, null=True)
+    year_hipd_since = models.IntegerField(blank=True, null=True)
+    marsden_newsletter = models.BooleanField()
+    year_added = models.IntegerField(blank=True, null=True)
+    use_when = models.CharField(max_length=20, blank=True, null=True)
+    url = models.CharField(max_length=150, blank=True, null=True)
+    date_added = models.DateTimeField(blank=True, null=True)
+    date_changed = models.DateTimeField(blank=True, null=True)
+    ref_update_request = models.BooleanField()
+    date_update_request = models.DateTimeField(blank=True, null=True)
+    rccs = models.ManyToManyField("Rcc", through=PersonRcc)
+    ethnicities = models.ManyToManyField("Ethnicity", through=PersonEthnicity)
+    iwies = models.ManyToManyField(Iwi, through=PersonIwi)
+
+    class Meta:
+        db_table = "person"
+
+
+class Rcc(models.Model):
+    rcc = models.CharField(max_length=7)
+    description = models.CharField(max_length=80, blank=True, null=True)
+    source = models.CharField(max_length=255, blank=True, null=True)
+    code = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "rcc"
+
+
+class Ethnicity(models.Model):
+    code = models.CharField(max_length=255)
+    group = models.CharField(max_length=50, blank=True, null=True)
+
+    class Meta:
+        db_table = "ethnicity"
+
+
+class Fund(models.Model):
+    code = models.CharField(unique=True, max_length=2, blank=True, null=True)
+    code3 = models.CharField(max_length=255, blank=True, null=True)
+    description = models.CharField(max_length=255, blank=True, null=True)
+    cost_centre = models.IntegerField(blank=True, null=True)
+    catalyst_cost_centre = models.IntegerField(blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.code}: {self.description}"
+
+    class Meta:
+        db_table = "fund"
+
+
+class Panel(models.Model):
+
+    STATUS = Choices("new", "draft", "preliminary", "active", "archived")
+    state = StatusField()
+
+    code = models.CharField(max_length=3, blank=True, null=True)
+    description = models.CharField(max_length=255, blank=True, null=True)
+    active = models.BooleanField()
+    fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.code}: {self.description}"
+
+    class Meta:
+        db_table = "panel"
+
+
+# class Panel_Proposal(models.Model):
+
+#     class Meta:
+#         db_table = "panel"
+
+
+class Proposal(models.Model):
+
+    STATUS = Choices("new", "draft", "preliminary", "submitted")
+    state = StatusField()
+
+    number = models.CharField(primary_key=True, max_length=10)
+
+    principal = models.ForeignKey(
+        Person, on_delete=models.CASCADE, null=True, blank=True, related_name="principal_for"
+    )
+    coordinator = models.ForeignKey(
+        Person, on_delete=models.CASCADE, null=True, blank=True, related_name="coordinator_for"
+    )
+
+    project = models.TextField(blank=True, null=True)
+
+    DECISIONS = Choices(
+        "MFC",
+        "EIS",
+        "HUM",
+        "MIS",
+        "No",
+        "PSE",
+        "SOC",
+        "ESA",
+        "EHB",
+        "BMS",
+        "B&B",
+        "EEB",
+        "PCB",
+        "CMP",
+        "LFS",
+    )
+    decision = StatusField(blank=True, null=True, choices_name="DECISIONS")
+    active = models.BooleanField()
+    panels = models.ManyToManyField(Panel, blank=True, db_table="panel_proposal")
+
+    funds_requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
+    notation = models.TextField(blank=True, null=True)
+    rcc = models.FloatField(blank=True, null=True)
+    category = models.CharField(max_length=2, blank=True, null=True)
+    # keywords = models.CharField(max_length=255, blank=True, null=True)
+    keywords = TaggableManager()
+    fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
+
+    summary = models.TextField(blank=True, null=True)
+    abstract = models.TextField(blank=True, null=True)
+
+    quartile = models.CharField(max_length=50, blank=True, null=True)
+
+    class Meta:
+        db_table = "proposal"
