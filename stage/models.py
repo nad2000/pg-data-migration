@@ -154,7 +154,7 @@ class Proposal(models.Model):
     STATUS = Choices("new", "draft", "preliminary", "submitted")
     state = StatusField()
 
-    number = models.CharField(primary_key=True, max_length=10)
+    number = models.CharField(unique=True, max_length=10)
 
     principal = models.ForeignKey(
         Person, on_delete=models.CASCADE, null=True, blank=True, related_name="principal_for"
@@ -185,6 +185,7 @@ class Proposal(models.Model):
     decision = StatusField(blank=True, null=True, choices_name="DECISIONS")
     active = models.BooleanField()
     panels = models.ManyToManyField(Panel, blank=True, db_table="panel_proposal")
+    panel_list = models.CharField(max_length=30, blank=True, null=True)
 
     funds_requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
     notation = models.TextField(blank=True, null=True)
@@ -192,6 +193,7 @@ class Proposal(models.Model):
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
     keywords = TaggableManager()
+    keyword_list = models.CharField(max_length=255, blank=True, null=True)
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
 
     summary = models.TextField(blank=True, null=True)
