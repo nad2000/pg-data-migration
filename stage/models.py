@@ -1,9 +1,10 @@
+import simple_history
 from django.db import models
 from model_utils import Choices
-from taggit.managers import TaggableManager
-
 # from django_fsm import FSMField
 from model_utils.fields import StatusField
+from simple_history.models import HistoricalRecords
+from taggit.managers import TaggableManager
 
 
 class Iwi(models.Model):
@@ -149,22 +150,8 @@ class Panel(models.Model):
 #         db_table = "panel"
 
 
-class Proposal(models.Model):
-
+class ProposalMixin:
     STATUS = Choices("new", "draft", "preliminary", "submitted")
-    state = StatusField()
-
-    number = models.CharField(unique=True, max_length=10)
-
-    principal = models.ForeignKey(
-        Person, on_delete=models.CASCADE, null=True, blank=True, related_name="principal_for"
-    )
-    coordinator = models.ForeignKey(
-        Person, on_delete=models.CASCADE, null=True, blank=True, related_name="coordinator_for"
-    )
-
-    project = models.TextField(blank=True, null=True)
-
     DECISIONS = Choices(
         "MFC",
         "EIS",
@@ -182,6 +169,23 @@ class Proposal(models.Model):
         "CMP",
         "LFS",
     )
+
+
+class Proposal(ProposalMixin, models.Model):
+
+    state = StatusField(choices_name="STATUS")
+
+    number = models.CharField(unique=True, max_length=10)
+
+    principal = models.ForeignKey(
+        Person, on_delete=models.CASCADE, null=True, blank=True, related_name="principal_for"
+    )
+    coordinator = models.ForeignKey(
+        Person, on_delete=models.CASCADE, null=True, blank=True, related_name="coordinator_for"
+    )
+
+    project = models.TextField(blank=True, null=True)
+
     decision = StatusField(blank=True, null=True, choices_name="DECISIONS")
     active = models.BooleanField()
     panels = models.ManyToManyField(Panel, blank=True, db_table="panel_proposal")
@@ -203,3 +207,8 @@ class Proposal(models.Model):
 
     class Meta:
         db_table = "proposal"
+
+
+simple_history.register(
+    Proposal, inherit=True, table_name="proposal_history", bases=[ProposalMixin, models.Model]
+)

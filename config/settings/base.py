@@ -100,6 +100,7 @@ THIRD_PARTY_APPS = [
     "corsheaders",
     "drf_spectacular",
     "taggit",
+    "simple_history",
 ]
 
 LOCAL_APPS = [
@@ -163,6 +164,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.common.BrokenLinkEmailsMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "simple_history.middleware.HistoryRequestMiddleware",
 ]
 
 # STATIC
