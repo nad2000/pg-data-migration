@@ -1,6 +1,7 @@
 import simple_history
 from django.db import models
 from model_utils import Choices
+
 # from django_fsm import FSMField
 from model_utils.fields import StatusField
 from simple_history.models import HistoricalRecords
@@ -91,6 +92,9 @@ class Person(models.Model):
     ethnicities = models.ManyToManyField("Ethnicity", through=PersonEthnicity)
     iwies = models.ManyToManyField(Iwi, through=PersonIwi)
 
+    def __str__(self):
+        return f"{self.person}: {self.firstname} {self.lastname}"
+
     class Meta:
         db_table = "person"
 
@@ -176,6 +180,7 @@ class Proposal(ProposalMixin, models.Model):
     state = StatusField(choices_name="STATUS")
 
     number = models.CharField(unique=True, max_length=10)
+    year = models.CharField(max_length=4)
 
     principal = models.ForeignKey(
         Person, on_delete=models.CASCADE, null=True, blank=True, related_name="principal_for"
@@ -196,7 +201,7 @@ class Proposal(ProposalMixin, models.Model):
     rcc = models.FloatField(blank=True, null=True)
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
-    keywords = TaggableManager()
+    keywords = TaggableManager(verbose_name="Keywords")
     keyword_list = models.CharField(max_length=255, blank=True, null=True)
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
 
@@ -204,6 +209,9 @@ class Proposal(ProposalMixin, models.Model):
     abstract = models.TextField(blank=True, null=True)
 
     quartile = models.CharField(max_length=50, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.number}: {self.project}"
 
     class Meta:
         db_table = "proposal"

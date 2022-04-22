@@ -71,21 +71,14 @@ class PanelAdmin(admin.ModelAdmin):
 @admin.register(models.Proposal)
 class ProposalAdmin(admin.ModelAdmin):
     list_display = (
-        "state",
         "number",
-        "principal",
-        "coordinator",
-        "project",
-        "decision",
+        "state",
         "active",
-        "funds_requested",
-        "notation",
+        "principal",
         "rcc",
         "category",
         "fund",
-        "summary",
-        "abstract",
         "quartile",
     )
-    list_filter = ("principal", "coordinator", "active", "fund")
-    raw_id_fields = ("panels", "keywords")
+    list_filter = ("active", "fund", "state")
+    # raw_id_fields = ("panels", "keywords")
