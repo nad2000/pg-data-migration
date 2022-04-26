@@ -1,11 +1,11 @@
 from django.contrib import admin
+from simple_history.admin import SimpleHistoryAdmin
 from . import models
 
 
 @admin.register(models.Person)
 class PersonAdmin(admin.ModelAdmin):
     list_display = (
-        "id",
         "person",
         "orc_id",
         "activity",
@@ -30,6 +30,15 @@ class PersonAdmin(admin.ModelAdmin):
         "ref_update_request",
         "date_update_request",
     )
+    search_fields = [
+        "person",
+        "title",
+        "firstname",
+        "lastname",
+        "salutation",
+        "friendly_name",
+        "label_name",
+    ]
 
 
 @admin.register(models.Rcc)
@@ -56,6 +65,11 @@ class FundAdmin(admin.ModelAdmin):
         "cost_centre",
         "catalyst_cost_centre",
     )
+    search_fields = [
+        "code",
+        "code3",
+        "description",
+    ]
 
     inlines = [
         PanelInline,
@@ -69,12 +83,12 @@ class PanelAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.Proposal)
-class ProposalAdmin(admin.ModelAdmin):
+class ProposalAdmin(SimpleHistoryAdmin):
     list_display = (
         "number",
         "state",
         "active",
-        "principal",
+        # "principal",
         "rcc",
         "category",
         "fund",
@@ -82,3 +96,20 @@ class ProposalAdmin(admin.ModelAdmin):
     )
     list_filter = ("active", "fund", "state")
     # raw_id_fields = ("panels", "keywords")
+    autocomplete_fields = [
+        "principal",
+        "coordinator",
+        "fund",
+    ]
+
+
+@admin.register(models.Keyword)
+class KeywordedItemAdmin(admin.ModelAdmin):
+    class KeywordedItemInline(admin.StackedInline):
+        model = models.KeywordedItem
+
+    inlines = [KeywordedItemInline]
+    list_display = ["name", "slug"]
+    ordering = ["name", "slug"]
+    search_fields = ["name"]
+    prepopulated_fields = {"slug": ["name"]}

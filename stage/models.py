@@ -6,6 +6,7 @@ from model_utils import Choices
 from model_utils.fields import StatusField
 from simple_history.models import HistoricalRecords
 from taggit.managers import TaggableManager
+from taggit.models import GenericTaggedItemBase, TagBase, TaggedItemBase
 
 
 class Iwi(models.Model):
@@ -154,8 +155,27 @@ class Panel(models.Model):
 #         db_table = "panel"
 
 
+class Keyword(TagBase):
+    class Meta:
+        verbose_name = "Keyword"
+        verbose_name_plural = "Keywords"
+
+
+class KeywordedItem(GenericTaggedItemBase, TaggedItemBase):
+
+    tag = models.ForeignKey(
+        Keyword,
+        on_delete=models.CASCADE,
+        related_name="%(app_label)s_%(class)s_items",
+    )
+
+    class Meta:
+        verbose_name = "keyworded item"
+        verbose_name_plural = "keyworded items"
+
+
 class ProposalMixin:
-    STATUS = Choices("new", "draft", "preliminary", "submitted")
+    STATUS = Choices("new", "draft", "preliminary", "submitted", "accepted", "archived")
     DECISIONS = Choices(
         "MFC",
         "EIS",
@@ -193,7 +213,9 @@ class Proposal(ProposalMixin, models.Model):
 
     decision = StatusField(blank=True, null=True, choices_name="DECISIONS")
     active = models.BooleanField()
-    panels = models.ManyToManyField(Panel, blank=True, db_table="panel_proposal")
+    panels = models.ManyToManyField(
+        Panel, blank=True, db_table="panel_proposal", related_name="proposals"
+    )
     panel_list = models.CharField(max_length=30, blank=True, null=True)
 
     funds_requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
@@ -201,7 +223,7 @@ class Proposal(ProposalMixin, models.Model):
     rcc = models.FloatField(blank=True, null=True)
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
-    keywords = TaggableManager(verbose_name="Keywords")
+    keywords = TaggableManager(verbose_name="Keywords", through=KeywordedItem)
     keyword_list = models.CharField(max_length=255, blank=True, null=True)
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
 
@@ -219,4 +241,11 @@ class Proposal(ProposalMixin, models.Model):
 
 simple_history.register(
     Proposal, inherit=True, table_name="proposal_history", bases=[ProposalMixin, models.Model]
+)
+
+simple_history.register(
+    Proposal.panels.through,
+    inherit=True,
+    table_name="panel_proposal_history",
+    bases=[models.Model],
 )
