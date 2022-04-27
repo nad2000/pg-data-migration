@@ -100,6 +100,18 @@ class Person(models.Model):
         db_table = "person"
 
 
+class PersonEmailAddress(models.Model):
+
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="emails")
+    email = models.EmailField(help_text="Email Address")
+
+    def __str__(self):
+        return self.email
+
+    class Meta:
+        db_table = "person_email_address"
+
+
 class Rcc(models.Model):
     rcc = models.CharField(max_length=7)
     description = models.CharField(max_length=80, blank=True, null=True)
@@ -247,5 +259,31 @@ simple_history.register(
     Proposal.panels.through,
     inherit=True,
     table_name="panel_proposal_history",
+    bases=[models.Model],
+)
+
+
+class ProposalTeam(models.Model):
+    # proposal = models.CharField(max_length=10, blank=True, null=True)
+    proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE)
+    # person = models.CharField(max_length=7, blank=True, null=True)
+    person = models.ForeignKey(Person, on_delete=models.CASCADE)
+    period = models.IntegerField(blank=True, null=True)
+    position = models.IntegerField(blank=True, null=True, help_text="Position in Team")
+    role = models.CharField(max_length=2, blank=True, null=True)
+    has_post_doc = models.BooleanField(default=False)
+    fte = models.FloatField(blank=True, null=True, help_text="Full Time Equivalent")
+
+    def __str__(self):
+        return str(self.person)
+
+    class Meta:
+        db_table = "proposal_team"
+
+
+simple_history.register(
+    ProposalTeam,
+    inherit=True,
+    table_name="proposal_team_history",
     bases=[models.Model],
 )

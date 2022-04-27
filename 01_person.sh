@@ -120,6 +120,14 @@ ORDER BY s.person, s.recno DESC, s.surname, s.firstname, s.initials;
 EOF
 
 psql  <<EOF
+INSERT INTO person_email_address(person_id, email)
+SELECT p.id, p.email
+FROM person AS p LEFT JOIN person_email_address AS pea
+  ON pea.person_id=p.id AND pea.email=p.email
+WHERE pea.id IS NULL AND NOT (p.email IS NULL OR p.email='');
+EOF
+
+psql  <<EOF
 INSERT INTO person_rcc(person_id, rcc_id)
 SELECT p.id, r.id
 FROM person AS p

@@ -39,6 +39,14 @@ class PersonAdmin(admin.ModelAdmin):
         "friendly_name",
         "label_name",
     ]
+    exclude = ["email"]
+
+    class PersonEmailAddressInline(admin.StackedInline):
+        model = models.PersonEmailAddress
+        extra = 0
+        view_on_site = False
+
+    inlines = [PersonEmailAddressInline]
 
 
 @admin.register(models.Rcc)
@@ -101,6 +109,14 @@ class ProposalAdmin(SimpleHistoryAdmin):
         "coordinator",
         "fund",
     ]
+
+    class TeamInline(admin.StackedInline):
+        model = models.ProposalTeam
+        extra = 0
+        view_on_site = False
+        autocomplete_fields = ["person"]
+
+    inlines = [TeamInline]
 
 
 @admin.register(models.Keyword)
