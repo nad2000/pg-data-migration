@@ -299,14 +299,28 @@ simple_history.register(
 )
 
 
-class FundsRequested(models.Model):
+class FundsRequestedMixin:
+    STATUS = Choices("new", "draft", "preliminary", "submitted", "accepted", "archived")
+
+
+class FundsRequested(FundsRequestedMixin, models.Model):
     # proposal = models.CharField(max_length=10, blank=True, null=True)
+    state = StatusField(choices_name="STATUS", default="new")
     proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE)
     period = models.IntegerField(blank=True, null=True)
     year = models.CharField(max_length=4, blank=True, null=True)
     requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
 
-    history = HistoricalRecords(table_name="funds_requested_history")
+    def __str__(self):
+        return f"{self.year}/{self.period}: {self.requested}"
 
     class Meta:
         db_table = "funds_requested"
+
+
+simple_history.register(
+    FundsRequested,
+    inherit=True,
+    table_name="funds_requested_history",
+    bases=[FundsRequestedMixin, models.Model],
+)

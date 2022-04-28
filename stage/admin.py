@@ -116,7 +116,13 @@ class ProposalAdmin(SimpleHistoryAdmin):
         view_on_site = False
         autocomplete_fields = ["person"]
 
-    inlines = [TeamInline]
+    class FundsRequestedInline(admin.StackedInline):
+        model = models.FundsRequested
+        extra = 0
+        view_on_site = False
+        exclude = ["state"]
+
+    inlines = [TeamInline, FundsRequestedInline]
 
 
 @admin.register(models.Keyword)
