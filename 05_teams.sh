@@ -9,10 +9,15 @@ export SCHEMA="${1-rfda}"
 export PGUSER=$DBUSER
 
 psql  <<EOF
-WITH pt AS (
-  SELECT proposal, NULL AS period, code, person, role, postdoc, fte FROM  "${SCHEMA}".ar_proposal_prelim_team
+WITH pt0 AS (
+  SELECT proposal, code, person, role, postdoc, fte FROM  "${SCHEMA}".ar_proposal_prelim_team
   UNION
-  SELECT proposal, period, code, person, role, postdoc, fte FROM "${SCHEMA}".ar_proposal_full_team)
+  SELECT proposal, code, person, role, postdoc, fte FROM "${SCHEMA}".ar_proposal_full_team),
+pt AS (
+  SELECT pt0.proposal, pft.period, pt0.code, pt0.person, pt0.role, pt0.postdoc, pt0.fte
+  FROM pt0 LEFT JOIN "${SCHEMA}".ar_proposal_full_team AS pft
+    ON pft.proposal=pt0.proposal AND pft.person=pt0.person
+)
 INSERT INTO proposal_team(proposal_id, period, position, person_id, role, has_post_doc, fte)
 SELECT proposal.id, pt.period, pt.code, person.id, pt.role, pt.postdoc, pt.fte
 FROM pt
