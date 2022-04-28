@@ -142,7 +142,7 @@ FROM "${SCHEMA}".ar_proposal_full AS s
 JOIN person AS c ON c.person=s.coordinator
 JOIN person AS p ON p.person=s.principal
 JOIN fund AS f ON f.code=s.fund
-WHERE proposal.number=s.proposal;
+WHERE proposal.number=s.proposal AND proposal.state NOT IN ('accepted', 'archived');
 EOF
 
 psql  <<EOF
@@ -214,6 +214,73 @@ WHERE state='archived' AND id NOT IN (
 EOF
 
 psql  <<EOF
+WITH pr AS (
+  SELECT proposal, rcc  FROM  "${SCHEMA}".ar_rcc_preliminary
+  UNION
+  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full)
+INSERT INTO proposal_rcc(proposal_id, rcc_id)
+SELECT proposal.id, rcc.id
+FROM pr
+  JOIN proposal ON proposal.number=pr.proposal
+  JOIN rcc ON rcc.rcc=pr.rcc
+-- LEFT JOIN proposal_rcc AS d
+--   ON d.proposal_id=proposal.id AND d.rcc_id=rcc.id
+LEFT JOIN proposal_rcc_history AS prh ON prh.proposal_id=proposal.id AND prh.rcc_id=rcc.id
+-- WHERE d.id IS NULL;
+WHERE prh.id IS NULL;
+EOF
+
+psql  <<EOF
+INSERT INTO proposal_rcc_history(
+  id, proposal_id, rcc_id, history_type, history_date, history_change_reason)
+SELECT
+  pr.id, pr.proposal_id, pr.rcc_id, '+', (p.year||'-01-01')::timestamp, 'submitted'
+FROM proposal_rcc AS pr
+JOIN proposal AS p ON p.id=pr.proposal_id
+LEFT JOIN proposal_rcc_history AS prh ON prh.id=pr.id AND prh.history_type='+'
+WHERE prh.id IS NULL;
+EOF
+
+psql  <<EOF
+WITH pr AS (
+  SELECT proposal, rcc  FROM  "${SCHEMA}".ar_rcc_preliminary
+  EXCEPT
+  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full),
+  deleted_pr AS (
+    SELECT d.*
+    FROM pr
+      JOIN proposal ON proposal.number=pr.proposal
+      JOIN rcc ON rcc.rcc=pr.rcc
+      JOIN proposal_rcc AS d ON d.proposal_id=proposal.id AND d.rcc_id=rcc.id)
+INSERT INTO proposal_rcc_history(
+  id, proposal_id, rcc_id, history_type, history_date, history_change_reason)
+SELECT
+  deleted_pr.id, deleted_pr.proposal_id, deleted_pr.rcc_id, '-', (p.year||'-02-01')::timestamp, 'accepted'
+FROM deleted_pr
+JOIN proposal AS p ON p.id=deleted_pr.proposal_id
+LEFT JOIN proposal_rcc_history AS prh ON prh.proposal_id=deleted_pr.proposal_id
+  AND prh.rcc_id=deleted_pr.rcc_id
+  AND prh.history_type='-'
+WHERE prh.id IS NULL;
+EOF
+
+psql  <<EOF
+WITH pr AS (
+  SELECT proposal, rcc  FROM  "${SCHEMA}".ar_rcc_preliminary
+  EXCEPT
+  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full),
+  deleted_pr AS (
+    SELECT d.id
+    FROM pr
+      JOIN proposal ON proposal.number=pr.proposal
+      JOIN rcc ON rcc.rcc=pr.rcc
+      JOIN proposal_rcc AS d ON d.proposal_id=proposal.id AND d.rcc_id=rcc.id)
+DELETE FROM proposal_rcc AS pr
+USING deleted_pr AS d
+WHERE pr.id=d.id;
+EOF
+
+psql  <<EOF
 WITH pp AS (
   SELECT proposal, panel  FROM  "${SCHEMA}".ar_panel_preliminary
   UNION
@@ -223,11 +290,9 @@ SELECT proposal.id, panel.id
 FROM pp
   JOIN proposal ON proposal.number=pp.proposal
   JOIN panel ON panel.code=pp.panel
-LEFT JOIN panel_proposal AS d
-  ON d.proposal_id=proposal.id AND d.panel_id=panel.id
-WHERE d.id IS NULL;
--- SELECT * FROM  "${SCHEMA}".ar_panel_preliminary EXCEPT SELECT * FROM "${SCHEMA}".ar_panel_full;
--- SELECT * FROM  "${SCHEMA}".ar_panel_preliminary EXCEPT SELECT * FROM "${SCHEMA}".ar_panel_full;
+LEFT JOIN panel_proposal_history AS prh
+  ON prh.proposal_id=proposal.id AND prh.panel_id=panel.id
+WHERE prh.id IS NULL;
 EOF
 
 psql  <<EOF
@@ -237,10 +302,11 @@ SELECT
   pp.id, pp.proposal_id, pp.panel_id, '+', (p.year||'-01-01')::timestamp, 'submitted'
 FROM panel_proposal AS pp
 JOIN proposal AS p ON p.id=pp.proposal_id
-LEFT JOIN panel_proposal_history AS pph ON pph.id=pp.id AND pph.history_type='+'
+LEFT JOIN panel_proposal_history AS pph ON
+  pph.proposal_id=pp.proposal_id
+  AND pph.panel_id=pp.panel_id
+  AND pph.history_type='+'
 WHERE pph.id IS NULL;
--- SELECT * FROM  "${SCHEMA}".ar_panel_preliminary EXCEPT SELECT * FROM "${SCHEMA}".ar_panel_full;
--- SELECT * FROM  "${SCHEMA}".ar_panel_preliminary EXCEPT SELECT * FROM "${SCHEMA}".ar_panel_full;
 EOF
 
 psql  <<EOF

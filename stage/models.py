@@ -118,6 +118,9 @@ class Rcc(models.Model):
     source = models.CharField(max_length=255, blank=True, null=True)
     code = models.CharField(max_length=255, blank=True, null=True)
 
+    def __str__(self):
+        return f"{self.rcc}: {self.description}"
+
     class Meta:
         db_table = "rcc"
 
@@ -233,6 +236,9 @@ class Proposal(ProposalMixin, models.Model):
     funds_requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
     notation = models.TextField(blank=True, null=True)
     rcc = models.FloatField(blank=True, null=True)
+    rccs = models.ManyToManyField(
+        Rcc, blank=True, db_table="proposal_rcc", related_name="proposals"
+    )
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
     keywords = TaggableManager(verbose_name="Keywords", through=KeywordedItem)
@@ -262,6 +268,10 @@ simple_history.register(
     bases=[models.Model],
 )
 
+simple_history.register(
+    Proposal.rccs.through, inherit=True, table_name="proposal_rcc_history", bases=[models.Model]
+)
+
 
 class ProposalTeam(models.Model):
     # proposal = models.CharField(max_length=10, blank=True, null=True)
@@ -287,3 +297,16 @@ simple_history.register(
     table_name="proposal_team_history",
     bases=[models.Model],
 )
+
+
+class FundsRequested(models.Model):
+    # proposal = models.CharField(max_length=10, blank=True, null=True)
+    proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE)
+    period = models.IntegerField(blank=True, null=True)
+    year = models.CharField(max_length=4, blank=True, null=True)
+    requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
+
+    history = HistoricalRecords(table_name="funds_requested_history")
+
+    class Meta:
+        db_table = "funds_requested"
