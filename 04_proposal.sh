@@ -11,20 +11,14 @@ export PGUSER=$DBUSER
 psql  <<EOF
 INSERT INTO proposal(
   state, "number", project, decision, active, panel_list,
-  -- funds_requested, notation,
-  rcc, category, keyword_list, summary,
-  -- abstract,
+  category, keyword_list, summary,
   coordinator_id,
-  -- fund_id,
   principal_id,
   year)
 SELECT
   'submitted', s.proposal, s.project, s.decision, s.active, s.panels,
-  -- s.fundsrequested, s.notation,
-  s.rcc, s.category, s.keywords, s.summary,
-  -- s.abstract,
+  s.category, s.keywords, s.summary,
   c.id AS coordinator_id,
-  -- f.id AS fund_id,
   p.id AS principal_id,
   m.year
 FROM "${SCHEMA}".ar_proposal_preliminary AS s
@@ -40,7 +34,6 @@ psql  <<EOF
 INSERT INTO proposal_history(
   id, state, "number", project, decision, active, panel_list,
   funds_requested, notation,
-  rcc, category, keyword_list, summary,
   abstract,
   coordinator_id,
   fund_id,
@@ -52,7 +45,6 @@ INSERT INTO proposal_history(
 SELECT
   id, state, "number", project, decision, active, panel_list,
   funds_requested, notation,
-  rcc, category, keyword_list, summary,
   abstract,
   coordinator_id,
   fund_id,
@@ -69,14 +61,10 @@ psql  <<EOF
 INSERT INTO proposal(
   state, "number", project, decision, active, panel_list,
   funds_requested,
-  notation, rcc, category, keyword_list,
-  -- summary,
   abstract, coordinator_id, fund_id, principal_id, year)
 SELECT
   'accepted', s.proposal, s.project, s.decision, s.active, s.panels,
   s.fundsrequested,
-  s.notation, s.rcc, s.category, s.keywords,
-  -- s.summary,
   s.abstract,
   c.id AS coordinator_id,
   f.id AS fund_id,
@@ -95,7 +83,7 @@ psql  <<EOF
 INSERT INTO proposal_history(
   id, state, "number", project, decision, active, panel_list,
   funds_requested, notation,
-  rcc, category, keyword_list, summary,
+  category, keyword_list, summary,
   abstract,
   coordinator_id,
   fund_id,
@@ -107,7 +95,7 @@ INSERT INTO proposal_history(
 SELECT
   id, state, "number", project, decision, active, panel_list,
   funds_requested, notation,
-  rcc, category, keyword_list, summary,
+  category, keyword_list, summary,
   abstract,
   coordinator_id,
   fund_id,
@@ -130,7 +118,6 @@ SET
   panel_list=s.panels,
   funds_requested=s.fundsrequested,
   notation=s.notation,
-  rcc=s.rcc,
   category=s.category,
   keyword_list=s.keywords,
   -- summary=s.summary,
@@ -149,7 +136,7 @@ psql  <<EOF
 INSERT INTO proposal_history(
   id, state, "number", project, decision, active, panel_list,
   funds_requested, notation,
-  rcc, category, keyword_list, summary,
+  category, keyword_list, summary,
   abstract,
   coordinator_id,
   fund_id,
@@ -161,7 +148,7 @@ INSERT INTO proposal_history(
 SELECT
   id, state, "number", project, decision, active, panel_list,
   funds_requested, notation,
-  rcc, category, keyword_list, summary,
+  category, keyword_list, summary,
   abstract,
   coordinator_id,
   fund_id,
@@ -187,7 +174,7 @@ psql  <<EOF
 INSERT INTO proposal_history(
   id, state, "number", project, decision, active, panel_list,
   funds_requested, notation,
-  rcc, category, keyword_list, summary,
+  category, keyword_list, summary,
   abstract,
   coordinator_id,
   fund_id,
@@ -199,7 +186,7 @@ INSERT INTO proposal_history(
 SELECT
   id, state, "number", project, decision, active, panel_list,
   funds_requested, notation,
-  rcc, category, keyword_list, summary,
+  category, keyword_list, summary,
   abstract,
   coordinator_id,
   fund_id,
@@ -346,4 +333,47 @@ WITH pp AS (
 DELETE FROM panel_proposal AS pp
 USING deleted_pp
 WHERE pp.id=deleted_pp.id;
+EOF
+
+
+psql <<EOF
+CREATE TABLE IF NOT EXISTS proposal_keyword(
+  proposal_id bigint,
+  name varchar(2000),
+  slug varchar(2000));
+EOF
+
+psql  <<EOF
+WITH r AS (
+  SELECT unnest(string_to_array(replace(replace(keyword_list, ';', ','), '\r\n', ','), ',')) AS kw, id
+  FROM proposal
+  WHERE keyword_list IS NOT NULL AND trim(keyword_list)!=''),
+  k AS (SELECt DISTINCT id AS proposal_id, trim(kw) AS kw FROM r EXCEPT SELECT proposal_id, name FROM proposal_keyword),
+  ks AS (SELECT proposal_id, kw, replace(kw, ' ', '-') slug FROM k)
+INSERT INTO proposal_keyword(proposal_id, name, slug)
+SELECT proposal_id, kw, slug FROM ks;
+-- WHERE length(kw)>100;
+EOF
+
+psql  <<EOF
+INSERT INTO keyword(name, slug)
+SELECT DISTINCT ON (slug) name, slug FROM proposal_keyword
+WHERE length(name) <= 100
+EXCEPT SELECT name, slug FROM keyword
+ORDER BY name, slug;
+EOF
+
+psql  <<EOF
+INSERT INTO keyworded_item(object_id, content_type_id, tag_id)
+SELECT pk.proposal_id, (SELECT id FROM  django_content_type WHERE app_label='stage' AND model='proposal' LIMIT 1), k.id
+FROM keyword AS k JOIN proposal_keyword AS pk ON pk.name=k.name
+EXCEPT SELECT object_id, content_type_id, tag_id FROM keyworded_item;
+/*
+LEFT JOIN keyworded_item AS ki
+  ON ki.object_id=pk.proposal_id
+  AND ki.content_type_id=(SELECT id FROM  django_content_type WHERE app_label='stage' AND model='proposal' LIMIT 1)
+  AND ki.tag_id=k.id
+WHERE ki.is IS NULL
+*/
+
 EOF

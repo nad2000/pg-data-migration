@@ -174,6 +174,7 @@ class Keyword(TagBase):
     class Meta:
         verbose_name = "Keyword"
         verbose_name_plural = "Keywords"
+        db_table = "keyword"
 
 
 class KeywordedItem(GenericTaggedItemBase, TaggedItemBase):
@@ -187,6 +188,7 @@ class KeywordedItem(GenericTaggedItemBase, TaggedItemBase):
     class Meta:
         verbose_name = "keyworded item"
         verbose_name_plural = "keyworded items"
+        db_table = "keyworded_item"
 
 
 class ProposalMixin:
@@ -235,7 +237,7 @@ class Proposal(ProposalMixin, models.Model):
 
     funds_requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
     notation = models.TextField(blank=True, null=True)
-    rcc = models.FloatField(blank=True, null=True)
+    # rcc = models.FloatField(blank=True, null=True)
     rccs = models.ManyToManyField(
         Rcc, blank=True, db_table="proposal_rcc", related_name="proposals"
     )

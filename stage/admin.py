@@ -97,7 +97,6 @@ class ProposalAdmin(SimpleHistoryAdmin):
         "state",
         "active",
         # "principal",
-        "rcc",
         "category",
         "fund",
         "quartile",
