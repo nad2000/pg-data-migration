@@ -326,3 +326,20 @@ simple_history.register(
     table_name="funds_requested_history",
     bases=[FundsRequestedMixin, models.Model],
 )
+
+
+class Committee(models.Model):
+    # person = models.CharField(primary_key=True, max_length=7)
+    person = models.ForeignKey(Person, on_delete=models.CASCADE)
+    role = models.CharField(
+        max_length=20, blank=True, null=True, choices=Choices("Chair", "Deputy Chair", "Member")
+    )
+    elected_on = models.DateField()
+    expires_on = models.DateField(blank=True, null=True)
+    active = models.BooleanField()
+    # fund = models.CharField(max_length=2, blank=True, null=True)
+    fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
+
+    class Meta:
+        db_table = "committee"
+        unique_together = (("person", "elected_on"),)

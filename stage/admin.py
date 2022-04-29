@@ -3,6 +3,13 @@ from simple_history.admin import SimpleHistoryAdmin
 from . import models
 
 
+class CommitteeInline(admin.StackedInline):
+    extra = 0
+    model = models.Committee
+    view_on_site = False
+    autocomplete_fields = ["person"]
+
+
 @admin.register(models.Person)
 class PersonAdmin(admin.ModelAdmin):
     list_display = (
@@ -46,7 +53,7 @@ class PersonAdmin(admin.ModelAdmin):
         extra = 0
         view_on_site = False
 
-    inlines = [PersonEmailAddressInline]
+    inlines = [PersonEmailAddressInline, CommitteeInline]
 
 
 @admin.register(models.Rcc)
@@ -79,9 +86,7 @@ class FundAdmin(admin.ModelAdmin):
         "description",
     ]
 
-    inlines = [
-        PanelInline,
-    ]
+    inlines = [PanelInline, CommitteeInline]
 
 
 @admin.register(models.Panel)
