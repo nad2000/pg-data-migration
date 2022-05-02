@@ -343,3 +343,94 @@ class Committee(models.Model):
     class Meta:
         db_table = "committee"
         unique_together = (("person", "elected_on"),)
+
+
+class ContractMixin:
+    STATUS = Choices("new", "draft", "preliminary", "submitted", "accepted", "archived")
+
+
+class Contract(ContractMixin, models.Model):
+    number = models.CharField(unique=True, max_length=14)
+    proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, blank=True, null=True)
+    proposal_number = models.CharField(max_length=15, blank=True, null=True)
+    principal = models.ForeignKey(
+        Person,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="contract_principal_for",
+    )
+    # principal = models.CharField(max_length=7, blank=True, null=True)
+    coordinator = models.ForeignKey(
+        Person,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="contract_coordinator_for",
+    )
+    # coordinator = models.CharField(max_length=7, blank=True, null=True)
+    project = models.TextField(blank=True, null=True)
+    # mfroundyr = models.DateTimeField(blank=True, null=True)
+    mf_round_yr = models.CharField(
+        max_length=4, blank=True, null=True, help_text="MF Funding Round Start"
+    )
+    duration = models.IntegerField(blank=True, null=True)
+    notation = models.TextField(blank=True, null=True)
+    year = models.CharField(max_length=4, blank=True, null=True)
+    completed = models.DateTimeField(blank=True, null=True)
+    category = models.CharField(max_length=2, blank=True, null=True)
+    # keywords = models.CharField(max_length=255, blank=True, null=True)
+    keyword_list = models.CharField(max_length=255, blank=True, null=True)
+    keywords = TaggableManager(verbose_name="Keywords", through=KeywordedItem)
+    # fund = models.CharField(max_length=4, blank=True, null=True)
+    fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
+    abstract = models.TextField(blank=True, null=True)
+    url = models.CharField(max_length=120, blank=True, null=True)
+    fin_received = models.BooleanField()
+    fin_supp = models.BooleanField()
+
+    def __str__(self):
+        return self.number
+
+    class Meta:
+        db_table = "contract"
+
+
+simple_history.register(
+    Contract,
+    inherit=True,
+    table_name="contract_history",
+    bases=[ContractMixin, models.Model],
+)
+
+
+class ContractAllocation(models.Model):
+    # contract = models.CharField(max_length=14, blank=True, null=True)
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
+    period = models.IntegerField(blank=True, null=True)
+    rep_type = models.CharField(max_length=1, blank=True, null=True, help_text="Report Type (AFS)")
+    allocation = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
+    contract_yr = models.DateTimeField(blank=True, null=True)
+    financial_yr = models.DateTimeField(blank=True, null=True)
+    report_due = models.DateTimeField(blank=True, null=True)
+    reported = models.BooleanField()
+    reported_date = models.DateTimeField(blank=True, null=True)
+    assessed = models.BooleanField()
+    assessed_date = models.DateTimeField(blank=True, null=True)
+    exported = models.BooleanField()
+    exported_date = models.DateTimeField(blank=True, null=True)
+    duration = models.IntegerField(blank=True, null=True)
+
+    class Meta:
+        db_table = "contract_allocation"
+
+
+class ContractLog(models.Model):
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
+    # contract = models.CharField(max_length=14, blank=True, null=True)
+    date = models.DateTimeField(blank=True, null=True)
+    note = models.CharField(max_length=250, blank=True, null=True)
+
+    class Meta:
+        managed = False
+        db_table = "contract_log"

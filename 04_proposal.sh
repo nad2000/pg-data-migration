@@ -335,7 +335,6 @@ USING deleted_pp
 WHERE pp.id=deleted_pp.id;
 EOF
 
-
 psql <<EOF
 CREATE TABLE IF NOT EXISTS proposal_keyword(
   proposal_id bigint,
