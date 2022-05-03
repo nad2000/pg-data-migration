@@ -400,13 +400,15 @@ simple_history.register(
     Contract,
     inherit=True,
     table_name="contract_history",
+    history_change_reason_field=models.CharField(max_length=400, null=True),
     bases=[ContractMixin, models.Model],
 )
 
 
 class ContractAllocation(models.Model):
     # contract = models.CharField(max_length=14, blank=True, null=True)
-    contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
+    contract_number = models.CharField(max_length=14, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
     rep_type = models.CharField(max_length=1, blank=True, null=True, help_text="Report Type (AFS)")
     allocation = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)

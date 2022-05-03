@@ -93,3 +93,59 @@ LEFT JOIN keyworded_item AS ki
 WHERE ki.is IS NULL
 */
 EOF
+
+psql <<EOF
+INSERT INTO contract_history(
+	id, "number", proposal_number, project, mf_round_yr,
+	duration, notation, year, completed, category,
+	keyword_list, abstract, url, fin_received,
+	fin_supp, coordinator_id, fund_id, principal_id, proposal_id,
+	--
+	history_date, history_type)
+SELECT
+  s.*, (coalesce(s.year, s.mf_round_yr)||'-01-01')::timestamp, '+'
+FROM contract AS s LEFT JOIN contract_history AS d ON d.id=s.id AND d.history_type='+'
+WHERE d.history_id IS NULL;
+EOF
+
+psql <<EOF
+INSERT INTO contract_history(
+	id, "number", proposal_number, project, mf_round_yr,
+	duration, notation, year, completed, category,
+	keyword_list, abstract, url, fin_received,
+	fin_supp, coordinator_id, fund_id, principal_id, proposal_id,
+	--
+	history_change_reason, history_date, history_type)
+SELECT s.*, cl.lognote,
+coalesce(cl.logdate, (coalesce(s.year, s.mf_round_yr)||'-01-01')::timestamp)
+, '~'
+FROM "${SCHEMA}".contract_logs AS cl
+JOIN contract AS s ON s.number=cl.contract
+LEFT JOIN contract_history AS d ON
+	d.id=s.id
+	AND d.history_type='~'
+	AND d.history_date=cl.logdate
+WHERE d.history_id IS NULL;
+EOF
+
+psql <<EOF
+INSERT INTO public.contract_allocation(
+	id, "period", rep_type, allocation, contract_yr, financial_yr,
+	report_due, reported, reported_date, assessed, assessed_date,
+	exported, exported_date, duration, contract_id, contract_number)
+SELECT recno, "period", reptype, allocation, contractyr, financialyr,
+	reportdue, reported, reporteddate, assessed, assesseddate,
+	exported, exporteddate, s.duration, c.id, s.contract
+FROM "${SCHEMA}".contract_allocations AS s LEFT JOIN contract AS c
+	ON c.number=s.contract
+ON CONFLICT (id) DO UPDATE
+SET ("period", rep_type, allocation, contract_yr, financial_yr,
+	report_due, reported, reported_date, assessed, assessed_date,
+	exported, exported_date, duration, contract_id, contract_number)
+=	(EXCLUDED."period", EXCLUDED.rep_type, EXCLUDED.allocation,
+	EXCLUDED.contract_yr, EXCLUDED.financial_yr,
+	EXCLUDED.report_due, EXCLUDED.reported, EXCLUDED.reported_date,
+	EXCLUDED.assessed, EXCLUDED.assessed_date,
+	EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.duration,
+	EXCLUDED.contract_id, EXCLUDED.contract_number);
+EOF
