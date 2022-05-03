@@ -28,11 +28,29 @@ LEFT JOIN proposal AS p ON p.number=s.proposal
 LEFT JOIN person AS pr ON pr.person=s.principal
 LEFT JOIN person AS co ON co.person=s.coordinator
 LEFT JOIN fund AS f ON f.code=s.fund
+/*
 LEFT JOIN contract AS d
   ON (d.fund_id=f.id AND d.proposal_id=p.id
      AND d.principal_id=pr.id AND d.coordinator_id=co.id)
 	 OR d.proposal_number=s.proposal
 WHERE d.id IS NULL ;
+*/
+ON CONFLICT ("number") DO UPDATE
+SET (
+  proposal_number, project, mf_round_yr,
+  duration, notation, "year", completed, category,
+  keyword_list,
+  abstract, url, fin_received, fin_supp,
+  fund_id, proposal_id, principal_id, coordinator_id)
+= ROW (
+  EXCLUDED.proposal_number, EXCLUDED.project,
+  EXCLUDED.mf_round_yr, EXCLUDED.duration, EXCLUDED.notation,
+  EXCLUDED."year", EXCLUDED.completed, EXCLUDED.category,
+  EXCLUDED.keyword_list, EXCLUDED.abstract, EXCLUDED.url,
+  EXCLUDED.fin_received, EXCLUDED.fin_supp,
+  EXCLUDED.fund_id, EXCLUDED.proposal_id,
+  EXCLUDED.principal_id, EXCLUDED.coordinator_id
+);
 EOF
 
 psql <<EOF
@@ -74,5 +92,4 @@ LEFT JOIN keyworded_item AS ki
   AND ki.tag_id=k.id
 WHERE ki.is IS NULL
 */
-
 EOF
