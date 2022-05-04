@@ -173,7 +173,7 @@ SELECT
   recno, s.contract, s.period, s.contractyr,
   s.code, s."role", s.postdoc, s.fte,
   c.id, p.id
-FROM fm.contract_team AS s
+FROM "${SCHEMA}".contract_team AS s
 LEFT JOIN person AS p ON p.person=s.person
 LEFT JOIN contract AS c ON c.number=s.contract
 ON CONFLICT (id) DO UPDATE
@@ -185,4 +185,19 @@ SET (
   EXCLUDED.id, EXCLUDED.contract_number, EXCLUDED.period, EXCLUDED.contract_date,
   EXCLUDED.code, EXCLUDED."role", EXCLUDED.is_postdoc, EXCLUDED.fte,
   EXCLUDED.contract_id, EXCLUDED.person_id);
+EOF
+
+psql <<EOF
+INSERT INTO public.contract_visit(
+  contract_number, proposed_on, visited,
+  visited_on, visit_type, is_completed, contract_id)
+SELECT s.contract, s.dateproposed,
+  s.visited, s.datevisited, s.visittype, s.completed,
+  c.id
+FROM "${SCHEMA}".contract_visits AS s
+LEFT JOIN contract AS c ON c.number=s.contract
+LEFT JOIN contract_visit AS d ON d.contract_number=s.contract
+  AND (d.visited_on=s.datevisited::date OR (d.visited_on IS NULL AND s.datevisited IS NULL))
+  AND (d.proposed_on=s.dateproposed::date OR (d.proposed_on IS NULL AND s.dateproposed IS NULL))
+WHERE d.id IS NULL;
 EOF
