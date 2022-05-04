@@ -77,7 +77,8 @@ INSERT INTO keyword(name, slug)
 SELECT DISTINCT ck.name, ck.slug FROM contract_keyword AS ck
 LEFT JOIN keyword AS k ON k.name=ck.name OR k.slug=ck.slug
 WHERE k.id IS NULL AND length(ck.name) <= 100
-ORDER BY ck.name, ck.slug;
+ORDER BY ck.name, ck.slug
+ON CONFLICT ON CONSTRAINT keyword_slug_key DO NOTHING;
 EOF
 
 psql  <<EOF
@@ -148,4 +149,17 @@ SET ("period", rep_type, allocation, contract_yr, financial_yr,
 	EXCLUDED.assessed, EXCLUDED.assessed_date,
 	EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.duration,
 	EXCLUDED.contract_id, EXCLUDED.contract_number);
+EOF
+
+psql <<EOF
+INSERT INTO contract_panel_allocation(
+	id, contract_number, period, allocation, panel_code, contract_id, panel_id)
+SELECT s.id, s.contract, s.period, s.allocation, s.panel, c.id, p.id
+FROM "${SCHEMA}".contract_panel_allocations AS s
+LEFT JOIN contract AS c ON c.number=s.contract
+LEFT JOIN panel AS p ON p.code=s.panel
+ON CONFLICT (id) DO UPDATE
+SET (id, contract_number, period, panel_code, contract_id, panel_id)
+= (EXCLUDED.id, EXCLUDED.contract_number,
+   EXCLUDED.period, EXCLUDED.panel_code, EXCLUDED.contract_id, EXCLUDED.panel_id);
 EOF
