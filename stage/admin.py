@@ -93,6 +93,7 @@ class FundAdmin(admin.ModelAdmin):
 class PanelAdmin(admin.ModelAdmin):
     list_display = ("code", "state", "description", "active", "fund")
     list_filter = ("active",)
+    search_fields = ["code", "description"]
 
 
 @admin.register(models.Proposal)
@@ -139,3 +140,44 @@ class KeywordedItemAdmin(admin.ModelAdmin):
     ordering = ["name", "slug"]
     search_fields = ["name"]
     prepopulated_fields = {"slug": ["name"]}
+
+
+@admin.register(models.Contract)
+class ContractAdmin(SimpleHistoryAdmin):
+    list_display = (
+        "number",
+        "category",
+        "fund",
+    )
+    list_filter = ("fund",)
+    # raw_id_fields = ("panels", "keywords")
+    autocomplete_fields = [
+        "principal",
+        "coordinator",
+        "fund",
+    ]
+
+    class TeamInline(admin.StackedInline):
+        model = models.ContractTeam
+        extra = 0
+        view_on_site = False
+        autocomplete_fields = ["person"]
+
+    class AllocationInline(admin.StackedInline):
+        model = models.ContractAllocation
+        extra = 0
+        view_on_site = False
+
+    class PanelAllocationInline(admin.StackedInline):
+        model = models.ContractPanelAllocation
+        extra = 0
+        view_on_site = False
+        autocomplete_fields = ["panel"]
+
+    class VisitInline(admin.StackedInline):
+        model = models.ContractVisit
+        extra = 0
+        view_on_site = False
+        autocomplete_fields = ["panel"]
+
+    inlines = [TeamInline, AllocationInline, PanelAllocationInline]
