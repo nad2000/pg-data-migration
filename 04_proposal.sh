@@ -9,25 +9,75 @@ export SCHEMA="${1-rfda}"
 export PGUSER=$DBUSER
 
 psql  <<EOF
+WITH proposals AS (
+  SELECT proposal, 1 AS precenece, principal, coordinator, project, decision, active, panels,
+          NULL AS fundsrequested, NULL AS notation,
+          category, keywords,
+          NULL AS quartile,
+          summary, NULL AS fund, NULL AS abstract
+  FROM "${SCHEMA}".ar_proposal_preliminary
+  UNION ALL
+  SELECT proposal, 2, principal, coordinator, project, decision, active, panels,
+          fundsrequested, notation,
+          category, keywords,
+          NULL AS quartile,
+          NULL AS summary, fund, abstract
+  FROM "${SCHEMA}".ar_proposal_full
+  UNION ALL
+  SELECT proposal, 4, principal, coordinator, project, decision, active, panels,
+          NULL AS fundsrequested, NULL AS notation,
+          category, keywords,
+          NULL AS quartile,
+          NULL AS summary, fund, abstract
+  FROM "${SCHEMA}".proposal_full
+  UNION ALL
+  SELECT proposal, 3, principal, coordinator, project, decision, active, panels,
+          NULL AS fundsrequested, NULL AS notation,
+          category, keywords,
+          quartile,
+          summary, NULL AS fund, NULL AS abstract
+  FROM "${SCHEMA}".proposal_preliminary
+)
 INSERT INTO proposal(
   state, "number", project, decision, active, panel_list,
-  category, keyword_list, summary,
+  category, keyword_list, summary, abstract,
+  funds_requested, notation, quartile,
   coordinator_id,
   principal_id,
+  fund_id,
   year)
-SELECT
+SELECT DISTINCT ON (s.proposal)
   'submitted', s.proposal, s.project, s.decision, s.active, s.panels,
-  s.category, s.keywords, s.summary,
+  s.category, s.keywords, s.summary, s.abstract,
+  s.fundsrequested, s.notation, s.quartile,
   c.id AS coordinator_id,
   p.id AS principal_id,
+  f.id AS fund_id,
   m.year
-FROM "${SCHEMA}".ar_proposal_preliminary AS s
+FROM proposals AS s
 JOIN person AS c ON c.person=s.coordinator
 JOIN person AS p ON p.person=s.principal
 LEFT JOIN "${SCHEMA}".proposal_master AS m on m.proposal=s.proposal
--- JOIN fund AS f ON f.code=s.fund
-LEFT JOIN proposal AS d ON d.number=s.proposal
-WHERE d.id IS NULL;
+LEFT JOIN fund AS f ON f.code=s.fund
+ORDER BY s.proposal, s.precenece DESC
+ON CONFLICT ("number") DO UPDATE
+SET (
+  state, "number", project, decision, active, panel_list,
+  category, keyword_list, summary, abstract,
+  funds_requested, notation, quartile,
+  coordinator_id,
+  principal_id,
+  fund_id,
+  year)
+= (
+  EXCLUDED.state, EXCLUDED."number", EXCLUDED.project, EXCLUDED.decision,
+  EXCLUDED.active, EXCLUDED.panel_list,
+  EXCLUDED.category, EXCLUDED.keyword_list, EXCLUDED.summary, EXCLUDED.abstract,
+  EXCLUDED.funds_requested, EXCLUDED.notation, EXCLUDED.quartile,
+  EXCLUDED.coordinator_id,
+  EXCLUDED.principal_id,
+  EXCLUDED.fund_id,
+  EXCLUDED.year);
 EOF
 
 psql  <<EOF
@@ -57,58 +107,71 @@ FROM proposal
 WHERE id NOT IN (SELECT id FROM proposal_history)
 EOF
 
-psql  <<EOF
-INSERT INTO proposal(
-  state, "number", project, decision, active, panel_list,
-  funds_requested,
-  abstract, coordinator_id, fund_id, principal_id, year)
-SELECT
-  'accepted', s.proposal, s.project, s.decision, s.active, s.panels,
-  s.fundsrequested,
-  s.abstract,
-  c.id AS coordinator_id,
-  f.id AS fund_id,
-  p.id AS principal_id,
-  m.year
-FROM "${SCHEMA}".ar_proposal_full AS s
-JOIN person AS c ON c.person=s.coordinator
-JOIN person AS p ON p.person=s.principal
-JOIN fund AS f ON f.code=s.fund
-LEFT JOIN "${SCHEMA}".proposal_master AS m on m.proposal=s.proposal
-LEFT JOIN proposal AS d ON d.number=s.proposal
-WHERE d.id IS NULL;
-EOF
+# psql  <<EOF
+# INSERT INTO proposal(
+#   state, "number", project, decision, active, panel_list,
+#   funds_requested,
+#   abstract, coordinator_id, fund_id, principal_id, year)
+# SELECT
+#   'accepted', s.proposal, s.project, s.decision, s.active, s.panels,
+#   s.fundsrequested,
+#   s.abstract,
+#   c.id AS coordinator_id,
+#   f.id AS fund_id,
+#   p.id AS principal_id,
+#   m.year
+# FROM "${SCHEMA}".ar_proposal_full AS s
+# JOIN person AS c ON c.person=s.coordinator
+# JOIN person AS p ON p.person=s.principal
+# JOIN fund AS f ON f.code=s.fund
+# LEFT JOIN "${SCHEMA}".proposal_master AS m on m.proposal=s.proposal
+# LEFT JOIN proposal AS d ON d.number=s.proposal
+# WHERE d.id IS NULL;
+# EOF
+
+# psql  <<EOF
+# INSERT INTO proposal_history(
+#   id, state, "number", project, decision, active, panel_list,
+#   funds_requested, notation,
+#   category, keyword_list, summary,
+#   abstract,
+#   coordinator_id,
+#   fund_id,
+#   principal_id,
+#   year,
+#   history_type,
+#   history_date,
+#   history_change_reason)
+# SELECT
+#   id, state, "number", project, decision, active, panel_list,
+#   funds_requested, notation,
+#   category, keyword_list, summary,
+#   abstract,
+#   coordinator_id,
+#   fund_id,
+#   principal_id,
+#   year,
+#   '+',
+#   (year||'-01-01')::timestamp,
+#   'created and submitted and accepted'
+# FROM proposal
+# WHERE id NOT IN (SELECT id FROM proposal_history)
+# EOF
 
 psql  <<EOF
-INSERT INTO proposal_history(
-  id, state, "number", project, decision, active, panel_list,
-  funds_requested, notation,
-  category, keyword_list, summary,
-  abstract,
-  coordinator_id,
-  fund_id,
-  principal_id,
-  year,
-  history_type,
-  history_date,
-  history_change_reason)
-SELECT
-  id, state, "number", project, decision, active, panel_list,
-  funds_requested, notation,
-  category, keyword_list, summary,
-  abstract,
-  coordinator_id,
-  fund_id,
-  principal_id,
-  year,
-  '+',
-  (year||'-01-01')::timestamp,
-  'created and submitted and accepted'
-FROM proposal
-WHERE id NOT IN (SELECT id FROM proposal_history)
-EOF
-
-psql  <<EOF
+WITH proposals AS (
+  SELECT proposal, principal, coordinator, project, decision, active, panels,
+          category, keywords,
+          NULL AS quartile,
+          NULL AS summary, fund, abstract
+  FROM "${SCHEMA}".proposal_full
+  UNION ALL
+  SELECT proposal, principal, coordinator, project, decision, active, panels,
+          category, keywords,
+          quartile,
+          summary, NULL AS fund, NULL AS abstract
+  FROM "${SCHEMA}".proposal_preliminary
+)
 UPDATE proposal
 SET
   state='accepted',
@@ -116,16 +179,14 @@ SET
   decision=s.decision,
   active=s.active,
   panel_list=s.panels,
-  funds_requested=s.fundsrequested,
-  notation=s.notation,
   category=s.category,
   keyword_list=s.keywords,
-  -- summary=s.summary,
+  summary=s.summary,
   abstract=s.abstract,
   coordinator_id=c.id,
   fund_id=f.id,
   principal_id=p.id
-FROM "${SCHEMA}".ar_proposal_full AS s
+FROM proposals AS s
 JOIN person AS c ON c.person=s.coordinator
 JOIN person AS p ON p.person=s.principal
 JOIN fund AS f ON f.code=s.fund
@@ -359,7 +420,8 @@ INSERT INTO keyword(name, slug)
 SELECT DISTINCT ON (slug) name, slug FROM proposal_keyword
 WHERE length(name) <= 100
 EXCEPT SELECT name, slug FROM keyword
-ORDER BY name, slug;
+ORDER BY name, slug
+ON CONFLICT ON CONSTRAINT keyword_slug_key DO NOTHING;
 EOF
 
 psql  <<EOF
@@ -374,5 +436,4 @@ LEFT JOIN keyworded_item AS ki
   AND ki.tag_id=k.id
 WHERE ki.is IS NULL
 */
-
 EOF

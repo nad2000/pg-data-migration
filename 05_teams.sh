@@ -18,7 +18,7 @@ pt AS (
   FROM pt0 LEFT JOIN "${SCHEMA}".ar_proposal_full_team AS pft
     ON pft.proposal=pt0.proposal AND pft.person=pt0.person
 )
-INSERT INTO proposal_team(proposal_id, period, position, person_id, role, has_post_doc, fte)
+INSERT INTO proposal_team(proposal_id, period, position, person_id, role, is_postdoc, fte)
 SELECT proposal.id, pt.period, pt.code, person.id, pt.role, pt.postdoc, pt.fte
 FROM pt
   JOIN proposal ON proposal.number=pt.proposal
@@ -30,10 +30,10 @@ EOF
 
 psql  <<EOF
 INSERT INTO proposal_team_history(
-  id, proposal_id, period, position, person_id, role, has_post_doc, fte,
+  id, proposal_id, period, position, person_id, role, is_postdoc, fte,
   history_type, history_date, history_change_reason)
 SELECT
-  pt.id, pt.proposal_id, pt.period, pt.position, pt.person_id, pt.role, pt.has_post_doc, pt.fte,
+  pt.id, pt.proposal_id, pt.period, pt.position, pt.person_id, pt.role, pt.is_postdoc, pt.fte,
   '+', (p.year||'-01-01')::timestamp, 'submitted'
 FROM proposal_team AS pt
 JOIN proposal AS p ON p.id=pt.proposal_id
@@ -53,11 +53,11 @@ WITH pt AS (
     JOIN proposal_team AS d ON d.proposal_id=proposal.id AND d.person_id=person.id
   )
 INSERT INTO proposal_team_history(
-  id, proposal_id, period, position, person_id, role, has_post_doc, fte,
+  id, proposal_id, period, position, person_id, role, is_postdoc, fte,
   history_type, history_date, history_change_reason)
 SELECT
   deleted_pt.id, deleted_pt.proposal_id, deleted_pt.period, deleted_pt.position,
-  deleted_pt.person_id, deleted_pt.role, deleted_pt.has_post_doc, deleted_pt.fte,
+  deleted_pt.person_id, deleted_pt.role, deleted_pt.is_postdoc, deleted_pt.fte,
   '-', (p.year||'-01-30')::timestamp,
   'accepted'
 FROM deleted_pt

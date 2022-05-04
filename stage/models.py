@@ -283,7 +283,7 @@ class ProposalTeam(models.Model):
     period = models.IntegerField(blank=True, null=True)
     position = models.IntegerField(blank=True, null=True, help_text="Position in Team")
     role = models.CharField(max_length=2, blank=True, null=True)
-    has_post_doc = models.BooleanField(default=False)
+    is_postdoc = models.BooleanField(default=False)
     fte = models.FloatField(blank=True, null=True, help_text="Full Time Equivalent")
 
     def __str__(self):
@@ -346,10 +346,13 @@ class Committee(models.Model):
 
 
 class ContractMixin:
-    STATUS = Choices("new", "draft", "preliminary", "submitted", "accepted", "archived")
+    STATUS = Choices(
+        "new", "draft", "preliminary", "submitted", "accepted", "archived", "withdrawn"
+    )
 
 
 class Contract(ContractMixin, models.Model):
+    state = StatusField(null=True, blank=True, choices_name="STATUS")
     number = models.CharField(unique=True, max_length=14)
     proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, blank=True, null=True)
     proposal_number = models.CharField(max_length=15, blank=True, null=True)
@@ -388,6 +391,7 @@ class Contract(ContractMixin, models.Model):
     url = models.CharField(max_length=120, blank=True, null=True)
     fin_received = models.BooleanField()
     fin_supp = models.BooleanField()
+    code = models.CharField(max_length=3, blank=True, null=True)
 
     def __str__(self):
         return self.number
@@ -427,12 +431,62 @@ class ContractAllocation(models.Model):
         db_table = "contract_allocation"
 
 
-class ContractLog(models.Model):
-    contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
-    # contract = models.CharField(max_length=14, blank=True, null=True)
-    date = models.DateTimeField(blank=True, null=True)
-    note = models.CharField(max_length=250, blank=True, null=True)
+class ContractPanelAllocation(models.Model):
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
+    contract_number = models.CharField(max_length=14, blank=True, null=True)
+    period = models.IntegerField(blank=True, null=True)
+    allocation = models.IntegerField(blank=True, null=True)
+    panel = models.ForeignKey(Panel, on_delete=models.CASCADE, blank=True, null=True)
+    panel_code = models.CharField(max_length=3, blank=True, null=True)
 
     class Meta:
-        managed = False
-        db_table = "contract_log"
+        db_table = "contract_panel_allocation"
+
+
+class ContractTeam(models.Model):
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
+    contract_number = models.CharField(max_length=14, blank=True, null=True)
+    period = models.IntegerField(blank=True, null=True)
+    contract_date = models.DateField(blank=True, null=True)
+    code = models.IntegerField(blank=True, null=True)
+    # person_code = models.CharField(max_length=7, blank=True, null=True)
+    person = models.ForeignKey(
+        Person,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="contract_teams",
+    )
+    role = models.CharField(
+        max_length=2,
+        blank=True,
+        null=True,
+        choices=Choices(
+            ("PG", "Postgraduate student"),
+            ("AI", "Associate investigator"),
+            ("PD", "Postdoc"),
+            ("MT", "Mentor"),
+            ("OT", "Other"),
+            ("SC", "Subcontractor"),
+            ("PI", "Principal investigator"),
+            ("RA", "Research assistant"),
+        ),
+    )
+    is_postdoc = models.BooleanField()
+    fte = models.FloatField(blank=True, null=True, help_text="Full Time Equivalent")
+
+    class Meta:
+        db_table = "contract_team"
+
+
+class ContractVisit(models.Model):
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
+    contract_number = models.CharField(max_length=14, blank=True, null=True)
+    proposed_on = models.DateField(blank=True, null=True)
+    visited = models.BooleanField()
+    visited_on = models.DateTimeField(blank=True, null=True)
+    visit_type = models.CharField(max_length=1, blank=True, null=True, choices=Choices("M", "F"))
+    is_completed = models.BooleanField()
+
+    class Meta:
+        db_table = "contract_visit"

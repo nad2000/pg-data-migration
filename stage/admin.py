@@ -148,8 +148,9 @@ class ContractAdmin(SimpleHistoryAdmin):
         "number",
         "category",
         "fund",
+        "state",
     )
-    list_filter = ("fund",)
+    list_filter = ("fund", "state")
     # raw_id_fields = ("panels", "keywords")
     autocomplete_fields = [
         "principal",

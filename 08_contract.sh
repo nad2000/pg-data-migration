@@ -10,40 +10,38 @@ export PGUSER=$DBUSER
 export APP=stage
 
 psql  <<EOF
+WITH contracts AS  (
+  SELECT c.*, NULL AS "state" FROM "${SCHEMA}".contract AS c
+  UNION ALL
+  SELECT c.*, 'withdrawn' AS "state" FROM "${SCHEMA}".contracts_withdrawn AS c
+)
 INSERT INTO contract(
-  "number", proposal_number, project, mf_round_yr,
+  state, "number", proposal_number, project, mf_round_yr,
   duration, notation, "year", completed, category,
   keyword_list,
   abstract, url, fin_received, fin_supp,
   fund_id, proposal_id, principal_id, coordinator_id)
 SELECT
-  contract, s.proposal, s.project,
+  s.state, contract, s.proposal, s.project,
   date_part('y', mfroundyr)::varchar,
   s.duration, s.notation, s."year", s.completed, s.category,
   keywords,
   s.abstract, s.url, finreceived, finsupp,
   f.id, p.id, pr.id, co.id
-FROM "${SCHEMA}".contract AS s
+FROM contracts AS s
 LEFT JOIN proposal AS p ON p.number=s.proposal
 LEFT JOIN person AS pr ON pr.person=s.principal
 LEFT JOIN person AS co ON co.person=s.coordinator
 LEFT JOIN fund AS f ON f.code=s.fund
-/*
-LEFT JOIN contract AS d
-  ON (d.fund_id=f.id AND d.proposal_id=p.id
-     AND d.principal_id=pr.id AND d.coordinator_id=co.id)
-	 OR d.proposal_number=s.proposal
-WHERE d.id IS NULL ;
-*/
 ON CONFLICT ("number") DO UPDATE
 SET (
-  proposal_number, project, mf_round_yr,
+  state, proposal_number, project, mf_round_yr,
   duration, notation, "year", completed, category,
   keyword_list,
   abstract, url, fin_received, fin_supp,
   fund_id, proposal_id, principal_id, coordinator_id)
 = ROW (
-  EXCLUDED.proposal_number, EXCLUDED.project,
+  EXCLUDED.state, EXCLUDED.proposal_number, EXCLUDED.project,
   EXCLUDED.mf_round_yr, EXCLUDED.duration, EXCLUDED.notation,
   EXCLUDED."year", EXCLUDED.completed, EXCLUDED.category,
   EXCLUDED.keyword_list, EXCLUDED.abstract, EXCLUDED.url,
@@ -97,10 +95,10 @@ EOF
 
 psql <<EOF
 INSERT INTO contract_history(
-	id, "number", proposal_number, project, mf_round_yr,
+	id, state, "number", proposal_number, project, mf_round_yr,
 	duration, notation, year, completed, category,
 	keyword_list, abstract, url, fin_received,
-	fin_supp, coordinator_id, fund_id, principal_id, proposal_id,
+	fin_supp, code, coordinator_id, fund_id, principal_id, proposal_id,
 	--
 	history_date, history_type)
 SELECT
@@ -111,10 +109,10 @@ EOF
 
 psql <<EOF
 INSERT INTO contract_history(
-	id, "number", proposal_number, project, mf_round_yr,
+	id, state, "number", proposal_number, project, mf_round_yr,
 	duration, notation, year, completed, category,
 	keyword_list, abstract, url, fin_received,
-	fin_supp, coordinator_id, fund_id, principal_id, proposal_id,
+	fin_supp, code, coordinator_id, fund_id, principal_id, proposal_id,
 	--
 	history_change_reason, history_date, history_type)
 SELECT s.*, cl.lognote,
@@ -154,13 +152,14 @@ EOF
 psql <<EOF
 INSERT INTO contract_panel_allocation(
 	id, contract_number, period, allocation, panel_code, contract_id, panel_id)
-SELECT s.id, s.contract, s.period, s.allocation, s.panel, c.id, p.id
+SELECT DISTINCT ON(s.id) s.id, s.contract, s.period, s.allocation, s.panel, c.id, p.id
 FROM "${SCHEMA}".contract_panel_allocations AS s
 LEFT JOIN contract AS c ON c.number=s.contract
-LEFT JOIN panel AS p ON p.code=s.panel
+LEFT JOIN panel AS p ON p.code=s.panel AND p.active
+ORDER BY s.id, p.id DESC
 ON CONFLICT (id) DO UPDATE
-SET (id, contract_number, period, panel_code, contract_id, panel_id)
-= (EXCLUDED.id, EXCLUDED.contract_number,
+SET (contract_number, period, panel_code, contract_id, panel_id)
+= (EXCLUDED.contract_number,
    EXCLUDED.period, EXCLUDED.panel_code, EXCLUDED.contract_id, EXCLUDED.panel_id);
 EOF
 
