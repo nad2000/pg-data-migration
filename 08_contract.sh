@@ -166,23 +166,23 @@ EOF
 
 psql <<EOF
 INSERT INTO public.contract_team(
-	id, contract_number, period, contract_date,
-	code, "role", is_postdoc, fte,
-	contract_id, person_id)
+  id, contract_number, period, contract_date,
+  code, "role", is_postdoc, fte,
+  contract_id, person_id)
 SELECT
-	recno, s.contract, s.period, s.contractyr,
-	s.code, s."role", s.postdoc, s.fte,
-	c.id, p.id
+  recno, s.contract, s.period, s.contractyr,
+  s.code, s."role", s.postdoc, s.fte,
+  c.id, p.id
 FROM fm.contract_team AS s
 LEFT JOIN person AS p ON p.person=s.person
 LEFT JOIN contract AS c ON c.number=s.contract
 ON CONFLICT (id) DO UPDATE
 SET (
-	id, contract_number, period, contract_date,
-	code, "role", is_postdoc, fte,
-	contract_id, person_id)
+  id, contract_number, period, contract_date,
+  code, "role", is_postdoc, fte,
+  contract_id, person_id)
 = (
-	EXCLUDED.id, EXCLUDED.contract_number, EXCLUDED.period, EXCLUDED.contract_date,
-	EXCLUDED.code, EXCLUDED."role", EXCLUDED.is_postdoc, EXCLUDED.fte,
-	EXCLUDED.contract_id, EXCLUDED.person_id);
+  EXCLUDED.id, EXCLUDED.contract_number, EXCLUDED.period, EXCLUDED.contract_date,
+  EXCLUDED.code, EXCLUDED."role", EXCLUDED.is_postdoc, EXCLUDED.fte,
+  EXCLUDED.contract_id, EXCLUDED.person_id);
 EOF
