@@ -184,3 +184,13 @@ class ContractAdmin(SimpleHistoryAdmin):
         autocomplete_fields = ["panel"]
 
     inlines = [TeamInline, AllocationInline, PanelAllocationInline]
+
+
+@admin.register(models.CoordinatorRole)
+class CoordinatorRoleAdmin(admin.ModelAdmin):
+    list_display = (
+        "code",
+        "description",
+    )
+    search_fields = ["code", "description"]
+    # raw_id_fields = ("panels", "keywords")
