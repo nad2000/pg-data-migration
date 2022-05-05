@@ -293,17 +293,17 @@ psql  <<EOF
 WITH pr AS (
   SELECT proposal, rcc  FROM  "${SCHEMA}".ar_rcc_preliminary
   UNION
-  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full)
+  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full
+  UNION
+  SELECT proposal, rcc  FROM  "${SCHEMA}".rcc_preliminary
+  UNION
+  SELECT proposal, rcc FROM "${SCHEMA}".rcc_full)
 INSERT INTO proposal_rcc(proposal_id, rcc_id)
-SELECT proposal.id, rcc.id
+SELECT DISTINCT proposal.id, rcc.id
 FROM pr
   JOIN proposal ON proposal.number=pr.proposal
   JOIN rcc ON rcc.rcc=pr.rcc
--- LEFT JOIN proposal_rcc AS d
---   ON d.proposal_id=proposal.id AND d.rcc_id=rcc.id
-LEFT JOIN proposal_rcc_history AS prh ON prh.proposal_id=proposal.id AND prh.rcc_id=rcc.id
--- WHERE d.id IS NULL;
-WHERE prh.id IS NULL;
+ON CONFLICT DO NOTHING;
 EOF
 
 psql  <<EOF
@@ -320,8 +320,12 @@ EOF
 psql  <<EOF
 WITH pr AS (
   SELECT proposal, rcc  FROM  "${SCHEMA}".ar_rcc_preliminary
+  UNION
+  SELECT proposal, rcc  FROM  "${SCHEMA}".rcc_preliminary
   EXCEPT
-  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full),
+  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full
+  EXCEPT
+  SELECT proposal, rcc FROM "${SCHEMA}".rcc_full),
   deleted_pr AS (
     SELECT d.*
     FROM pr
@@ -343,8 +347,12 @@ EOF
 psql  <<EOF
 WITH pr AS (
   SELECT proposal, rcc  FROM  "${SCHEMA}".ar_rcc_preliminary
+  UNION
+  SELECT proposal, rcc  FROM  "${SCHEMA}".rcc_preliminary
   EXCEPT
-  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full),
+  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full
+  EXCEPT
+  SELECT proposal, rcc FROM "${SCHEMA}".rcc_full),
   deleted_pr AS (
     SELECT d.id
     FROM pr
