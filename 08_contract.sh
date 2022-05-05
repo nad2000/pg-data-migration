@@ -52,6 +52,15 @@ SET (
 EOF
 
 psql <<EOF
+INSERT INTO contract_rcc(contract_id, rcc_id)
+SELECT DISTINCT c.id, r.id
+FROM "${SCHEMA}".rcc_contract AS s
+JOIN rcc AS r ON r.code=s.rcc
+JOIN contract AS c ON c.number=s.contract
+ON CONFLICT (contract_id, rcc_id) DO NOTHING;
+EOF
+
+psql <<EOF
 CREATE TABLE IF NOT EXISTS contract_keyword(
   contract_id bigint,
   name varchar(2000),
@@ -128,7 +137,7 @@ WHERE d.history_id IS NULL;
 EOF
 
 psql <<EOF
-INSERT INTO public.contract_allocation(
+INSERT INTO contract_allocation(
 	id, "period", rep_type, allocation, contract_yr, financial_yr,
 	report_due, reported, reported_date, assessed, assessed_date,
 	exported, exported_date, duration, contract_id, contract_number)
