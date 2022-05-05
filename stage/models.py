@@ -381,6 +381,9 @@ class Contract(ContractMixin, models.Model):
     notation = models.TextField(blank=True, null=True)
     year = models.CharField(max_length=4, blank=True, null=True)
     completed = models.DateTimeField(blank=True, null=True)
+    rccs = models.ManyToManyField(
+        Rcc, blank=True, db_table="contract_rcc", related_name="contracts"
+    )
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
     keyword_list = models.CharField(max_length=255, blank=True, null=True)
