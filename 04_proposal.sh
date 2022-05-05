@@ -10,12 +10,26 @@ export PGUSER=$DBUSER
 
 psql  <<EOF
 WITH proposals AS (
-  SELECT proposal, 1 AS precenece, principal, coordinator, project, decision, active, panels,
-          NULL AS fundsrequested, NULL AS notation,
-          category, keywords,
-          NULL AS quartile,
-          summary, NULL AS fund, NULL AS abstract
-  FROM "${SCHEMA}".ar_proposal_preliminary
+  SELECT
+    COALESCE(f.proposal, p.proposal) AS proposal,
+    -- 1 AS precenece,
+    COALESCE(f.principal, p.principal) AS principal,
+    COALESCE(f.coordinator, p.coordinator) AS coordinator,
+    COALESCE(f.project, p.project) AS project,
+    COALESCE(f.decision, p.decision) AS decision,
+    COALESCE(f.active, p.active) AS active,
+    COALESCE(f.panels, p.panels) AS panels,
+    f.fundsrequested,
+    NULL AS notation,
+    COALESCE(f.category, p.category) AS category,
+    COALESCE(f.keywords, p.keywords) AS keywords,
+    NULL AS quartile,
+    p.summary,
+    f.fund,
+    f.abstract
+  FROM "${SCHEMA}".ar_proposal_preliminary AS p FULL JOIN "${SCHEMA}".ar_proposal_full AS f
+    ON f.proposal=p.proposal
+  /*
   UNION ALL
   SELECT proposal, 2, principal, coordinator, project, decision, active, panels,
           fundsrequested, notation,
@@ -30,13 +44,27 @@ WITH proposals AS (
           NULL AS quartile,
           NULL AS summary, fund, abstract
   FROM "${SCHEMA}".proposal_full
+  */
   UNION ALL
-  SELECT proposal, 3, principal, coordinator, project, decision, active, panels,
-          NULL AS fundsrequested, NULL AS notation,
-          category, keywords,
-          quartile,
-          summary, NULL AS fund, NULL AS abstract
-  FROM "${SCHEMA}".proposal_preliminary
+  SELECT
+    COALESCE(f.proposal, p.proposal) AS proposal,
+    -- 2 AS precenece,
+    COALESCE(f.principal, p.principal) AS principal,
+    COALESCE(f.coordinator, p.coordinator) AS coordinator,
+    COALESCE(f.project, p.project) AS project,
+    COALESCE(f.decision, p.decision) AS decision,
+    COALESCE(f.active, p.active) AS active,
+    COALESCE(f.panels, p.panels) AS panels,
+    f.fundsrequested,
+    NULL AS notation,
+    COALESCE(f.category, p.category) AS category,
+    COALESCE(f.keywords, p.keywords) AS keywords,
+    p.quartile,
+    p.summary,
+    f.fund,
+    f.abstract
+  FROM "${SCHEMA}".proposal_preliminary p FULL JOIN "${SCHEMA}".ar_proposal_full AS f
+    ON f.proposal=p.proposal
 )
 INSERT INTO proposal(
   state, "number", project, decision, active, panel_list,
@@ -59,7 +87,7 @@ JOIN person AS c ON c.person=s.coordinator
 JOIN person AS p ON p.person=s.principal
 LEFT JOIN "${SCHEMA}".proposal_master AS m on m.proposal=s.proposal
 LEFT JOIN fund AS f ON f.code=s.fund
-ORDER BY s.proposal, s.precenece DESC
+ORDER BY s.proposal -- , s.precenece DESC
 ON CONFLICT ("number") DO UPDATE
 SET (
   state, "number", project, decision, active, panel_list,
