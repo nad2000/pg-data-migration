@@ -555,3 +555,36 @@ class Publication(models.Model):
 
     class Meta:
         db_table = "publication"
+
+
+class CoordinatorRole(models.Model):
+    code = models.CharField(max_length=255, unique=True)
+    description = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "coordinator_role"
+
+
+class Coordinator(models.Model):
+    source = models.CharField(max_length=255, blank=True, null=True)
+    # person = models.CharField(max_length=255, blank=True, null=True)
+    person = models.ForeignKey(
+        Person,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="coordinators",
+    )
+    # role = models.CharField(max_length=255, blank=True, null=True)
+    role = models.ForeignKey(
+        CoordinatorRole,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="coordinators",
+    )
+    is_active = models.BooleanField()
+    comments = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "coordinator"
