@@ -490,3 +490,65 @@ class ContractVisit(models.Model):
 
     class Meta:
         db_table = "contract_visit"
+
+
+class PublicationType(models.Model):
+    code = models.CharField(unique=True, max_length=2)
+    description = models.CharField(max_length=100, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.code}: {self.description}"
+
+    class Meta:
+        db_table = "publication_type"
+
+
+class PublicationStatus(models.Model):
+    # type = models.CharField(max_length=2)
+    type = models.ForeignKey(PublicationType, on_delete=models.DO_NOTHING)
+    code = models.CharField(max_length=3, db_index=True)
+    description = models.CharField(max_length=100, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.type.code}/{self.code}: {self.description}"
+
+    class Meta:
+        db_table = "publication_status"
+        unique_together = (("type", "code"),)
+
+
+class Publication(models.Model):
+    # pid = models.IntegerField(primary_key=True)
+    rsnz_ref = models.IntegerField(blank=True, null=True)
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
+    contract_number = models.CharField(max_length=14, blank=True, null=True)
+    # pstatus = models.CharField(max_length=3, blank=True, null=True)
+    # ptype = models.CharField(max_length=2, blank=True, null=True)
+    status = models.ForeignKey(
+        PublicationStatus, on_delete=models.DO_NOTHING, blank=True, null=True
+    )
+    status_date = models.DateField(blank=True, null=True)
+    title = models.CharField(max_length=255, blank=True, null=True)
+    title2 = models.CharField(max_length=100, blank=True, null=True)
+    host = models.CharField(max_length=100, blank=True, null=True)
+    journal = models.CharField(max_length=100, blank=True, null=True)
+    publisher = models.CharField(max_length=100, blank=True, null=True)
+    editor = models.CharField(max_length=100, blank=True, null=True)
+    location = models.CharField(max_length=60, blank=True, null=True)
+    url = models.CharField(max_length=150, blank=True, null=True)
+    volume = models.CharField(max_length=10, blank=True, null=True)
+    year_ref = models.IntegerField(blank=True, null=True)
+    page_ref = models.CharField(max_length=14, blank=True, null=True)
+    host_ref = models.CharField(max_length=10, blank=True, null=True)
+    citations = models.IntegerField(blank=True, null=True)
+    citations_date = models.DateTimeField(blank=True, null=True)
+    abstract = models.TextField(blank=True, null=True)
+    uid = models.CharField(max_length=9, blank=True, null=True)
+    updated_at = models.DateTimeField(blank=True, null=True)
+    impact_factor = models.IntegerField(blank=True, null=True)
+    impact_year = models.IntegerField(blank=True, null=True)
+    xcr = models.FloatField(blank=True, null=True)
+    isi_loc = models.CharField(max_length=50, blank=True, null=True)
+
+    class Meta:
+        db_table = "publication"

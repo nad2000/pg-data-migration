@@ -114,6 +114,7 @@ class ProposalAdmin(SimpleHistoryAdmin):
         "coordinator",
         "fund",
     ]
+    search_fields = ["number", "project"]
 
     class TeamInline(admin.StackedInline):
         model = models.ProposalTeam
@@ -156,6 +157,7 @@ class ContractAdmin(SimpleHistoryAdmin):
         "principal",
         "coordinator",
         "fund",
+        "proposal",
     ]
 
     class TeamInline(admin.StackedInline):
