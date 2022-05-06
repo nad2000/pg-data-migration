@@ -14,7 +14,7 @@ class CommitteeInline(admin.StackedInline):
 class PersonAdmin(admin.ModelAdmin):
     list_display = (
         "person",
-        "orc_id",
+        "orcid",
         "activity",
         "title",
         "initials",

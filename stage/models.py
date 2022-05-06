@@ -9,6 +9,15 @@ from taggit.managers import TaggableManager
 from taggit.models import GenericTaggedItemBase, TagBase, TaggedItemBase
 
 
+class Seo(models.Model):
+    code = models.CharField(unique=True, max_length=255)
+    description = models.CharField(max_length=150, blank=True, null=True)
+    source = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "socio_economic_objective"
+
+
 class Iwi(models.Model):
 
     code = models.CharField(max_length=255)
@@ -48,9 +57,36 @@ class PersonEthnicity(models.Model):
         db_table = "person_ethnicity"
 
 
+class Source(models.Model):
+    code = models.CharField(unique=True, max_length=3)
+    is_active = models.BooleanField()
+    institution = models.CharField(max_length=60, blank=True, null=True)
+    legal_name = models.CharField(max_length=255, blank=True, null=True)
+    alt_name = models.CharField(max_length=100, blank=True, null=True)
+    grid = models.CharField(max_length=15, blank=True, null=True)
+    coordinator = models.ForeignKey(
+        "Person",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="coordinator_for_sources",
+    )
+    coordinator_code = models.CharField(max_length=7, blank=True, null=True)
+    address = models.TextField(blank=True, null=True)
+    notes = models.TextField(blank=True, null=True)
+    last_registration = models.IntegerField(blank=True, null=True)
+    generate_from = models.IntegerField(blank=True, null=True)
+    generate_to = models.IntegerField(blank=True, null=True)
+    contract_no = models.IntegerField(blank=True, null=True)
+    c_year = models.IntegerField(blank=True, null=True)
+
+    class Meta:
+        db_table = "source"
+
+
 class Person(models.Model):
     person = models.CharField(max_length=7)
-    orc_id = models.CharField(max_length=20, blank=True, null=True)
+    orcid = models.CharField(max_length=20, blank=True, null=True)
     activity = models.CharField(max_length=2, blank=True, null=True)
     title = models.CharField(max_length=35, blank=True, null=True)
     initials = models.CharField(max_length=15, blank=True, null=True)
@@ -59,7 +95,10 @@ class Person(models.Model):
     salutation = models.CharField(max_length=100, blank=True, null=True)
     friendly_name = models.CharField(max_length=50, blank=True, null=True)
     label_name = models.CharField(max_length=120, blank=True, null=True)
-    source = models.CharField(max_length=3, blank=True, null=True)
+    source = models.ForeignKey(
+        Source, on_delete=models.SET_NULL, blank=True, null=True, related_name="people"
+    )
+    source_code = models.CharField(max_length=3, blank=True, null=True)
     position = models.CharField(max_length=80, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
     delivery = models.TextField(blank=True, null=True)
@@ -566,7 +605,10 @@ class CoordinatorRole(models.Model):
 
 
 class Coordinator(models.Model):
-    source = models.CharField(max_length=255, blank=True, null=True)
+    source = models.ForeignKey(
+        Source, on_delete=models.SET_NULL, blank=True, null=True, related_name="coordinators"
+    )
+    source_code = models.CharField(max_length=255, blank=True, null=True)
     # person = models.CharField(max_length=255, blank=True, null=True)
     person = models.ForeignKey(
         Person,
@@ -588,3 +630,14 @@ class Coordinator(models.Model):
 
     class Meta:
         db_table = "coordinator"
+
+
+# class SourceType(models.Model):
+#     source = models.CharField(max_length=3, blank=True, null=True)
+#     institution = models.CharField(max_length=60, blank=True, null=True)
+#     sector = models.CharField(max_length=50, blank=True, null=True)
+#     provider_type = models.CharField(max_length=50, blank=True, null=True)
+
+#     class Meta:
+#         managed = False
+#         db_table = "source_type"

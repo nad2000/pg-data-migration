@@ -61,3 +61,14 @@ SELECT s.iwi, s.iwi_desc
 FROM "${SCHEMA}".iwi_master AS s LEFT JOIN iwi AS d ON d.code=s.iwi
 WHERE d.id IS NULL;
 EOF
+
+psql  <<EOF
+INSERT INTO socio_economic_objective(
+	code, description, source)
+SELECT seo, description, source
+	FROM fm.seo_master
+ON CONFLICT (code) DO UPDATE
+SET (description, source)
+=
+(EXCLUDED.description, EXCLUDED.source);
+EOF
