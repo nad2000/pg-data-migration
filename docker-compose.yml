@@ -1,0 +1,63 @@
+version: '3.5'
+
+services:
+  db:
+    image: postgres:14
+    ports:
+      - "${PGPORT:-5432}:5432"
+    environment:
+      - POSTGRES_PASSWORD="${PGPASSWORD:-p455w0rd}"
+      - POSTGRES_HOST_AUTH_METHOD=trust
+    # use local user UID and GUI
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      # Give access to the current user entry
+      - /etc/passwd:/etc/passwd:ro
+      # NB! create directory "pgadmin" in the project root directory
+      - ./init-user-db.sh:/docker-entrypoint-initdb.d/init-user-db.sh
+      - ./pgdata:/var/lib/postgresql/data
+
+  # web:
+  #   restart: always
+  #   environment:
+  #     - DJANGO_SECRET_KEY=local
+  #     - DJANGO_SETTINGS_MODULE=${DJANGO_SETTINGS_MODULE:-pdp.config}
+  #     - DJANGO_CONFIGURATION=${DJANGO_CONFIGURATION:-Local}
+  #   build: ./
+  #   command: >
+  #     bash -c "python wait_for_postgres.py &&
+  #              ./manage.py migrate &&
+  #              ./manage.py runserver 0.0.0.0:8000"
+  #   volumes:
+  #     - ./:/code
+  #   ports:
+  #     - "8000:8000"
+  #   depends_on:
+  #     - db
+
+  # documentation:
+  #   restart: always
+  #   build: ./
+  #   command: "mkdocs serve"
+  #   volumes:
+  #     - ./:/code
+  #   ports:
+  #     - "8001:8001"
+
+  # adminer:
+  #   image: adminer
+  #   restart: always
+  #   ports:
+  #     - "8002:8080"
+  #   volumes:
+  #     - ./adminer.css:/var/www/html/adminer.css
+
+  pgadmin4:
+    image: dpage/pgadmin4
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=${DEFAULT_EMAIL:-pgadmin4@mailinator.com}
+      - PGADMIN_DEFAULT_PASSWORD=${PGPASSWORD:-p455w0rd}
+    ports:
+      - "8003:80"
+    depends_on:
+      - db
