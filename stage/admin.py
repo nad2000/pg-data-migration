@@ -10,10 +10,20 @@ class CommitteeInline(admin.StackedInline):
     autocomplete_fields = ["person"]
 
 
+@admin.register(models.Source)
+class SourceAdmin(admin.ModelAdmin):
+    list_display = (
+        "code",
+        "legal_name",
+        "is_active",
+    )
+    search_fields = ["code", "legal_name"]
+
+
 @admin.register(models.Person)
 class PersonAdmin(admin.ModelAdmin):
     list_display = (
-        "person",
+        "code",
         "orcid",
         "activity",
         "title",
@@ -46,6 +56,7 @@ class PersonAdmin(admin.ModelAdmin):
         "friendly_name",
         "label_name",
     ]
+    autocomplete_fields = ["source"]
     exclude = ["email"]
 
     class PersonEmailAddressInline(admin.StackedInline):
@@ -94,6 +105,19 @@ class PanelAdmin(admin.ModelAdmin):
     list_display = ("code", "state", "description", "active", "fund")
     list_filter = ("active",)
     search_fields = ["code", "description"]
+
+    class PanellistInline(admin.StackedInline):
+        extra = 0
+        model = models.Panellist
+        view_on_site = False
+        autocomplete_fields = ["person"]
+
+    # class FundInline(admin.StackedInline):
+    #     extra = 0
+    #     model = models.Fund
+    #     view_on_site = False
+
+    inlines = [PanellistInline]
 
 
 @admin.register(models.Proposal)

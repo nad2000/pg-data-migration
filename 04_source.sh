@@ -20,7 +20,7 @@ SELECT source, isactive, s.institution,
 	s.notes, s.lastregistration, s.generatefrom, s.generateto,
 	s.contractno, s.cyear, p.id
 FROM fm.source AS s LEFT JOIN person AS p
-	ON p.person=s.coordinator
+	ON p.code=s.coordinator
 ON CONFLICT (code) DO UPDATE SET
 	(code, is_active, institution,
 	legal_name, alt_name, grid, coordinator_code, address,

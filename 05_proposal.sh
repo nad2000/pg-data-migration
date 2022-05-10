@@ -73,6 +73,7 @@ INSERT INTO proposal(
   coordinator_id,
   principal_id,
   fund_id,
+  source_id,
   year)
 SELECT DISTINCT ON (s.proposal)
   'submitted', s.proposal, s.project, s.decision, s.active, s.panels,
@@ -81,11 +82,13 @@ SELECT DISTINCT ON (s.proposal)
   c.id AS coordinator_id,
   p.id AS principal_id,
   f.id AS fund_id,
+  o.id,
   m.year
 FROM proposals AS s
-JOIN person AS c ON c.person=s.coordinator
-JOIN person AS p ON p.person=s.principal
-LEFT JOIN "${SCHEMA}".proposal_master AS m on m.proposal=s.proposal
+JOIN person AS c ON c.code=s.coordinator
+JOIN person AS p ON p.code=s.principal
+LEFT JOIN "${SCHEMA}".proposal_master AS m ON m.proposal=s.proposal
+LEFT JOIN source AS o ON o.code=m.source
 LEFT JOIN fund AS f ON f.code=s.fund
 ORDER BY s.proposal -- , s.precenece DESC
 ON CONFLICT ("number") DO UPDATE
@@ -96,6 +99,7 @@ SET (
   coordinator_id,
   principal_id,
   fund_id,
+  source_id,
   year)
 = (
   EXCLUDED.state, EXCLUDED."number", EXCLUDED.project, EXCLUDED.decision,
@@ -105,6 +109,7 @@ SET (
   EXCLUDED.coordinator_id,
   EXCLUDED.principal_id,
   EXCLUDED.fund_id,
+  EXCLUDED.source_id,
   EXCLUDED.year);
 EOF
 
@@ -149,8 +154,8 @@ EOF
 #   p.id AS principal_id,
 #   m.year
 # FROM "${SCHEMA}".ar_proposal_full AS s
-# JOIN person AS c ON c.person=s.coordinator
-# JOIN person AS p ON p.person=s.principal
+# JOIN person AS c ON c.code=s.coordinator
+# JOIN person AS p ON p.code=s.principal
 # JOIN fund AS f ON f.code=s.fund
 # LEFT JOIN "${SCHEMA}".proposal_master AS m on m.proposal=s.proposal
 # LEFT JOIN proposal AS d ON d.number=s.proposal
@@ -215,8 +220,8 @@ SET
   fund_id=f.id,
   principal_id=p.id
 FROM proposals AS s
-JOIN person AS c ON c.person=s.coordinator
-JOIN person AS p ON p.person=s.principal
+JOIN person AS c ON c.code=s.coordinator
+JOIN person AS p ON p.code=s.principal
 JOIN fund AS f ON f.code=s.fund
 WHERE proposal.number=s.proposal AND proposal.state NOT IN ('accepted', 'archived');
 EOF

@@ -66,7 +66,18 @@ psql  <<EOF
 INSERT INTO socio_economic_objective(
 	code, description, source)
 SELECT seo, description, source
-	FROM fm.seo_master
+	FROM "${SCHEMA}".seo_master
+ON CONFLICT (code) DO UPDATE
+SET (description, source)
+=
+(EXCLUDED.description, EXCLUDED.source);
+EOF
+
+psql  <<EOF
+INSERT INTO type_of_activity(
+  code, description, source)
+SELECT toa, description, source
+  FROM "${SCHEMA}".toa_master
 ON CONFLICT (code) DO UPDATE
 SET (description, source)
 =

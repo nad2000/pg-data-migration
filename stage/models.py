@@ -18,6 +18,15 @@ class Seo(models.Model):
         db_table = "socio_economic_objective"
 
 
+class TypeOfActivity(models.Model):
+    code = models.CharField(unique=True, max_length=255)
+    description = models.CharField(max_length=255, blank=True, null=True)
+    source = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "type_of_activity"
+
+
 class Iwi(models.Model):
 
     code = models.CharField(max_length=255)
@@ -85,7 +94,8 @@ class Source(models.Model):
 
 
 class Person(models.Model):
-    person = models.CharField(max_length=7)
+    # person = models.CharField(max_length=7 )
+    code = models.CharField(max_length=7, unique=True)
     orcid = models.CharField(max_length=20, blank=True, null=True)
     activity = models.CharField(max_length=2, blank=True, null=True)
     title = models.CharField(max_length=35, blank=True, null=True)
@@ -133,7 +143,7 @@ class Person(models.Model):
     iwies = models.ManyToManyField(Iwi, through=PersonIwi)
 
     def __str__(self):
-        return f"{self.person}: {self.firstname} {self.lastname}"
+        return f"{self.code}: {self.firstname} {self.lastname}"
 
     class Meta:
         db_table = "person"
@@ -143,6 +153,7 @@ class PersonEmailAddress(models.Model):
 
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="emails")
     email = models.EmailField(help_text="Email Address")
+    primary = models.BooleanField(default=False)
 
     def __str__(self):
         return self.email
@@ -186,6 +197,31 @@ class Fund(models.Model):
         db_table = "fund"
 
 
+class Panellist(models.Model):
+    # panel = models.CharField(max_length=3, blank=True, null=True)
+    panel = models.ForeignKey("Panel", on_delete=models.CASCADE, related_name="+")
+    # person = models.CharField(max_length=7, blank=True, null=True)
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="+")
+    role = models.CharField(
+        max_length=20,
+        blank=True,
+        null=True,
+        choices=Choices(
+            "Co-convenor", "Chair", "Convenor", "Co-Convenor", "Panellist", "Committee"
+        ),
+    )
+    elected_on = models.DateField(blank=True, null=True)
+    expires_on = models.DateField(blank=True, null=True)
+    is_active = models.BooleanField()
+    # fund = models.CharField(max_length=2, blank=True, null=True)
+    fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
+    fundt_ype = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "panellist"
+        unique_together = (("panel", "person", "elected_on", "expires_on"),)
+
+
 class Panel(models.Model):
 
     STATUS = Choices("new", "draft", "preliminary", "active", "archived")
@@ -195,6 +231,7 @@ class Panel(models.Model):
     description = models.CharField(max_length=255, blank=True, null=True)
     active = models.BooleanField()
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
+    panellista = models.ManyToManyField(Person, through=Panellist, related_name="panels")
 
     def __str__(self):
         return f"{self.code}: {self.description}"
@@ -256,6 +293,7 @@ class Proposal(ProposalMixin, models.Model):
     state = StatusField(choices_name="STATUS")
 
     number = models.CharField(unique=True, max_length=10)
+    source = models.ForeignKey(Source, on_delete=models.CASCADE, related_name="proposals")
     year = models.CharField(max_length=4)
 
     principal = models.ForeignKey(
@@ -393,6 +431,10 @@ class ContractMixin:
 class Contract(ContractMixin, models.Model):
     state = StatusField(null=True, blank=True, choices_name="STATUS")
     number = models.CharField(unique=True, max_length=14)
+    year = models.CharField(max_length=4, blank=True, null=True)
+    source = models.ForeignKey(
+        Source, on_delete=models.CASCADE, related_name="contracts", null=True, blank=True
+    )
     proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, blank=True, null=True)
     proposal_number = models.CharField(max_length=15, blank=True, null=True)
     principal = models.ForeignKey(
@@ -418,7 +460,6 @@ class Contract(ContractMixin, models.Model):
     )
     duration = models.IntegerField(blank=True, null=True)
     notation = models.TextField(blank=True, null=True)
-    year = models.CharField(max_length=4, blank=True, null=True)
     completed = models.DateTimeField(blank=True, null=True)
     rccs = models.ManyToManyField(
         Rcc, blank=True, db_table="contract_rcc", related_name="contracts"
@@ -434,6 +475,9 @@ class Contract(ContractMixin, models.Model):
     fin_received = models.BooleanField()
     fin_supp = models.BooleanField()
     code = models.CharField(max_length=3, blank=True, null=True)
+    panels = models.ManyToManyField(
+        Panel, blank=True, db_table="panel_contract", related_name="contracts"
+    )
 
     def __str__(self):
         return self.number
@@ -641,3 +685,29 @@ class Coordinator(models.Model):
 #     class Meta:
 #         managed = False
 #         db_table = "source_type"
+
+
+class Referee(models.Model):
+    proposal_number = models.CharField(max_length=10, blank=True, null=True)
+    proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, blank=True, null=True)
+    person_code = models.CharField(max_length=7, blank=True, null=True)
+    person = models.ForeignKey(
+        Person, on_delete=models.CASCADE, null=True, blank=True, related_name="referees"
+    )
+    document_date = models.DateField(blank=True, null=True)
+    code = models.IntegerField(blank=True, null=True)
+    response = models.CharField(max_length=12, blank=True, null=True)
+    ic = models.BooleanField()
+    email = models.BooleanField()
+    due_date = models.DateField(blank=True, null=True)
+    grade_a = models.DecimalField(max_digits=2, decimal_places=1, blank=True, null=True)
+    grade_b = models.DecimalField(max_digits=2, decimal_places=1, blank=True, null=True)
+    was_email_sent = models.BooleanField()
+    post = models.BooleanField()
+    app_response = models.CharField(max_length=1, blank=True, null=True)
+    is_acknowledged = models.CharField(max_length=1, blank=True, null=True)
+    url = models.CharField(max_length=100, blank=True, null=True)
+
+    class Meta:
+        db_table = "referee"
+        unique_together = (("proposal", "person"),)

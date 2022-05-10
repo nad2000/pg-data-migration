@@ -20,26 +20,28 @@ INSERT INTO contract(
   duration, notation, "year", completed, category,
   keyword_list,
   abstract, url, fin_received, fin_supp,
-  fund_id, proposal_id, principal_id, coordinator_id)
+  fund_id, proposal_id, principal_id, coordinator_id, source_id)
 SELECT
   s.state, contract, s.proposal, s.project,
   date_part('y', mfroundyr)::varchar,
   s.duration, s.notation, s."year", s.completed, s.category,
   keywords,
   s.abstract, s.url, finreceived, finsupp,
-  f.id, p.id, pr.id, co.id
+  f.id, p.id, pr.id, co.id, o.id
 FROM contracts AS s
 LEFT JOIN proposal AS p ON p.number=s.proposal
-LEFT JOIN person AS pr ON pr.person=s.principal
-LEFT JOIN person AS co ON co.person=s.coordinator
+LEFT JOIN person AS pr ON pr.code=s.principal
+LEFT JOIN person AS co ON co.code=s.coordinator
 LEFT JOIN fund AS f ON f.code=s.fund
+LEFT JOIN "${SCHEMA}".proposal_master AS m ON m.proposal=s.proposal
+LEFT JOIN source AS o ON o.code=COALESCE(m.source, SPLIT_PART(s.proposal, '-', 2))
 ON CONFLICT ("number") DO UPDATE
 SET (
   state, proposal_number, project, mf_round_yr,
   duration, notation, "year", completed, category,
   keyword_list,
   abstract, url, fin_received, fin_supp,
-  fund_id, proposal_id, principal_id, coordinator_id)
+  fund_id, proposal_id, principal_id, coordinator_id, source_id)
 = ROW (
   EXCLUDED.state, EXCLUDED.proposal_number, EXCLUDED.project,
   EXCLUDED.mf_round_yr, EXCLUDED.duration, EXCLUDED.notation,
@@ -47,7 +49,7 @@ SET (
   EXCLUDED.keyword_list, EXCLUDED.abstract, EXCLUDED.url,
   EXCLUDED.fin_received, EXCLUDED.fin_supp,
   EXCLUDED.fund_id, EXCLUDED.proposal_id,
-  EXCLUDED.principal_id, EXCLUDED.coordinator_id
+  EXCLUDED.principal_id, EXCLUDED.coordinator_id, EXCLUDED.source_id
 );
 EOF
 
@@ -107,11 +109,16 @@ INSERT INTO contract_history(
 	id, state, "number", proposal_number, project, mf_round_yr,
 	duration, notation, year, completed, category,
 	keyword_list, abstract, url, fin_received,
-	fin_supp, code, coordinator_id, fund_id, principal_id, proposal_id,
+	fin_supp, code, coordinator_id, fund_id, principal_id, proposal_id, source_id,
 	--
 	history_date, history_type)
 SELECT
-  s.*, (coalesce(s.year, s.mf_round_yr)||'-01-01')::timestamp, '+'
+  s.id, s.state, s."number", s.proposal_number, s.project, s.mf_round_yr,
+  s.duration, s.notation, s.year, s.completed, s.category,
+  s.keyword_list, s.abstract, s.url, s.fin_received,
+  s.fin_supp, s.code, s.coordinator_id, s.fund_id, s.principal_id, s.proposal_id, s.source_id,
+  -- s.*,
+  (coalesce(s.year, s.mf_round_yr)||'-01-01')::timestamp, '+'
 FROM contract AS s LEFT JOIN contract_history AS d ON d.id=s.id AND d.history_type='+'
 WHERE d.history_id IS NULL;
 EOF
@@ -121,10 +128,16 @@ INSERT INTO contract_history(
 	id, state, "number", proposal_number, project, mf_round_yr,
 	duration, notation, year, completed, category,
 	keyword_list, abstract, url, fin_received,
-	fin_supp, code, coordinator_id, fund_id, principal_id, proposal_id,
+	fin_supp, code, coordinator_id, fund_id, principal_id, proposal_id, source_id,
 	--
 	history_change_reason, history_date, history_type)
-SELECT s.*, cl.lognote,
+SELECT
+  s.id, s.state, s."number", s.proposal_number, s.project, s.mf_round_yr,
+  s.duration, s.notation, s.year, s.completed, s.category,
+  s.keyword_list, s.abstract, s.url, s.fin_received,
+  s.fin_supp, s.code, s.coordinator_id, s.fund_id, s.principal_id, s.proposal_id, s.source_id,
+  -- s.*,
+  cl.lognote,
 coalesce(cl.logdate, (coalesce(s.year, s.mf_round_yr)||'-01-01')::timestamp)
 , '~'
 FROM "${SCHEMA}".contract_logs AS cl
@@ -173,7 +186,7 @@ SET (contract_number, period, panel_code, contract_id, panel_id)
 EOF
 
 psql <<EOF
-INSERT INTO public.contract_team(
+INSERT INTO contract_team(
   id, contract_number, period, contract_date,
   code, "role", is_postdoc, fte,
   contract_id, person_id)
@@ -182,21 +195,21 @@ SELECT
   s.code, s."role", s.postdoc, s.fte,
   c.id, p.id
 FROM "${SCHEMA}".contract_team AS s
-LEFT JOIN person AS p ON p.person=s.person
+LEFT JOIN person AS p ON p.code=s.person
 LEFT JOIN contract AS c ON c.number=s.contract
 ON CONFLICT (id) DO UPDATE
 SET (
-  id, contract_number, period, contract_date,
+  contract_number, period, contract_date,
   code, "role", is_postdoc, fte,
   contract_id, person_id)
 = (
-  EXCLUDED.id, EXCLUDED.contract_number, EXCLUDED.period, EXCLUDED.contract_date,
+  EXCLUDED.contract_number, EXCLUDED.period, EXCLUDED.contract_date,
   EXCLUDED.code, EXCLUDED."role", EXCLUDED.is_postdoc, EXCLUDED.fte,
   EXCLUDED.contract_id, EXCLUDED.person_id);
 EOF
 
 psql <<EOF
-INSERT INTO public.contract_visit(
+INSERT INTO contract_visit(
   contract_number, proposed_on, visited,
   visited_on, visit_type, is_completed, contract_id)
 SELECT s.contract, s.dateproposed,
@@ -208,4 +221,13 @@ LEFT JOIN contract_visit AS d ON d.contract_number=s.contract
   AND (d.visited_on=s.datevisited::date OR (d.visited_on IS NULL AND s.datevisited IS NULL))
   AND (d.proposed_on=s.dateproposed::date OR (d.proposed_on IS NULL AND s.dateproposed IS NULL))
 WHERE d.id IS NULL;
+EOF
+
+psql <<EOF
+INSERT INTO panel_contract(contract_id, panel_id)
+SELECT contract.id, panel.id
+  FROM "${SCHEMA}".panel_contract AS s
+LEFT JOIN panel ON panel.code=s.panel
+JOIN contract ON contract.proposal_number=s.proposal
+ON CONFLICT (contract_id, panel_id) DO NOTHING;
 EOF

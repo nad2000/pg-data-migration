@@ -91,8 +91,8 @@ proposal_preliminary_backup_20190501
 pubfrom6904
 rcc_master with old codes
 rcc_people with old and new codes
-refemail
-reportprecis
+###refemail
+###reportprecis
 rpgroup
 rptemplate
 switchboard items

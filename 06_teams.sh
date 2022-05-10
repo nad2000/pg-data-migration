@@ -22,7 +22,7 @@ INSERT INTO proposal_team(proposal_id, period, position, person_id, role, is_pos
 SELECT proposal.id, pt.period, pt.code, person.id, pt.role, pt.postdoc, pt.fte
 FROM pt
   JOIN proposal ON proposal.number=pt.proposal
-  JOIN person ON person.person=pt.person
+  JOIN person ON person.code=pt.person
 LEFT JOIN proposal_team AS d
   ON d.proposal_id=proposal.id AND d.person_id=person.id
 WHERE d.id IS NULL;
@@ -49,7 +49,7 @@ WITH pt AS (
   deleted_pt AS (
     SELECT d.* FROM pt
     JOIN proposal ON proposal.number=pt.proposal
-    JOIN person ON person.person=pt.person
+    JOIN person ON person.code=pt.person
     JOIN proposal_team AS d ON d.proposal_id=proposal.id AND d.person_id=person.id
   )
 INSERT INTO proposal_team_history(
@@ -75,7 +75,7 @@ WITH pt AS (
   deleted_pt AS (
     SELECT d.id FROM pt
     JOIN proposal ON proposal.number=pt.proposal
-    JOIN person ON person.person=pt.person
+    JOIN person ON person.code=pt.person
     JOIN proposal_team AS d ON d.proposal_id=proposal.id AND d.person_id=person.id
   )
 DELETE FROM proposal_team AS pt
