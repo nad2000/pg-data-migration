@@ -142,8 +142,6 @@ class ProposalAdmin(SimpleHistoryAdmin):
         "quartile",
     )
     list_filter = ("active", "fund", "state")
-    # raw_id_fields = ("panels", "keywords")
-    # raw_id_fields = ("panels", "keywords")
     filter_horizontal = ["panels", "rccs"]
     autocomplete_fields = [
         "principal",
@@ -152,6 +150,7 @@ class ProposalAdmin(SimpleHistoryAdmin):
         "source",
         "panels",
         "rccs",
+        "seos",
         "keywords",
     ]
     search_fields = ["number", "project"]
@@ -192,7 +191,6 @@ class ContractAdmin(SimpleHistoryAdmin):
         "state",
     )
     list_filter = ("fund", "state")
-    # raw_id_fields = ("panels", "keywords")
     search_fields = ["number"]
     autocomplete_fields = [
         "principal",
@@ -237,7 +235,6 @@ class CoordinatorRoleAdmin(admin.ModelAdmin):
         "description",
     )
     search_fields = ["code", "description"]
-    # raw_id_fields = ("panels", "keywords")
 
 
 @admin.register(models.PublicationType)
