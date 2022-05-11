@@ -70,6 +70,13 @@ class PersonAdmin(admin.ModelAdmin):
 @admin.register(models.Rcc)
 class RccAdmin(admin.ModelAdmin):
     list_display = ("rcc", "description", "source", "code")
+    search_fields = ["code", "description", "rcc"]
+
+
+@admin.register(models.Seo)
+class SeoAdmin(admin.ModelAdmin):
+    list_display = ("code", "description", "source")
+    search_fields = ["code", "description"]
 
 
 @admin.register(models.Ethnicity)
@@ -110,7 +117,10 @@ class PanelAdmin(admin.ModelAdmin):
         extra = 0
         model = models.Panellist
         view_on_site = False
-        autocomplete_fields = ["person"]
+        autocomplete_fields = ["person", "fund"]
+
+        # def get_queryset(self, *args, **kwargs):
+        #     return super().get_queryset(*args, **kwargs).prefetch_related("person").prefetch_related("fund")
 
     # class FundInline(admin.StackedInline):
     #     extra = 0
@@ -133,10 +143,16 @@ class ProposalAdmin(SimpleHistoryAdmin):
     )
     list_filter = ("active", "fund", "state")
     # raw_id_fields = ("panels", "keywords")
+    # raw_id_fields = ("panels", "keywords")
+    filter_horizontal = ["panels", "rccs"]
     autocomplete_fields = [
         "principal",
         "coordinator",
         "fund",
+        "source",
+        "panels",
+        "rccs",
+        "keywords",
     ]
     search_fields = ["number", "project"]
 
@@ -177,11 +193,15 @@ class ContractAdmin(SimpleHistoryAdmin):
     )
     list_filter = ("fund", "state")
     # raw_id_fields = ("panels", "keywords")
+    search_fields = ["number"]
     autocomplete_fields = [
         "principal",
         "coordinator",
         "fund",
+        "panels",
         "proposal",
+        "rccs",
+        "seos",
     ]
 
     class TeamInline(admin.StackedInline):
@@ -218,3 +238,31 @@ class CoordinatorRoleAdmin(admin.ModelAdmin):
     )
     search_fields = ["code", "description"]
     # raw_id_fields = ("panels", "keywords")
+
+
+@admin.register(models.PublicationType)
+class PublicationTypeAdmin(admin.ModelAdmin):
+    list_display = ("code", "description")
+    search_fields = ("code", "description")
+
+
+@admin.register(models.PublicationStatus)
+class PublicationStatusAdmin(admin.ModelAdmin):
+    list_display = ("code", "description")
+    list_filter = ("type",)
+    autocomplete_fields = ["type"]
+    search_fields = ["code", "description"]
+
+
+@admin.register(models.Publication)
+class PublicationAdmin(admin.ModelAdmin):
+    list_display = (
+        "contract_number",
+        "status_date",
+    )
+    list_filter = ("status__code", "status_date")
+    autocomplete_fields = [
+        "contract",
+        "status",
+    ]
+    search_fields = ["contract_number"]

@@ -478,3 +478,20 @@ LEFT JOIN keyworded_item AS ki
 WHERE ki.is IS NULL
 */
 EOF
+
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".seo_preliminary LIMIT 0" >&/dev/null &&  psql <<EOF
+WITH s AS (
+  SELECT proposal, seo FROM "${SCHEMA}".seo_preliminary
+  UNION
+  SELECT proposal, seo FROM "${SCHEMA}".seo_full
+  UNION
+  SELECT proposal, seo FROM "${SCHEMA}".ar_seo_preliminary
+  UNION
+  SELECT proposal, seo FROM "${SCHEMA}".ar_seo_full
+)
+INSERT INTO proposal_seo(proposal_id, seo_id)
+SELECT p.id, seo.id FROM s
+JOIN proposal AS p ON p.number=s.proposal
+JOIN socio_economic_objective AS seo ON seo.code=s.seo
+ON CONFLICT (proposal_id, seo_id) DO NOTHING;
+EOF

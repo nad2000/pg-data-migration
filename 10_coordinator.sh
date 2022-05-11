@@ -9,7 +9,7 @@ export SCHEMA="${1-rfda}"
 export PGUSER=$DBUSER
 export APP=stage
 
-psql  <<EOF
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".coor_roles LIMIT 0" >&/dev/null &&  psql <<EOF
 INSERT INTO public.coordinator_role(
 	id, code, description)
 SELECT id, "role", description

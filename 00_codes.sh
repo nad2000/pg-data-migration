@@ -31,7 +31,21 @@ export PGUSER=$DBUSER
 #     TABLESPACE pg_default;
 # EOF
 
-psql  <<EOF
+# psql -XSn10ztq -c "\dt \"${SCHEMA}\".rcc_master" >&/dev/null &&  psql  <<EOF
+# psql  <<EOF
+# DO \$$
+# BEGIN
+#   IF EXISTS(SELECT 1  FROM information_schema.tables WHERE table_name='rcc_master' AND table_schema='fm') THEN
+#     INSERT INTO rcc(rcc, description, source, code)
+#     SELECT s.rcc, s.description, s.source, s.code
+#     FROM "${SCHEMA}".rcc_master AS s LEFT JOIN rcc AS d ON d.rcc=d.rcc
+#     WHERE d.id IS NULL;
+#   END IF;
+# END;
+# \$$;
+# EOF
+
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".rcc_master LIMIT 0" >&/dev/null &&  psql <<EOF
 INSERT INTO rcc(rcc, description, source, code)
 SELECT s.rcc, s.description, s.source, s.code
 FROM "${SCHEMA}".rcc_master AS s LEFT JOIN rcc AS d ON d.rcc=d.rcc
@@ -48,21 +62,21 @@ EOF
 # );
 # EOF
 
-psql  <<EOF
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".ethnicity_master LIMIT 0" >&/dev/null &&  psql <<EOF
 INSERT INTO ethnicity(code, "group")
 SELECT s.ethniccode, s.ethnicgroup
 FROM "${SCHEMA}".ethnicity_master AS s LEFT JOIN ethnicity AS d ON d.code=s.ethniccode
 WHERE d.id IS NULL;
 EOF
 
-psql  <<EOF
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".iwi_master LIMIT 0" >&/dev/null &&  psql <<EOF
 INSERT INTO iwi(code, description)
 SELECT s.iwi, s.iwi_desc
 FROM "${SCHEMA}".iwi_master AS s LEFT JOIN iwi AS d ON d.code=s.iwi
 WHERE d.id IS NULL;
 EOF
 
-psql  <<EOF
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".seo_master LIMIT 0" >&/dev/null &&  psql <<EOF
 INSERT INTO socio_economic_objective(
 	code, description, source)
 SELECT seo, description, source
@@ -73,7 +87,7 @@ SET (description, source)
 (EXCLUDED.description, EXCLUDED.source);
 EOF
 
-psql  <<EOF
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".toa_master LIMIT 0" >&/dev/null &&  psql <<EOF
 INSERT INTO type_of_activity(
   code, description, source)
 SELECT toa, description, source

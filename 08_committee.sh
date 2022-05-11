@@ -8,8 +8,8 @@ export PGDATABASE="${2-rfda}"
 export SCHEMA="${1-rfda}"
 export PGUSER=$DBUSER
 
-psql  <<EOF
-INSERT INTO public.committee(
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".committee LIMIT 0" >&/dev/null &&  psql <<EOF
+INSERT INTO committee(
   "role", elected_on, expires_on, active, fund_id, person_id)
 SELECT s."role", s.elected, s.expires, s.active, f.id, p.id
 FROM "${SCHEMA}".committee AS s

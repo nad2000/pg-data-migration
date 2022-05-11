@@ -149,7 +149,19 @@ LEFT JOIN contract_history AS d ON
 WHERE d.history_id IS NULL;
 EOF
 
-psql <<EOF
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".contract_allocations LIMIT 0" >&/dev/null &&  psql <<EOF
+ALTER TABLE "${SCHEMA}".contract_allocations
+  ADD COLUMN IF NOT EXISTS reptype varchar(1) default NULL,
+  ADD COLUMN IF NOT EXISTS duration integer default NULL,
+  ADD COLUMN IF NOT EXISTS reported boolean default false,
+  ADD COLUMN IF NOT EXISTS assessed boolean default false,
+  ADD COLUMN IF NOT EXISTS exported boolean default false,
+  ADD COLUMN IF NOT EXISTS "financialyr" timestamp default NULL,
+  ADD COLUMN IF NOT EXISTS reporteddate timestamp default NULL,
+  ADD COLUMN IF NOT EXISTS assesseddate timestamp default NULL,
+  ADD COLUMN IF NOT EXISTS exporteddate timestamp default NULL,
+  ADD COLUMN IF NOT EXISTS "reportdue" timestamp default NULL
+  ;
 INSERT INTO contract_allocation(
 	id, "period", rep_type, allocation, contract_yr, financial_yr,
 	report_due, reported, reported_date, assessed, assessed_date,
@@ -230,4 +242,12 @@ SELECT contract.id, panel.id
 LEFT JOIN panel ON panel.code=s.panel
 JOIN contract ON contract.proposal_number=s.proposal
 ON CONFLICT (contract_id, panel_id) DO NOTHING;
+EOF
+
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".seo_contract LIMIT 0" >&/dev/null &&  psql <<EOF
+INSERT INTO contract_seo(contract_id, seo_id)
+SELECT c.id, seo.id FROM "${SCHEMA}".seo_contract AS s
+JOIN contract AS c ON c.number=s.contract
+JOIN socio_economic_objective AS seo ON seo.code=s.seo
+ON CONFLICT (contract_id, seo_id) DO NOTHING;
 EOF

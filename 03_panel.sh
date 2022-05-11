@@ -8,7 +8,7 @@ export PGDATABASE="${2-rfda}"
 export SCHEMA="${1-rfda}"
 export PGUSER=$DBUSER
 
-psql  <<EOF
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".panel_master LIMIT 0" >&/dev/null &&  psql <<EOF
 INSERT INTO "panel"(
   "id", "state", code, description, active, fund_id)
 SELECT

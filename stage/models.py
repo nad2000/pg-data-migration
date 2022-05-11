@@ -14,6 +14,9 @@ class Seo(models.Model):
     description = models.CharField(max_length=150, blank=True, null=True)
     source = models.CharField(max_length=255, blank=True, null=True)
 
+    def __str__(self):
+        return f"{self.code}: {self.description}"
+
     class Meta:
         db_table = "socio_economic_objective"
 
@@ -88,6 +91,9 @@ class Source(models.Model):
     generate_to = models.IntegerField(blank=True, null=True)
     contract_no = models.IntegerField(blank=True, null=True)
     c_year = models.IntegerField(blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.code}: {self.institution or self.legal_name}"
 
     class Meta:
         db_table = "source"
@@ -215,7 +221,10 @@ class Panellist(models.Model):
     is_active = models.BooleanField()
     # fund = models.CharField(max_length=2, blank=True, null=True)
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
-    fundt_ype = models.CharField(max_length=255, blank=True, null=True)
+    fund_type = models.CharField(max_length=255, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.role}: {self.person}"
 
     class Meta:
         db_table = "panellist"
@@ -318,9 +327,12 @@ class Proposal(ProposalMixin, models.Model):
     rccs = models.ManyToManyField(
         Rcc, blank=True, db_table="proposal_rcc", related_name="proposals"
     )
+    seos = models.ManyToManyField(
+        Seo, blank=True, db_table="proposal_seo", related_name="proposals"
+    )
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
-    keywords = TaggableManager(verbose_name="Keywords", through=KeywordedItem)
+    keywords = TaggableManager(verbose_name="Keywords", through=KeywordedItem, blank=True)
     keyword_list = models.CharField(max_length=255, blank=True, null=True)
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
 
@@ -463,6 +475,9 @@ class Contract(ContractMixin, models.Model):
     completed = models.DateTimeField(blank=True, null=True)
     rccs = models.ManyToManyField(
         Rcc, blank=True, db_table="contract_rcc", related_name="contracts"
+    )
+    seos = models.ManyToManyField(
+        Seo, blank=True, db_table="contract_seo", related_name="contracts"
     )
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
@@ -610,6 +625,7 @@ class Publication(models.Model):
     contract_number = models.CharField(max_length=14, blank=True, null=True)
     # pstatus = models.CharField(max_length=3, blank=True, null=True)
     # ptype = models.CharField(max_length=2, blank=True, null=True)
+    type = models.ForeignKey(PublicationType, on_delete=models.DO_NOTHING, blank=True, null=True)
     status = models.ForeignKey(
         PublicationStatus, on_delete=models.DO_NOTHING, blank=True, null=True
     )
@@ -627,7 +643,7 @@ class Publication(models.Model):
     page_ref = models.CharField(max_length=14, blank=True, null=True)
     host_ref = models.CharField(max_length=10, blank=True, null=True)
     citations = models.IntegerField(blank=True, null=True)
-    citations_date = models.DateTimeField(blank=True, null=True)
+    citations_date = models.DateField(blank=True, null=True)
     abstract = models.TextField(blank=True, null=True)
     uid = models.CharField(max_length=9, blank=True, null=True)
     updated_at = models.DateTimeField(blank=True, null=True)
@@ -635,6 +651,9 @@ class Publication(models.Model):
     impact_year = models.IntegerField(blank=True, null=True)
     xcr = models.FloatField(blank=True, null=True)
     isi_loc = models.CharField(max_length=50, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.contract_number}: {self.title}"
 
     class Meta:
         db_table = "publication"

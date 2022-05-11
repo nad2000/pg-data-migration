@@ -9,7 +9,7 @@ export SCHEMA="${1-rfda}"
 export PGUSER=$DBUSER
 
 
-psql  <<EOF
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".people LIMIT 0" >&/dev/null &&  psql <<EOF
 INSERT INTO person(
     code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
     label_name, source_code, "position", address, delivery, pocode, city, country, phone, extension,
@@ -42,7 +42,7 @@ SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly
     EXCLUDED."date_update_request");
 EOF
 
-psql  <<EOF
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".author LIMIT 0" >&/dev/null &&  psql <<EOF
 INSERT INTO person(
   code, lastname, firstname, initials, active, publish, maori_descent, "marsden_newsletter", "ref_update_request")
 SELECT DISTINCT ON (s.person) s.person, s.surname, s.firstname, s.initials, false, false, false, false, false
@@ -91,7 +91,7 @@ WHERE d.id IS NULL
 ORDER BY p.id, e.id;
 EOF
 
-psql  <<EOF
+psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".\"people-iwi\" LIMIT 0" >&/dev/null &&  psql <<EOF
 INSERT INTO person_iwi(
   rank, last_change, who, iwi_id, person_id)
 SELECT

@@ -10,7 +10,10 @@ export PGUSER=$DBUSER
 export APP=stage
 
 psql  <<EOF
-INSERT INTO public.referee(
+ALTER TABLE "${SCHEMA}".referees
+  ADD COLUMN IF NOT EXISTS acknowledged character varying(1) DEFAULT NULL,
+  ADD COLUMN IF NOT EXISTS url character varying(100) DEFAULT NULL;
+INSERT INTO referee(
 	proposal_number, person_code, document_date,
 	code, response, ic, email, due_date, grade_a, grade_b,
 	was_email_sent, post, app_response, is_acknowledged, url,
