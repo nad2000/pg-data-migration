@@ -9,6 +9,19 @@ from taggit.managers import TaggableManager
 from taggit.models import GenericTaggedItemBase, TagBase, TaggedItemBase
 
 
+class VisionMatauranga(models.Model):
+    code = models.CharField(max_length=3, unique=True)
+    framework = models.CharField(max_length=255, blank=True, null=True)
+    description = models.TextField(blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.code}: {self.framework}"
+
+    class Meta:
+        db_table = "vision_matauranga"
+        verbose_name = "Vision Mātauranga"
+
+
 class Seo(models.Model):
     code = models.CharField(unique=True, max_length=255)
     description = models.CharField(max_length=150, blank=True, null=True)
@@ -276,6 +289,19 @@ class KeywordedItem(GenericTaggedItemBase, TaggedItemBase):
         db_table = "keyworded_item"
 
 
+class ProposalVisionMatauranga(models.Model):
+
+    proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
+    vision_matauranga = models.ForeignKey(VisionMatauranga, on_delete=models.CASCADE)
+    degree = models.PositiveSmallIntegerField(default=100)
+
+    class Meta:
+        # verbose_name = ""
+        # verbose_name_plural = ""
+        db_table = "proposal_vm"
+        unique_together = (("proposal", "vision_matauranga"),)
+
+
 class ProposalMixin:
     STATUS = Choices("new", "draft", "preliminary", "submitted", "accepted", "archived")
     DECISIONS = Choices(
@@ -340,6 +366,9 @@ class Proposal(ProposalMixin, models.Model):
     abstract = models.TextField(blank=True, null=True)
 
     quartile = models.CharField(max_length=50, blank=True, null=True)
+    vms = models.ManyToManyField(
+        VisionMatauranga, blank=True, through=ProposalVisionMatauranga, related_name="proposals"
+    )
 
     def __str__(self):
         return f"{self.number}: {self.project}"

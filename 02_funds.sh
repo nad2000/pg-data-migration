@@ -8,7 +8,11 @@ export PGDATABASE="${2-rfda}"
 export SCHEMA="${1-rfda}"
 export PGUSER=$DBUSER
 
-psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".fund_activity LIMIT 0" >&/dev/null &&  psql <<EOF
+function has_table() {
+  psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null; return $?;
+}
+
+has_table fund_activity &&  psql <<EOF
 INSERT INTO "fund"(id, code, code3, description, cost_centre, catalyst_cost_centre)
 SELECT
   s."id",

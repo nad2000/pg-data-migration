@@ -8,6 +8,10 @@ export PGDATABASE="${2-rfda}"
 export SCHEMA="${1-rfda}"
 export PGUSER=$DBUSER
 
+function has_table() {
+  psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null; return $?;
+}
+
 # psql -tq -c "SELECT 1 FROM rcc LIMIT 1" &>/dev/null || psql  <<EOF
 # -- DROP TABLE IF EXISTS rcc;
 
@@ -45,7 +49,7 @@ export PGUSER=$DBUSER
 # \$$;
 # EOF
 
-psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".rcc_master LIMIT 0" >&/dev/null &&  psql <<EOF
+has_table rcc_master &&  psql <<EOF
 INSERT INTO rcc(rcc, description, source, code)
 SELECT s.rcc, s.description, s.source, s.code
 FROM "${SCHEMA}".rcc_master AS s LEFT JOIN rcc AS d ON d.rcc=d.rcc
@@ -62,21 +66,21 @@ EOF
 # );
 # EOF
 
-psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".ethnicity_master LIMIT 0" >&/dev/null &&  psql <<EOF
+has_table ethnicity_master &&  psql <<EOF
 INSERT INTO ethnicity(code, "group")
 SELECT s.ethniccode, s.ethnicgroup
 FROM "${SCHEMA}".ethnicity_master AS s LEFT JOIN ethnicity AS d ON d.code=s.ethniccode
 WHERE d.id IS NULL;
 EOF
 
-psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".iwi_master LIMIT 0" >&/dev/null &&  psql <<EOF
+has_table iwi_master &&  psql <<EOF
 INSERT INTO iwi(code, description)
 SELECT s.iwi, s.iwi_desc
 FROM "${SCHEMA}".iwi_master AS s LEFT JOIN iwi AS d ON d.code=s.iwi
 WHERE d.id IS NULL;
 EOF
 
-psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".seo_master LIMIT 0" >&/dev/null &&  psql <<EOF
+has_table seo_master &&  psql <<EOF
 INSERT INTO socio_economic_objective(
 	code, description, source)
 SELECT seo, description, source
@@ -87,7 +91,7 @@ SET (description, source)
 (EXCLUDED.description, EXCLUDED.source);
 EOF
 
-psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".toa_master LIMIT 0" >&/dev/null &&  psql <<EOF
+has_table toa_master &&  psql <<EOF
 INSERT INTO type_of_activity(
   code, description, source)
 SELECT toa, description, source
@@ -96,4 +100,10 @@ ON CONFLICT (code) DO UPDATE
 SET (description, source)
 =
 (EXCLUDED.description, EXCLUDED.source);
+EOF
+
+has_table vm_master &&  psql <<EOF
+INSERT INTO vision_matauranga(id, code, framework, description)
+SELECT id, code, framework, description FROM rdf.vm_master
+ON CONFLICT (id) DO NOTHING;
 EOF
