@@ -8,6 +8,31 @@ export PGDATABASE="${2-rfda}"
 export SCHEMA="${1-rfda}"
 export PGUSER=$DBUSER
 
+function has_table() {
+  psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null; return $?;
+}
+
+case $SCHEMA in
+  'fm')
+    DEFAULT_FUND="'MF'"
+    ;;
+  'rdf')
+    DEFAULT_FUND="'RD'"
+    ;;
+  'rf')
+    DEFAULT_FUND="'RF'"
+    ;;
+  'mdf')
+    DEFAULT_FUND="'FW'"
+    ;;
+  'jcf')
+    DEFAULT_FUND="'JC'"
+    ;;
+  *)
+    DEFAULT_FUND=NULL
+    ;;
+esac
+
 psql  <<EOF
 WITH proposals AS (
   SELECT
@@ -25,24 +50,28 @@ WITH proposals AS (
     COALESCE(f.keywords, p.keywords) AS keywords,
     NULL AS quartile,
     p.summary,
-    f.fund,
+    COALESCE(f.fund, $DEFAULT_FUND) AS fund,
     f.abstract
   FROM "${SCHEMA}".ar_proposal_preliminary AS p FULL JOIN "${SCHEMA}".ar_proposal_full AS f
     ON f.proposal=p.proposal
   /*
   UNION ALL
   SELECT proposal, 2, principal, coordinator, project, decision, active, panels,
-          fundsrequested, notation,
-          category, keywords,
-          NULL AS quartile,
-          NULL AS summary, fund, abstract
+    fundsrequested, notation,
+    category, keywords,
+    NULL AS quartile,
+    NULL AS summary,
+    COALESCE(fund, $DEFAULT_FUND) AS fund,
+    abstract
   FROM "${SCHEMA}".ar_proposal_full
   UNION ALL
   SELECT proposal, 4, principal, coordinator, project, decision, active, panels,
-          NULL AS fundsrequested, NULL AS notation,
-          category, keywords,
-          NULL AS quartile,
-          NULL AS summary, fund, abstract
+    NULL AS fundsrequested, NULL AS notation,
+    category, keywords,
+    NULL AS quartile,
+    NULL AS summary,
+    COALESCE(fund, $DEFAULT_FUND) AS fund,
+    abstract
   FROM "${SCHEMA}".proposal_full
   */
   UNION ALL
@@ -61,7 +90,7 @@ WITH proposals AS (
     COALESCE(f.keywords, p.keywords) AS keywords,
     p.quartile,
     p.summary,
-    f.fund,
+    COALESCE(f.fund, $DEFAULT_FUND) AS fund,
     f.abstract
   FROM "${SCHEMA}".proposal_preliminary p FULL JOIN "${SCHEMA}".ar_proposal_full AS f
     ON f.proposal=p.proposal
@@ -194,15 +223,18 @@ EOF
 psql  <<EOF
 WITH proposals AS (
   SELECT proposal, principal, coordinator, project, decision, active, panels,
-          category, keywords,
-          NULL AS quartile,
-          NULL AS summary, fund, abstract
+    category, keywords,
+    NULL AS quartile,
+    NULL AS summary,
+    COALESCE(fund, $DEFAULT_FUND) AS fund,
+    abstract
   FROM "${SCHEMA}".proposal_full
   UNION ALL
   SELECT proposal, principal, coordinator, project, decision, active, panels,
-          category, keywords,
-          quartile,
-          summary, NULL AS fund, NULL AS abstract
+    category, keywords,
+    quartile,
+    summary, $DEFAULT_FUND AS fund,
+    NULL AS abstract
   FROM "${SCHEMA}".proposal_preliminary
 )
 UPDATE proposal
@@ -479,7 +511,7 @@ WHERE ki.is IS NULL
 */
 EOF
 
-psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".seo_preliminary LIMIT 0" >&/dev/null &&  psql <<EOF
+has_table seo_preliminary && psql <<EOF
 WITH s AS (
   SELECT proposal, seo FROM "${SCHEMA}".seo_preliminary
   UNION
