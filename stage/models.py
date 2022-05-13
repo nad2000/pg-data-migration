@@ -9,6 +9,15 @@ from taggit.managers import TaggableManager
 from taggit.models import GenericTaggedItemBase, TagBase, TaggedItemBase
 
 
+class FixedCharField(models.Field):
+    def __init__(self, max_length, *args, **kwargs):
+        self.max_length = max_length
+        super().__init__(max_length=max_length, *args, **kwargs)
+
+    def db_type(self, *args, **kwargs):
+        return "char(%s)" % self.max_length
+
+
 class VisionMatauranga(models.Model):
     code = models.CharField(max_length=3, unique=True)
     framework = models.CharField(max_length=255, blank=True, null=True)
@@ -203,7 +212,7 @@ class Ethnicity(models.Model):
 
 
 class Fund(models.Model):
-    code = models.CharField(unique=True, max_length=2, blank=True, null=True)
+    code = FixedCharField(unique=True, max_length=2, blank=True, null=True)
     code3 = models.CharField(max_length=255, blank=True, null=True)
     description = models.CharField(max_length=255, blank=True, null=True)
     cost_centre = models.IntegerField(blank=True, null=True)
@@ -689,8 +698,12 @@ class Publication(models.Model):
 
 
 class CoordinatorRole(models.Model):
-    code = models.CharField(max_length=255, unique=True)
+    code = FixedCharField(max_length=3, primary_key=True)
     description = models.CharField(max_length=255, blank=True, null=True)
+    funds = models.ManyToManyField(Fund, blank=True, db_table="coordinator_role_fund", related_name="coordinator_roles")
+
+    def __str__(self):
+        return f"{self.code}: {self.description}"
 
     class Meta:
         db_table = "coordinator_role"
@@ -720,8 +733,12 @@ class Coordinator(models.Model):
     is_active = models.BooleanField()
     comments = models.CharField(max_length=255, blank=True, null=True)
 
+    def __str__(self):
+        return f"{self.source.code}/{self.role}: {self.person}"
+
     class Meta:
         db_table = "coordinator"
+        unique_together = (("role", "person", "source"),)
 
 
 # class SourceType(models.Model):

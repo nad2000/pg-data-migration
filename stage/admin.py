@@ -91,6 +91,11 @@ class FundAdmin(admin.ModelAdmin):
         model = models.Panel
         view_on_site = False
 
+    class CoordinatorRolesInline(admin.StackedInline):
+        extra = 0
+        model = models.CoordinatorRole.funds.through
+        view_on_site = False
+
     list_display = (
         "code",
         "code3",
@@ -104,7 +109,7 @@ class FundAdmin(admin.ModelAdmin):
         "description",
     ]
 
-    inlines = [PanelInline, CommitteeInline]
+    inlines = [PanelInline, CommitteeInline, CoordinatorRolesInline]
 
 
 @admin.register(models.Panel)
@@ -234,7 +239,16 @@ class CoordinatorRoleAdmin(admin.ModelAdmin):
         "code",
         "description",
     )
+    filter_horizontal = ("funds",)
     search_fields = ["code", "description"]
+
+
+@admin.register(models.Coordinator)
+class CoordinatorAdmin(admin.ModelAdmin):
+    list_display = ("person", "role", )
+    list_filter = ("role",)
+    search_fields = ["soure__institution", "person__code", "person__firstname", "person__lastname"]
+    autocomplete_fields = ["source", "person"]
 
 
 @admin.register(models.PublicationType)
