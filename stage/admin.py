@@ -91,10 +91,12 @@ class FundAdmin(admin.ModelAdmin):
         model = models.Panel
         view_on_site = False
 
-    class CoordinatorRolesInline(admin.StackedInline):
+    class CoordinatorRolesInline(admin.TabularInline):
         extra = 0
         model = models.CoordinatorRole.funds.through
-        view_on_site = False
+        # view_on_site = False
+        verbose_name = "Coordinator Role"
+        verbose_name_plural = "Coordinator Roles"
 
     list_display = (
         "code",
@@ -108,6 +110,7 @@ class FundAdmin(admin.ModelAdmin):
         "code3",
         "description",
     ]
+    filter_horizontal = ("coordinator_roles",)
 
     inlines = [PanelInline, CommitteeInline, CoordinatorRolesInline]
 
