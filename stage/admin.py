@@ -99,7 +99,7 @@ class FundAdmin(admin.ModelAdmin):
         # view_on_site = False
         verbose_name = "Coordinator Role"
         verbose_name_plural = "Coordinator Roles"
-        show_change_link = False
+        # show_change_link = False
 
     list_display = (
         "code",
