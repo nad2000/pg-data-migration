@@ -211,6 +211,17 @@ class Ethnicity(models.Model):
         db_table = "ethnicity"
 
 
+class FundType(models.Model):
+    category = models.CharField(max_length=2, blank=True, null=True)
+    grant = models.CharField(max_length=255, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.code}: {self.description}"
+
+    class Meta:
+        db_table = "fund_type"
+
+
 class Fund(models.Model):
     code = FixedCharField(unique=True, max_length=2, blank=True, null=True)
     code3 = models.CharField(max_length=255, blank=True, null=True)
@@ -700,7 +711,9 @@ class Publication(models.Model):
 class CoordinatorRole(models.Model):
     code = FixedCharField(max_length=3, primary_key=True)
     description = models.CharField(max_length=255, blank=True, null=True)
-    funds = models.ManyToManyField(Fund, blank=True, db_table="coordinator_role_fund", related_name="coordinator_roles")
+    funds = models.ManyToManyField(
+        Fund, blank=True, db_table="coordinator_role_fund", related_name="coordinator_roles"
+    )
 
     def __str__(self):
         return f"{self.code}: {self.description}"

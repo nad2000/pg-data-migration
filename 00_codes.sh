@@ -2,10 +2,6 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
-function has_table() {
-  psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null; return $?;
-}
-
 # psql -tq -c "SELECT 1 FROM rcc LIMIT 1" &>/dev/null || psql  <<EOF
 # -- DROP TABLE IF EXISTS rcc;
 
@@ -48,6 +44,13 @@ INSERT INTO rcc(rcc, description, source, code)
 SELECT s.rcc, s.description, s.source, s.code
 FROM "${SCHEMA}".rcc_master AS s LEFT JOIN rcc AS d ON d.rcc=d.rcc
 WHERE d.id IS NULL;
+EOF
+
+has_table rcc_master &&  psql <<EOF
+INSERT INTO public.fund_type(id, category, "grant")
+SELECT id, category, "grant" FROM "${SCHEMA}".fund_type
+ON CONFLICT (id) DO UPDATE
+SET (category, "grant") = ROW (EXCLUDED.category, EXCLUDED."grant");
 EOF
 
 # psql -tq -c "SELECT 1 FROM ethnicity LIMIT 1" &>/dev/null || psql  <<EOF

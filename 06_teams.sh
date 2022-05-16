@@ -6,10 +6,19 @@ psql  <<EOF
 WITH pt0 AS (
   SELECT proposal, code, person, role, postdoc, fte FROM  "${SCHEMA}".ar_proposal_prelim_team
   UNION
-  SELECT proposal, code, person, role, postdoc, fte FROM "${SCHEMA}".ar_proposal_full_team),
+  SELECT proposal, code, person, role, postdoc, fte FROM "${SCHEMA}".ar_proposal_full_team
+  UNION
+  SELECT proposal, code, person, role, postdoc, fte FROM  "${SCHEMA}".proposal_prelim_team
+  UNION
+  SELECT proposal, code, person, role, postdoc, fte FROM "${SCHEMA}".proposal_full_team),
 pt AS (
   SELECT pt0.proposal, pft.period, pt0.code, pt0.person, pt0.role, pt0.postdoc, pt0.fte
-  FROM pt0 LEFT JOIN "${SCHEMA}".ar_proposal_full_team AS pft
+  FROM pt0 LEFT JOIN
+    (
+      SELECT proposal, person, period FROM "${SCHEMA}".ar_proposal_full_team
+      UNION
+      SELECT proposal, person, period FROM "${SCHEMA}".proposal_full_team
+    ) AS pft
     ON pft.proposal=pt0.proposal AND pft.person=pt0.person
 )
 INSERT INTO proposal_team(proposal_id, period, position, person_id, role, is_postdoc, fte)
@@ -38,14 +47,18 @@ EOF
 psql  <<EOF
 WITH pt AS (
   SELECT proposal, person FROM  "${SCHEMA}".ar_proposal_prelim_team
+  UNION
+  SELECT proposal, person FROM  "${SCHEMA}".proposal_prelim_team
   EXCEPT
-  SELECT proposal, person FROM "${SCHEMA}".ar_proposal_full_team),
-  deleted_pt AS (
-    SELECT d.* FROM pt
-    JOIN proposal ON proposal.number=pt.proposal
-    JOIN person ON person.code=pt.person
-    JOIN proposal_team AS d ON d.proposal_id=proposal.id AND d.person_id=person.id
-  )
+  SELECT proposal, person FROM "${SCHEMA}".ar_proposal_full_team
+  EXCEPT
+  SELECT proposal, person FROM "${SCHEMA}".proposal_full_team),
+deleted_pt AS (
+  SELECT d.* FROM pt
+  JOIN proposal ON proposal.number=pt.proposal
+  JOIN person ON person.code=pt.person
+  JOIN proposal_team AS d ON d.proposal_id=proposal.id AND d.person_id=person.id
+)
 INSERT INTO proposal_team_history(
   id, proposal_id, period, position, person_id, role, is_postdoc, fte,
   history_type, history_date, history_change_reason)
@@ -64,14 +77,18 @@ EOF
 psql  <<EOF
 WITH pt AS (
   SELECT proposal, person FROM  "${SCHEMA}".ar_proposal_prelim_team
+  UNION
+  SELECT proposal, person FROM  "${SCHEMA}".proposal_prelim_team
   EXCEPT
-  SELECT proposal, person FROM "${SCHEMA}".ar_proposal_full_team),
-  deleted_pt AS (
-    SELECT d.id FROM pt
-    JOIN proposal ON proposal.number=pt.proposal
-    JOIN person ON person.code=pt.person
-    JOIN proposal_team AS d ON d.proposal_id=proposal.id AND d.person_id=person.id
-  )
+  SELECT proposal, person FROM "${SCHEMA}".ar_proposal_full_team
+  EXCEPT
+  SELECT proposal, person FROM "${SCHEMA}".proposal_full_team),
+deleted_pt AS (
+  SELECT d.id FROM pt
+  JOIN proposal ON proposal.number=pt.proposal
+  JOIN person ON person.code=pt.person
+  JOIN proposal_team AS d ON d.proposal_id=proposal.id AND d.person_id=person.id
+)
 DELETE FROM proposal_team AS pt
 USING deleted_pt
 WHERE pt.id=deleted_pt.id;

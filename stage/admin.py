@@ -8,6 +8,7 @@ class CommitteeInline(admin.StackedInline):
     model = models.Committee
     view_on_site = False
     autocomplete_fields = ["person"]
+    classes = ["collapse"]
 
 
 @admin.register(models.Source)
@@ -90,6 +91,7 @@ class FundAdmin(admin.ModelAdmin):
         extra = 0
         model = models.Panel
         view_on_site = False
+        classes = ["collapse"]
 
     class CoordinatorRolesInline(admin.TabularInline):
         extra = 0
@@ -97,6 +99,7 @@ class FundAdmin(admin.ModelAdmin):
         # view_on_site = False
         verbose_name = "Coordinator Role"
         verbose_name_plural = "Coordinator Roles"
+        show_change_link = False
 
     list_display = (
         "code",
@@ -248,7 +251,10 @@ class CoordinatorRoleAdmin(admin.ModelAdmin):
 
 @admin.register(models.Coordinator)
 class CoordinatorAdmin(admin.ModelAdmin):
-    list_display = ("person", "role", )
+    list_display = (
+        "person",
+        "role",
+    )
     list_filter = ("role",)
     search_fields = ["soure__institution", "person__code", "person__firstname", "person__lastname"]
     autocomplete_fields = ["source", "person"]
