@@ -177,6 +177,22 @@ class Person(models.Model):
         db_table = "person"
 
 
+class Author(models.Model):
+    #  recno = models.AutoField(primary_key=True)
+    pid = models.IntegerField()
+    person_code = models.CharField(max_length=7)
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="authors")
+    seq = models.IntegerField(blank=True, null=True)
+    name = models.CharField(max_length=50, blank=True, null=True)
+    surname = models.CharField(max_length=40, blank=True, null=True)
+    firstname = models.CharField(max_length=50, blank=True, null=True)
+    initials = models.CharField(max_length=15, blank=True, null=True)
+    isi_loc = models.CharField(max_length=50, blank=True, null=True)
+
+    class Meta:
+        db_table = "author"
+
+
 class PersonEmailAddress(models.Model):
 
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="emails")
@@ -313,7 +329,7 @@ class ProposalVisionMatauranga(models.Model):
 
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
     vision_matauranga = models.ForeignKey(VisionMatauranga, on_delete=models.CASCADE)
-    degree = models.PositiveSmallIntegerField(default=100)
+    share = models.PositiveSmallIntegerField(default=100, null=True, blank=True)
 
     class Meta:
         # verbose_name = ""
@@ -389,6 +405,20 @@ class Proposal(ProposalMixin, models.Model):
     vms = models.ManyToManyField(
         VisionMatauranga, blank=True, through=ProposalVisionMatauranga, related_name="proposals"
     )
+    # from 'ar_additional_app_info_preliminary':
+    pi_title = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        choices=Choices("Professor", "Dr", "Associate Professor"),
+    )
+    part_time = models.BooleanField(null=True, blank=True)
+    return_to_nz = models.BooleanField(null=True, blank=True)
+    is_employed = models.BooleanField(null=True, blank=True)
+    long_list = models.BooleanField(null=True, blank=True)
+    interview_list = models.BooleanField(null=True, blank=True)
+    fellows_list = models.BooleanField(null=True, blank=True)
+    is_phd_exempt = models.BooleanField(null=True, blank=True)
 
     def __str__(self):
         return f"{self.number}: {self.project}"

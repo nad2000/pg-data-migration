@@ -1,13 +1,6 @@
 #!/usr/bin/env bash
 
-DBUSER=rfda
-if [ ! -S /run/postgresql/.s.PGSQL.5432 ] ; then
-  export PGHOST=localhost
-fi
-export PGDATABASE="${2-rfda}"
-export SCHEMA="${1-rfda}"
-export PGUSER=$DBUSER
-export APP=stage
+source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 psql  <<EOF
 WITH contracts AS  (

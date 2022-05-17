@@ -71,20 +71,19 @@ EOF
 
 
 has_table author &&  psql <<EOF
-INSERT INTO person(
-  code, lastname, firstname, initials, active, publish, maori_descent, "marsden_newsletter", "ref_update_request")
-SELECT DISTINCT ON (s.person) s.person, s.surname, s.firstname, s.initials, false, false, false, false, false
+INSERT INTO author(
+  id, person_code, lastname, firstname, initials, name,
+  isi_loc, seq, pid)
+SELECT s.recno, s.person, s.surname, s.firstname, s.initials, s.name,
+  s.isi_loc, s.seq, s.pid
 FROM "${SCHEMA}".author AS s
 -- LEFT JOIN person AS p ON p.person=s.person WHERE p.id IS NULL
 ORDER BY s.person, s.recno DESC, s.surname, s.firstname, s.initials
 ON CONFLICT (code) DO UPDATE
-SET
-  (lastname, firstname, initials, active, publish, maori_descent, "marsden_newsletter", "ref_update_request")
-=
-  (EXCLUDED.lastname, EXCLUDED.firstname, EXCLUDED.initials, EXCLUDED.active, EXCLUDED.publish,
-  EXCLUDED.maori_descent, EXCLUDED."marsden_newsletter", EXCLUDED."ref_update_request")
-
-;
+SET (person_code, lastname, firstname, initials, name,
+  isi_loc, seq, pid)
+= ROW (EXCLUDED.person_code, EXCLUDED.lastname, EXCLUDED.firstname, EXCLUDED.initials, EXCLUDED.name,
+  EXCLUDED.isi_loc, EXCLUDED.seq, EXCLUDED.pid);
 EOF
 
 psql  <<EOF

@@ -496,3 +496,18 @@ JOIN proposal AS p ON p.number=s.proposal
 JOIN socio_economic_objective AS seo ON seo.code=s.seo
 ON CONFLICT (proposal_id, seo_id) DO NOTHING;
 EOF
+
+has_table ar_additional_app_info_preliminary && psql <<EOF
+UPDATE proposal
+SET
+  pi_title=s.pi_title,
+  part_time=UPPER(s.parttime)='YES',
+  return_to_nz=UPPER(s.returntonz)='YES',
+  is_employed=UPPER(s.employed)='YES',
+  long_list=UPPER(s.longlist)='YES',
+  interview_list=UPPER(s.interviewlist)='YES',
+  fellows_list=UPPER(s.fellowslist)='YES',
+  is_phd_exempt=UPPER(s.phd_exempt)='YES'
+FROM "${SCHEMA}".ar_additional_app_info_preliminary AS s
+WHERE proposal."number"=s.app_id;
+EOF
