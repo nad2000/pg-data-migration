@@ -33,7 +33,7 @@ WITH c AS (
 		p.source_id
 	FROM proposal AS p
 	JOIN "source" AS s ON s.id=p.source_id
-	JOIN coordinator_role_fund AS crf ON p.fund_id
+	JOIN coordinator_role_fund AS crf ON crf.fund_id=p.fund_id
 	ORDER BY
 		p.source_id, p.coordinator_id, p.fund_id, p.year DESC
 )

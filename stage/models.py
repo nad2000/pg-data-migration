@@ -854,3 +854,43 @@ class Referee(models.Model):
     class Meta:
         db_table = "referee"
         unique_together = (("proposal", "person"),)
+
+
+# class ContractReporting(models.Model):
+#     contract_number = models.CharField(max_length=14, blank=True, null=True)
+#     contract = models.ForeignKey(
+#         Contract, on_delete=models.CASCADE, blank=True, null=True, related_name="reportings"
+#     )
+#     period = models.IntegerField(blank=True, null=True)
+#     rep_type = FixedCharField(
+#         max_length=1,
+#         blank=True,
+#         null=True,
+#         choices=Choices(
+#             ("A", "Annual"),
+#             ("E", "Exchange"),
+#             ("F", "Final"),
+#             ("I", "Interim"),
+#             ("L", "Follow up"),
+#         ),
+#     )
+#     report_due = models.DateField(blank=True, null=True)
+#     reported = models.BooleanField()
+#     reported_date = models.DateField(blank=True, null=True)
+#     assessed = models.BooleanField()
+#     assessed_date = models.DateField(blank=True, null=True)
+#     exported = models.BooleanField()
+#     exported_date = models.DateField(blank=True, null=True)
+#     duration = models.IntegerField(blank=True, null=True)
+
+
+#     reportid = models.CharField(unique=True, max_length=255, blank=True, null=True)
+
+#     date_first_remind = models.DateField(blank=True, null=True)
+#     assessor = models.CharField(max_length=255, blank=True, null=True)
+
+#     email_acknowledgement = models.CharField(max_length=255, blank=True, null=True)
+#     notes = models.CharField(max_length=255, blank=True, null=True)
+
+#     class Meta:
+#         db_table = "contract_reporting"
