@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+
+source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
+
+has_table rcc_preliminary && psql  <<EOF
+ALTER TABLE "${SCHEMA}".rcc_preliminary ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
+EOF
+
+has_table ar_rcc_preliminary && psql  <<EOF
+ALTER TABLE "${SCHEMA}".ar_rcc_preliminary ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
+EOF
+
+has_table rcc_full && psql  <<EOF
+ALTER TABLE "${SCHEMA}".rcc_full ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
+EOF
+
+has_table ar_rcc_full && psql  <<EOF
+ALTER TABLE "${SCHEMA}".ar_rcc_full ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
+EOF
+
+psql  <<EOF
+WITH pr AS (
+  SELECT 4 AS precedence, proposal, rcc, rcc_share FROM  "${SCHEMA}".ar_rcc_preliminary
+  UNION
+  SELECT 3, proposal, rcc, rcc_share FROM "${SCHEMA}".ar_rcc_full
+  UNION
+  SELECT 2, proposal, rcc, rcc_share FROM  "${SCHEMA}".rcc_preliminary
+  UNION
+  SELECT 1, proposal, rcc, rcc_share FROM "${SCHEMA}".rcc_full)
+INSERT INTO proposal_rcc(proposal_id, rcc_id, share)
+SELECT DISTINCT ON (proposal.id, rcc.id) proposal.id, rcc.id, pr.rcc_share::int
+FROM pr
+  JOIN proposal ON proposal.number=pr.proposal
+  JOIN rcc ON rcc.rcc=pr.rcc
+ORDER BY proposal.id, rcc.id, precedence
+ON CONFLICT DO NOTHING;
+EOF
+
+psql  <<EOF
+INSERT INTO proposal_rcc_history(
+  id, proposal_id, rcc_id, share, history_type, history_date, history_change_reason)
+SELECT
+  pr.id, pr.proposal_id, pr.rcc_id, pr.share, '+', (p.year||'-01-01')::timestamp, 'submitted'
+FROM proposal_rcc AS pr
+JOIN proposal AS p ON p.id=pr.proposal_id
+LEFT JOIN proposal_rcc_history AS prh ON prh.id=pr.id AND prh.history_type='+'
+WHERE prh.id IS NULL;
+EOF
+
+psql  <<EOF
+WITH pr AS (
+  SELECT proposal, rcc  FROM  "${SCHEMA}".ar_rcc_preliminary
+  UNION
+  SELECT proposal, rcc  FROM  "${SCHEMA}".rcc_preliminary
+  EXCEPT
+  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full
+  EXCEPT
+  SELECT proposal, rcc FROM "${SCHEMA}".rcc_full),
+  deleted_pr AS (
+    SELECT d.*
+    FROM pr
+      JOIN proposal ON proposal.number=pr.proposal
+      JOIN rcc ON rcc.rcc=pr.rcc
+      JOIN proposal_rcc AS d ON d.proposal_id=proposal.id AND d.rcc_id=rcc.id)
+INSERT INTO proposal_rcc_history(
+  id, proposal_id, rcc_id, share, history_type, history_date, history_change_reason)
+SELECT
+  deleted_pr.id, deleted_pr.proposal_id, deleted_pr.rcc_id,
+  deleted_pr.share, '-', (p.year||'-02-01')::timestamp, 'accepted'
+FROM deleted_pr
+JOIN proposal AS p ON p.id=deleted_pr.proposal_id
+LEFT JOIN proposal_rcc_history AS prh ON prh.proposal_id=deleted_pr.proposal_id
+  AND prh.rcc_id=deleted_pr.rcc_id
+  AND prh.history_type='-'
+WHERE prh.id IS NULL;
+EOF
+
+psql  <<EOF
+WITH pr AS (
+  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_preliminary
+  UNION
+  SELECT proposal, rcc  FROM  "${SCHEMA}".rcc_preliminary
+  EXCEPT
+  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full
+  EXCEPT
+  SELECT proposal, rcc FROM "${SCHEMA}".rcc_full),
+  deleted_pr AS (
+    SELECT d.id
+    FROM pr
+      JOIN proposal ON proposal.number=pr.proposal
+      JOIN rcc ON rcc.rcc=pr.rcc
+      JOIN proposal_rcc AS d ON d.proposal_id=proposal.id AND d.rcc_id=rcc.id)
+DELETE FROM proposal_rcc AS pr
+USING deleted_pr AS d
+WHERE pr.id=d.id;
+EOF
+

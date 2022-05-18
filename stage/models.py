@@ -78,6 +78,7 @@ class PersonRcc(models.Model):
 
     class Meta:
         db_table = "person_rcc"
+        unique_together = (("person", "rcc"),)
 
 
 class PersonEthnicity(models.Model):
@@ -181,10 +182,12 @@ class Author(models.Model):
     #  recno = models.AutoField(primary_key=True)
     pid = models.IntegerField()
     person_code = models.CharField(max_length=7)
-    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="authors")
+    person = models.ForeignKey(
+        Person, blank=True, null=True, on_delete=models.CASCADE, related_name="authors"
+    )
     seq = models.IntegerField(blank=True, null=True)
     name = models.CharField(max_length=50, blank=True, null=True)
-    surname = models.CharField(max_length=40, blank=True, null=True)
+    lastname = models.CharField(max_length=40, blank=True, null=True)
     firstname = models.CharField(max_length=50, blank=True, null=True)
     initials = models.CharField(max_length=15, blank=True, null=True)
     isi_loc = models.CharField(max_length=50, blank=True, null=True)
@@ -359,6 +362,39 @@ class ProposalMixin:
     )
 
 
+class ProposalRcc(models.Model):
+
+    proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
+    rcc = models.ForeignKey(Rcc, on_delete=models.CASCADE)
+    share = models.IntegerField(null=True, blank=True)
+
+    class Meta:
+        db_table = "proposal_rcc"
+        unique_together = (("proposal", "rcc"),)
+
+
+class ProposalToa(models.Model):
+
+    proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
+    toa = models.ForeignKey(TypeOfActivity, on_delete=models.CASCADE)
+    share = models.IntegerField(null=True, blank=True)
+
+    class Meta:
+        db_table = "proposal_toa"
+        unique_together = (("proposal", "toa"),)
+
+
+class ProposalSeo(models.Model):
+
+    proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
+    seo = models.ForeignKey(Seo, on_delete=models.CASCADE)
+    share = models.IntegerField(null=True, blank=True)
+
+    class Meta:
+        db_table = "proposal_seo"
+        unique_together = (("proposal", "seo"),)
+
+
 class Proposal(ProposalMixin, models.Model):
 
     state = StatusField(choices_name="STATUS")
@@ -386,11 +422,10 @@ class Proposal(ProposalMixin, models.Model):
     funds_requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
     notation = models.TextField(blank=True, null=True)
     # rcc = models.FloatField(blank=True, null=True)
-    rccs = models.ManyToManyField(
-        Rcc, blank=True, db_table="proposal_rcc", related_name="proposals"
-    )
-    seos = models.ManyToManyField(
-        Seo, blank=True, db_table="proposal_seo", related_name="proposals"
+    rccs = models.ManyToManyField(Rcc, blank=True, through=ProposalRcc, related_name="proposals")
+    seos = models.ManyToManyField(Seo, blank=True, through=ProposalSeo, related_name="proposals")
+    toas = models.ManyToManyField(
+        TypeOfActivity, blank=True, through=ProposalToa, related_name="proposals"
     )
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
@@ -428,6 +463,10 @@ class Proposal(ProposalMixin, models.Model):
 
 
 simple_history.register(
+    ProposalRcc, inherit=True, table_name="proposal_rcc_history", bases=[models.Model]
+)
+
+simple_history.register(
     Proposal, inherit=True, table_name="proposal_history", bases=[ProposalMixin, models.Model]
 )
 
@@ -436,10 +475,6 @@ simple_history.register(
     inherit=True,
     table_name="panel_proposal_history",
     bases=[models.Model],
-)
-
-simple_history.register(
-    Proposal.rccs.through, inherit=True, table_name="proposal_rcc_history", bases=[models.Model]
 )
 
 

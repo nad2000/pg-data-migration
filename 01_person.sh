@@ -79,7 +79,7 @@ SELECT s.recno, s.person, s.surname, s.firstname, s.initials, s.name,
 FROM "${SCHEMA}".author AS s
 -- LEFT JOIN person AS p ON p.person=s.person WHERE p.id IS NULL
 ORDER BY s.person, s.recno DESC, s.surname, s.firstname, s.initials
-ON CONFLICT (code) DO UPDATE
+ON CONFLICT (id) DO UPDATE
 SET (person_code, lastname, firstname, initials, name,
   isi_loc, seq, pid)
 = ROW (EXCLUDED.person_code, EXCLUDED.lastname, EXCLUDED.firstname, EXCLUDED.initials, EXCLUDED.name,
@@ -96,7 +96,7 @@ EOF
 
 has_table rcc_people &&  psql <<EOF
 INSERT INTO person_rcc(person_id, rcc_id)
-SELECT p.id, r.id
+SELECT DISTINCT p.id, r.id
 FROM person AS p
   JOIN "${SCHEMA}".rcc_people  AS s ON s.person=p.code
   JOIN rcc AS r ON r.rcc=s.rcc

@@ -296,81 +296,6 @@ WHERE state='archived' AND id NOT IN (
 EOF
 
 psql  <<EOF
-WITH pr AS (
-  SELECT proposal, rcc  FROM  "${SCHEMA}".ar_rcc_preliminary
-  UNION
-  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full
-  UNION
-  SELECT proposal, rcc  FROM  "${SCHEMA}".rcc_preliminary
-  UNION
-  SELECT proposal, rcc FROM "${SCHEMA}".rcc_full)
-INSERT INTO proposal_rcc(proposal_id, rcc_id)
-SELECT DISTINCT proposal.id, rcc.id
-FROM pr
-  JOIN proposal ON proposal.number=pr.proposal
-  JOIN rcc ON rcc.rcc=pr.rcc
-ON CONFLICT DO NOTHING;
-EOF
-
-psql  <<EOF
-INSERT INTO proposal_rcc_history(
-  id, proposal_id, rcc_id, history_type, history_date, history_change_reason)
-SELECT
-  pr.id, pr.proposal_id, pr.rcc_id, '+', (p.year||'-01-01')::timestamp, 'submitted'
-FROM proposal_rcc AS pr
-JOIN proposal AS p ON p.id=pr.proposal_id
-LEFT JOIN proposal_rcc_history AS prh ON prh.id=pr.id AND prh.history_type='+'
-WHERE prh.id IS NULL;
-EOF
-
-psql  <<EOF
-WITH pr AS (
-  SELECT proposal, rcc  FROM  "${SCHEMA}".ar_rcc_preliminary
-  UNION
-  SELECT proposal, rcc  FROM  "${SCHEMA}".rcc_preliminary
-  EXCEPT
-  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full
-  EXCEPT
-  SELECT proposal, rcc FROM "${SCHEMA}".rcc_full),
-  deleted_pr AS (
-    SELECT d.*
-    FROM pr
-      JOIN proposal ON proposal.number=pr.proposal
-      JOIN rcc ON rcc.rcc=pr.rcc
-      JOIN proposal_rcc AS d ON d.proposal_id=proposal.id AND d.rcc_id=rcc.id)
-INSERT INTO proposal_rcc_history(
-  id, proposal_id, rcc_id, history_type, history_date, history_change_reason)
-SELECT
-  deleted_pr.id, deleted_pr.proposal_id, deleted_pr.rcc_id, '-', (p.year||'-02-01')::timestamp, 'accepted'
-FROM deleted_pr
-JOIN proposal AS p ON p.id=deleted_pr.proposal_id
-LEFT JOIN proposal_rcc_history AS prh ON prh.proposal_id=deleted_pr.proposal_id
-  AND prh.rcc_id=deleted_pr.rcc_id
-  AND prh.history_type='-'
-WHERE prh.id IS NULL;
-EOF
-
-psql  <<EOF
-WITH pr AS (
-  SELECT proposal, rcc  FROM  "${SCHEMA}".ar_rcc_preliminary
-  UNION
-  SELECT proposal, rcc  FROM  "${SCHEMA}".rcc_preliminary
-  EXCEPT
-  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full
-  EXCEPT
-  SELECT proposal, rcc FROM "${SCHEMA}".rcc_full),
-  deleted_pr AS (
-    SELECT d.id
-    FROM pr
-      JOIN proposal ON proposal.number=pr.proposal
-      JOIN rcc ON rcc.rcc=pr.rcc
-      JOIN proposal_rcc AS d ON d.proposal_id=proposal.id AND d.rcc_id=rcc.id)
-DELETE FROM proposal_rcc AS pr
-USING deleted_pr AS d
-WHERE pr.id=d.id;
-EOF
-
-psql  <<EOF
 WITH pp AS (
   SELECT proposal, panel  FROM  "${SCHEMA}".ar_panel_preliminary
   UNION
@@ -478,23 +403,6 @@ LEFT JOIN keyworded_item AS ki
   AND ki.tag_id=k.id
 WHERE ki.is IS NULL
 */
-EOF
-
-has_table seo_preliminary && psql <<EOF
-WITH s AS (
-  SELECT proposal, seo FROM "${SCHEMA}".seo_preliminary
-  UNION
-  SELECT proposal, seo FROM "${SCHEMA}".seo_full
-  UNION
-  SELECT proposal, seo FROM "${SCHEMA}".ar_seo_preliminary
-  UNION
-  SELECT proposal, seo FROM "${SCHEMA}".ar_seo_full
-)
-INSERT INTO proposal_seo(proposal_id, seo_id)
-SELECT p.id, seo.id FROM s
-JOIN proposal AS p ON p.number=s.proposal
-JOIN socio_economic_objective AS seo ON seo.code=s.seo
-ON CONFLICT (proposal_id, seo_id) DO NOTHING;
 EOF
 
 has_table ar_additional_app_info_preliminary && psql <<EOF

@@ -7,6 +7,7 @@ fi
 export PGDATABASE="${2-rfda}"
 export SCHEMA="${1-rfda}"
 export PGUSER=$DBUSER
+export APP=stage
 
 function has_table() {
   psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null; return $?;
