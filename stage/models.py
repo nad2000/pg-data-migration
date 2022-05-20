@@ -401,14 +401,17 @@ class Proposal(ProposalMixin, models.Model):
 
     number = models.CharField(unique=True, max_length=10)
     source = models.ForeignKey(Source, on_delete=models.CASCADE, related_name="proposals")
+    source_code = models.CharField(max_length=3, blank=True, null=True, editable=True)
     year = models.CharField(max_length=4)
 
     principal = models.ForeignKey(
         Person, on_delete=models.CASCADE, null=True, blank=True, related_name="principal_for"
     )
+    principal_code = models.CharField(max_length=7, blank=True, null=True, editable=True)
     coordinator = models.ForeignKey(
         Person, on_delete=models.CASCADE, null=True, blank=True, related_name="coordinator_for"
     )
+    coordinator_code = models.CharField(max_length=7, blank=True, null=True, editable=True)
 
     project = models.TextField(blank=True, null=True)
 
@@ -431,6 +434,10 @@ class Proposal(ProposalMixin, models.Model):
     # keywords = models.CharField(max_length=255, blank=True, null=True)
     keywords = TaggableManager(verbose_name="Keywords", through=KeywordedItem, blank=True)
     keyword_list = models.CharField(max_length=255, blank=True, null=True)
+    seo_keyword_list = models.CharField(max_length=800, blank=True, null=True)
+    seo_keywords = models.ManyToManyField(
+        Keyword, verbose_name="SEO Keywords", db_table="proposal_seo_keyword", related_name="+"
+    )
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
 
     summary = models.TextField(blank=True, null=True)
@@ -447,6 +454,7 @@ class Proposal(ProposalMixin, models.Model):
         blank=True,
         choices=Choices("Professor", "Dr", "Associate Professor"),
     )
+
     part_time = models.BooleanField(null=True, blank=True)
     return_to_nz = models.BooleanField(null=True, blank=True)
     is_employed = models.BooleanField(null=True, blank=True)
@@ -562,7 +570,7 @@ class Contract(ContractMixin, models.Model):
         Source, on_delete=models.CASCADE, related_name="contracts", null=True, blank=True
     )
     proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, blank=True, null=True)
-    proposal_number = models.CharField(max_length=15, blank=True, null=True)
+    proposal_number = models.CharField(max_length=15, blank=True, null=True, editable=True)
     principal = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
@@ -570,7 +578,7 @@ class Contract(ContractMixin, models.Model):
         blank=True,
         related_name="contract_principal_for",
     )
-    # principal = models.CharField(max_length=7, blank=True, null=True)
+    principal_code = models.CharField(max_length=7, blank=True, null=True, editable=True)
     coordinator = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
@@ -578,7 +586,7 @@ class Contract(ContractMixin, models.Model):
         blank=True,
         related_name="contract_coordinator_for",
     )
-    # coordinator = models.CharField(max_length=7, blank=True, null=True)
+    coordinator_code = models.CharField(max_length=7, blank=True, null=True, editable=True)
     project = models.TextField(blank=True, null=True)
     # mfroundyr = models.DateTimeField(blank=True, null=True)
     mf_round_yr = models.CharField(
@@ -593,11 +601,16 @@ class Contract(ContractMixin, models.Model):
     seos = models.ManyToManyField(
         Seo, blank=True, db_table="contract_seo", related_name="contracts"
     )
+    seo_list = models.CharField(max_length=255, blank=True, null=True)
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
     keyword_list = models.CharField(max_length=255, blank=True, null=True)
     keywords = TaggableManager(verbose_name="Keywords", through=KeywordedItem)
     # fund = models.CharField(max_length=4, blank=True, null=True)
+    seo_keyword_list = models.CharField(max_length=800, blank=True, null=True)
+    seo_keywords = models.ManyToManyField(
+        Keyword, verbose_name="SEO Keywords", db_table="contract_seo_keyword", related_name="+"
+    )
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
     abstract = models.TextField(blank=True, null=True)
     url = models.CharField(max_length=120, blank=True, null=True)

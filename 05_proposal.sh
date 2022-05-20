@@ -2,7 +2,7 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
-psql  <<EOF
+has_table ar_proposal_full && has_table ar_proposal_preliminary && psql  <<EOF
 WITH proposals AS (
   SELECT
     COALESCE(f.proposal, p.proposal) AS proposal,
@@ -23,26 +23,6 @@ WITH proposals AS (
     f.abstract
   FROM "${SCHEMA}".ar_proposal_preliminary AS p FULL JOIN "${SCHEMA}".ar_proposal_full AS f
     ON f.proposal=p.proposal
-  /*
-  UNION ALL
-  SELECT proposal, 2, principal, coordinator, project, decision, active, panels,
-    fundsrequested, notation,
-    category, keywords,
-    NULL AS quartile,
-    NULL AS summary,
-    COALESCE(fund, $DEFAULT_FUND) AS fund,
-    abstract
-  FROM "${SCHEMA}".ar_proposal_full
-  UNION ALL
-  SELECT proposal, 4, principal, coordinator, project, decision, active, panels,
-    NULL AS fundsrequested, NULL AS notation,
-    category, keywords,
-    NULL AS quartile,
-    NULL AS summary,
-    COALESCE(fund, $DEFAULT_FUND) AS fund,
-    abstract
-  FROM "${SCHEMA}".proposal_full
-  */
   UNION ALL
   SELECT
     COALESCE(f.proposal, p.proposal) AS proposal,
@@ -111,14 +91,126 @@ SET (
   EXCLUDED.year);
 EOF
 
+if has_table ar_proposal ; then
+psql  <<EOF
+WITH s AS (
+  SELECT
+    proposal,
+    nullif(trim(pi),'') AS principal,
+    -- 2 AS precenece,
+    -- principal,
+    -- coordinator,
+    project,
+    -- decision,
+    -- active,
+    panels,
+    -- fundsrequested,
+    notation,
+    -- category,
+    keywords,
+    seo_keywords,
+    -- quartile,
+    -- summary,
+    COALESCE(fund, $DEFAULT_FUND) AS fund,
+    abstract,
+    COALESCE(split_part(proposal, '-', 2), source) AS source,
+    '20'||COALESCE(split_part(proposal, '-', 1), source) AS year
+  FROM "${SCHEMA}".ar_proposal
+)
+INSERT INTO proposal(
+  state, "number", project,
+  -- decision,
+  active,
+  panel_list,
+  -- category,
+  keyword_list,
+  -- summary,
+  abstract,
+  -- funds_requested,
+  notation,
+  -- quartile,
+  -- coordinator_id,
+  principal_id,
+  principal_code,
+  fund_id,
+  source_id,
+  year,
+  seo_keyword_list)
+SELECT DISTINCT ON (s.proposal)
+  'submitted', s.proposal, s.project,
+  -- s.decision,
+  true,
+  s.panels,
+  -- s.category,
+  s.keywords,
+  -- s.summary,
+  s.abstract,
+  -- s.fundsrequested,
+  s.notation,
+  -- s.quartile,
+  -- c.id AS coordinator_id,
+  p.id AS principal_id,
+  s.principal AS principal_code,
+  f.id AS fund_id,
+  o.id,
+  COALESCE(m.year, s.year),
+  s.seo_keywords
+FROM s
+-- JOIN person AS c ON c.code=s.coordinator
+LEFT JOIN person AS p ON p.code=s.principal
+LEFT JOIN ${PROPOSAL_MASTER} AS m ON m.proposal=s.proposal
+LEFT JOIN source AS o ON o.code=COALESCE(m.source, s.source)
+LEFT JOIN fund AS f ON f.code=s.fund
+ORDER BY s.proposal -- , s.precenece DESC
+ON CONFLICT ("number") DO UPDATE
+SET (
+  state, project,
+  -- decision,
+  active,
+  panel_list, -- category,
+  keyword_list,
+  -- summary,
+  abstract,
+  -- funds_requested,
+  notation,
+  -- quartile,
+  -- coordinator_id,
+  principal_id,
+  principal_code,
+  fund_id,
+  source_id,
+  year,
+  seo_keyword_list
+)
+= ROW (
+  EXCLUDED.state, EXCLUDED.project,
+  -- decision,
+  EXCLUDED.active,
+  EXCLUDED.panel_list, -- category,
+  EXCLUDED.keyword_list,
+  -- summary,
+  EXCLUDED.abstract,
+  -- funds_requested,
+  EXCLUDED.notation,
+  -- quartile,
+  -- coordinator_id,
+  EXCLUDED.principal_id,
+  EXCLUDED.principal_code,
+  EXCLUDED.fund_id,
+  EXCLUDED.source_id,
+  EXCLUDED.year,
+  EXCLUDED.seo_keyword_list);
+EOF
+fi
+
 psql  <<EOF
 INSERT INTO proposal_history(
   id, state, "number", project, decision, active, panel_list,
   funds_requested, notation,
   abstract,
-  coordinator_id,
+  coordinator_id, coordinator_code,
   fund_id,
-  principal_id,
+  principal_id, principal_code,
   year,
   history_type,
   history_date,
@@ -127,9 +219,9 @@ SELECT
   id, state, "number", project, decision, active, panel_list,
   funds_requested, notation,
   abstract,
-  coordinator_id,
+  coordinator_id, coordinator_code,
   fund_id,
-  principal_id,
+  principal_id, principal_code,
   year,
   '+',
   (year||'-01-01')::timestamp,
@@ -189,7 +281,7 @@ EOF
 # WHERE id NOT IN (SELECT id FROM proposal_history)
 # EOF
 
-psql  <<EOF
+has_table proposal_preliminary && psql <<EOF
 WITH proposals AS (
   SELECT proposal, principal, coordinator, project, decision, active, panels,
     category, keywords,
@@ -233,9 +325,9 @@ INSERT INTO proposal_history(
   funds_requested, notation,
   category, keyword_list, summary,
   abstract,
-  coordinator_id,
+  coordinator_id, coordinator_code,
   fund_id,
-  principal_id,
+  principal_id, principal_code,
   year,
   history_type,
   history_date,
@@ -246,23 +338,31 @@ SELECT
   category, keyword_list, summary,
   abstract,
   coordinator_id,
+  coordinator_code,
   fund_id,
   principal_id,
+  principal_code,
   year,
   '~',
   (year||'-01-30')::timestamp,
   'accepted'
 FROM proposal
-WHERE id NOT IN (
+WHERE state='accepted' AND id NOT IN (
   SELECT id FROM proposal_history WHERE history_type='~')
 EOF
 
-psql  <<EOF
+has_table ar_proposal_full && has_table ar_proposal_preliminary && psql  <<EOF
 UPDATE proposal SET state='archived'
 WHERE state!='archived' AND number IN (
   SELECT proposal FROM "${SCHEMA}".ar_proposal_full
   UNION
   SELECT proposal FROM "${SCHEMA}".ar_proposal_preliminary);
+EOF
+
+has_table ar_proposal && psql  <<EOF
+UPDATE proposal SET state='archived'
+WHERE state!='archived' AND number IN (
+  SELECT proposal FROM "${SCHEMA}".ar_proposal);
 EOF
 
 psql  <<EOF
@@ -295,7 +395,8 @@ WHERE state='archived' AND id NOT IN (
   SELECT id FROM proposal_history WHERE history_type='~' AND state='archived')
 EOF
 
-psql  <<EOF
+if has_table ar_panel_full && has_table ar_panel_preliminary ; then
+psql <<EOF
 WITH pp AS (
   SELECT proposal, panel  FROM  "${SCHEMA}".ar_panel_preliminary
   UNION
@@ -362,6 +463,7 @@ DELETE FROM panel_proposal AS pp
 USING deleted_pp
 WHERE pp.id=deleted_pp.id;
 EOF
+fi
 
 psql <<EOF
 CREATE TABLE IF NOT EXISTS proposal_keyword(

@@ -2,6 +2,7 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
+if has_table source ; then
 psql  <<EOF
 ALTER TABLE "${SCHEMA}".source
   ADD COLUMN IF NOT EXISTS notes text default null,
@@ -35,6 +36,7 @@ ON CONFLICT (code) DO UPDATE SET
 	EXCLUDED.notes, EXCLUDED.last_registration, EXCLUDED.generate_from, EXCLUDED.generate_to,
 	EXCLUDED.contract_no, EXCLUDED.c_year, EXCLUDED.coordinator_id);
 EOF
+fi
 
 if has_table source_original ; then
 psql <<EOF
