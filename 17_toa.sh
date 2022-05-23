@@ -29,3 +29,22 @@ JOIN type_of_activity AS toa ON toa.code=s.toa
 ON CONFLICT (proposal_id, toa_id) DO UPDATE
 SET share=EXCLUDED.share;
 EOF
+
+has_table ar_toa && psql <<EOF
+WITH s AS (
+  SELECT DISTINCT toa FROM "${SCHEMA}".ar_toa
+)
+INSERT INTO type_of_activity(code, description)
+SELECT toa, toa FROM s
+ON CONFLICT (code) DO NOTHING;
+
+WITH s AS (
+  SELECT proposal, toa, toa_share FROM "${SCHEMA}".ar_toa
+)
+INSERT INTO proposal_toa(proposal_id, toa_id, share)
+SELECT p.id, toa.id, s.toa_share::int FROM s
+JOIN proposal AS p ON p.number=s.proposal
+JOIN type_of_activity AS toa ON toa.code=s.toa
+ON CONFLICT (proposal_id, toa_id) DO UPDATE
+SET share=EXCLUDED.share;
+EOF
