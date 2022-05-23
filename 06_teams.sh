@@ -2,6 +2,7 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
+if has_table ar_proposal_full_team && has_table ar_proposal_prelim_team ; then
 psql  <<EOF
 WITH pt0 AS (
   SELECT proposal, code, person, role, postdoc, fte FROM  "${SCHEMA}".ar_proposal_prelim_team
@@ -93,3 +94,4 @@ DELETE FROM proposal_team AS pt
 USING deleted_pt
 WHERE pt.id=deleted_pt.id;
 EOF
+fi

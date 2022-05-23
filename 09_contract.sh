@@ -3,50 +3,113 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 psql  <<EOF
+CREATE TABLE IF NOT EXISTS "${SCHEMA}".contracts_withdrawn (
+  id integer,
+  contract character varying(14),
+  proposal character varying(15),
+  principal character varying(7),
+  coordinator character varying(7),
+  project text,
+  status character varying(255),
+  duration integer,
+  notation text,
+  year character varying(4),
+  startdate timestamp without time zone,
+  finishdate timestamp without time zone,
+  completed timestamp without time zone,
+  category character varying(2),
+  keywords character varying(255),
+  fund character varying(4),
+  abstract text,
+  url character varying(120),
+  finreceived boolean,
+  finsupp boolean,
+  panel character varying(3),
+  source character varying(255),
+  mfroundyr timestamp without time zone
+);
+EOF
+
+psql  <<EOF
+ALTER TABLE "${SCHEMA}".contract
+  ADD COLUMN IF NOT EXISTS source varchar(100) default NULL,
+  ADD COLUMN IF NOT EXISTS panel varchar(10) default NULL,
+  ADD COLUMN IF NOT EXISTS category character varying(2) default NULL,
+  ADD COLUMN IF NOT EXISTS status varchar(100) default NULL,
+  ADD COLUMN IF NOT EXISTS startdate timestamp default NULL,
+  ADD COLUMN IF NOT EXISTS finishdate timestamp default NULL,
+  ADD COLUMN IF NOT EXISTS mfroundyr timestamp default NULL;
+ALTER TABLE "${SCHEMA}".contracts_withdrawn
+  ADD COLUMN IF NOT EXISTS source varchar(100) default NULL,
+  ADD COLUMN IF NOT EXISTS panel varchar(10) default NULL,
+  ADD COLUMN IF NOT EXISTS category character varying(2) default NULL,
+  ADD COLUMN IF NOT EXISTS status varchar(100) default NULL,
+  ADD COLUMN IF NOT EXISTS startdate timestamp default NULL,
+  ADD COLUMN IF NOT EXISTS finishdate timestamp default NULL,
+  ADD COLUMN IF NOT EXISTS mfroundyr timestamp default NULL;
+EOF
+
+psql  <<EOF
 WITH contracts AS  (
-  SELECT c.*, NULL AS "state" FROM "${SCHEMA}".contract AS c
+  SELECT
+    contract, proposal, principal, coordinator,
+    project, status, mfroundyr, duration, notation, year,
+    startdate, finishdate, completed, category, keywords,
+    fund, abstract, url, finreceived, finsupp,
+    panel, source,
+    NULL AS "state" FROM "${SCHEMA}".contract AS c
   UNION ALL
-  SELECT c.*, 'withdrawn' AS "state" FROM "${SCHEMA}".contracts_withdrawn AS c
+  SELECT
+    contract, proposal, principal, coordinator,
+    project, status, mfroundyr, duration, notation, year,
+    startdate, finishdate, completed, category, keywords,
+    fund, abstract, url, finreceived, finsupp,
+    panel, source,
+    'withdrawn' AS "state" FROM "${SCHEMA}".contracts_withdrawn AS c
 )
 INSERT INTO contract(
-  state, "number", proposal_number, project, mf_round_yr,
+  state, "number", status, proposal_number, project, mf_round_yr,
   duration, notation, "year", completed, category,
   keyword_list,
   abstract, url, fin_received, fin_supp,
+  fund_code, source_code, panel_code,
   fund_id, proposal_id, principal_id, coordinator_id, source_id)
 SELECT
-  s.state, contract, s.proposal, s.project,
+  s.state, contract, s.status, s.proposal, s.project,
   date_part('y', mfroundyr)::varchar,
   s.duration, s.notation, s."year", s.completed, s.category,
   keywords,
   s.abstract, s.url, finreceived, finsupp,
+  s.fund, s.source, s.panel,
   f.id, p.id, pr.id, co.id, o.id
 FROM contracts AS s
 LEFT JOIN proposal AS p ON p.number=s.proposal
 LEFT JOIN person AS pr ON pr.code=s.principal
 LEFT JOIN person AS co ON co.code=s.coordinator
 LEFT JOIN fund AS f ON f.code=s.fund
-LEFT JOIN "${SCHEMA}".proposal_master AS m ON m.proposal=s.proposal
+LEFT JOIN ${PROPOSAL_MASTER} AS m ON m.proposal=s.proposal
 LEFT JOIN source AS o ON o.code=COALESCE(m.source, SPLIT_PART(s.proposal, '-', 2))
 ON CONFLICT ("number") DO UPDATE
 SET (
-  state, proposal_number, project, mf_round_yr,
+  state, proposal_number, status, project, mf_round_yr,
   duration, notation, "year", completed, category,
   keyword_list,
   abstract, url, fin_received, fin_supp,
+  fund_code, source_code, panel_code,
   fund_id, proposal_id, principal_id, coordinator_id, source_id)
 = ROW (
-  EXCLUDED.state, EXCLUDED.proposal_number, EXCLUDED.project,
+  EXCLUDED.state, EXCLUDED.proposal_number, EXCLUDED.status, EXCLUDED.project,
   EXCLUDED.mf_round_yr, EXCLUDED.duration, EXCLUDED.notation,
   EXCLUDED."year", EXCLUDED.completed, EXCLUDED.category,
   EXCLUDED.keyword_list, EXCLUDED.abstract, EXCLUDED.url,
   EXCLUDED.fin_received, EXCLUDED.fin_supp,
+  EXCLUDED.fund_code, EXCLUDED.source_code, EXCLUDED.panel_code,
   EXCLUDED.fund_id, EXCLUDED.proposal_id,
   EXCLUDED.principal_id, EXCLUDED.coordinator_id, EXCLUDED.source_id
 );
 EOF
 
-psql <<EOF
+has_table rcc_contract && psql <<EOF
 INSERT INTO contract_rcc(contract_id, rcc_id)
 SELECT DISTINCT c.id, r.id
 FROM "${SCHEMA}".rcc_contract AS s
@@ -142,7 +205,7 @@ LEFT JOIN contract_history AS d ON
 WHERE d.history_id IS NULL;
 EOF
 
-psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".contract_allocations LIMIT 0" >&/dev/null &&  psql <<EOF
+has_table contract_allocations && psql <<EOF
 ALTER TABLE "${SCHEMA}".contract_allocations
   ADD COLUMN IF NOT EXISTS reptype varchar(1) default NULL,
   ADD COLUMN IF NOT EXISTS duration integer default NULL,
@@ -168,7 +231,7 @@ ON CONFLICT (id) DO UPDATE
 SET ("period", rep_type, allocation, contract_yr, financial_yr,
 	report_due, reported, reported_date, assessed, assessed_date,
 	exported, exported_date, duration, contract_id, contract_number)
-=	(EXCLUDED."period", EXCLUDED.rep_type, EXCLUDED.allocation,
+= ROW (EXCLUDED."period", EXCLUDED.rep_type, EXCLUDED.allocation,
 	EXCLUDED.contract_yr, EXCLUDED.financial_yr,
 	EXCLUDED.report_due, EXCLUDED.reported, EXCLUDED.reported_date,
 	EXCLUDED.assessed, EXCLUDED.assessed_date,
@@ -176,7 +239,7 @@ SET ("period", rep_type, allocation, contract_yr, financial_yr,
 	EXCLUDED.contract_id, EXCLUDED.contract_number);
 EOF
 
-psql <<EOF
+has_table contract_panel_allocations && psql <<EOF
 INSERT INTO contract_panel_allocation(
 	id, contract_number, period, allocation, panel_code, contract_id, panel_id)
 SELECT DISTINCT ON(s.id) s.id, s.contract, s.period, s.allocation, s.panel, c.id, p.id
@@ -186,11 +249,11 @@ LEFT JOIN panel AS p ON p.code=s.panel AND p.active
 ORDER BY s.id, p.id DESC
 ON CONFLICT (id) DO UPDATE
 SET (contract_number, period, panel_code, contract_id, panel_id)
-= (EXCLUDED.contract_number,
+= ROW (EXCLUDED.contract_number,
    EXCLUDED.period, EXCLUDED.panel_code, EXCLUDED.contract_id, EXCLUDED.panel_id);
 EOF
 
-psql <<EOF
+has_table contract_team && psql <<EOF
 INSERT INTO contract_team(
   id, contract_number, period, contract_date,
   code, "role", is_postdoc, fte,
@@ -207,13 +270,13 @@ SET (
   contract_number, period, contract_date,
   code, "role", is_postdoc, fte,
   contract_id, person_id)
-= (
+= ROW (
   EXCLUDED.contract_number, EXCLUDED.period, EXCLUDED.contract_date,
   EXCLUDED.code, EXCLUDED."role", EXCLUDED.is_postdoc, EXCLUDED.fte,
   EXCLUDED.contract_id, EXCLUDED.person_id);
 EOF
 
-psql <<EOF
+has_table contract_visits && psql <<EOF
 INSERT INTO contract_visit(
   contract_number, proposed_on, visited,
   visited_on, visit_type, is_completed, contract_id)
@@ -228,7 +291,7 @@ LEFT JOIN contract_visit AS d ON d.contract_number=s.contract
 WHERE d.id IS NULL;
 EOF
 
-psql <<EOF
+has_table panel_contract && psql <<EOF
 INSERT INTO panel_contract(contract_id, panel_id)
 SELECT contract.id, panel.id
   FROM "${SCHEMA}".panel_contract AS s
@@ -237,10 +300,37 @@ JOIN contract ON contract.proposal_number=s.proposal
 ON CONFLICT (contract_id, panel_id) DO NOTHING;
 EOF
 
-psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".seo_contract LIMIT 0" >&/dev/null &&  psql <<EOF
+has_table seo_contract && psql <<EOF
 INSERT INTO contract_seo(contract_id, seo_id)
 SELECT c.id, seo.id FROM "${SCHEMA}".seo_contract AS s
 JOIN contract AS c ON c.number=s.contract
 JOIN socio_economic_objective AS seo ON seo.code=s.seo
 ON CONFLICT (contract_id, seo_id) DO NOTHING;
+EOF
+
+has_table contract_reporting && psql <<EOF
+INSERT INTO contract_reporting(
+	id, contract_number, report_id,
+    period, rep_type, report_due, reported,
+    reported_date, assessed, assessed_date,
+    exported, exported_date, date_first_remind,
+    assessor, email_acknowledgement, notes, contract_id)
+SELECT recno, contract, reportid,
+    period, reptype, reportdue, reported,
+    reporteddate, assessed, assesseddate,
+    exported, exporteddate, datefirstremind,
+    assessor, "email acknowledgement", notes,
+    c.id
+FROM "${SCHEMA}".contract_reporting AS s LEFT JOIN contract AS c ON c."number"=s.contract
+ON CONFLICT (id) DO UPDATE
+SET (contract_number, report_id,
+    period, rep_type, report_due, reported,
+    reported_date, assessed, assessed_date,
+    exported, exported_date, date_first_remind,
+    assessor, email_acknowledgement, notes, contract_id)
+= ROW (EXCLUDED.contract_number, EXCLUDED.report_id,
+    EXCLUDED.period, EXCLUDED.rep_type, EXCLUDED.report_due, EXCLUDED.reported,
+    EXCLUDED.reported_date, EXCLUDED.assessed, EXCLUDED.assessed_date,
+    EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.date_first_remind,
+    EXCLUDED.assessor, EXCLUDED.email_acknowledgement, EXCLUDED.notes, EXCLUDED.contract_id);
 EOF

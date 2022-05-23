@@ -4,6 +4,7 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 
 ### ARCHIVED:
 
+if has_table ar_funds_requested ; then
 psql  <<EOF
 INSERT INTO funds_requested(
   period, year, requested, proposal_id, state)
@@ -59,10 +60,12 @@ LEFT JOIN funds_requested_history AS h ON h.proposal_id=d.proposal_id
   AND h.history_type='~' AND h.state='archived'
 WHERE h.id IS NULL;
 EOF
+fi
 
 
 # CURRENT:
 
+if has_table funds_requested ; then
 psql  <<EOF
 INSERT INTO funds_requested(
   period, year, requested, proposal_id, state)
@@ -91,3 +94,4 @@ LEFT JOIN funds_requested_history AS h ON h.proposal_id=d.proposal_id
 AND h.history_type='+'
 WHERE h.id IS NULL;
 EOF
+fi

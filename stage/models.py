@@ -566,6 +566,7 @@ class Contract(ContractMixin, models.Model):
     state = StatusField(null=True, blank=True, choices_name="STATUS")
     number = models.CharField(unique=True, max_length=14)
     year = models.CharField(max_length=4, blank=True, null=True)
+    source_code = models.CharField(max_length=255, blank=True, null=True, editable=False)
     source = models.ForeignKey(
         Source, on_delete=models.CASCADE, related_name="contracts", null=True, blank=True
     )
@@ -592,6 +593,23 @@ class Contract(ContractMixin, models.Model):
     mf_round_yr = models.CharField(
         max_length=4, blank=True, null=True, help_text="MF Funding Round Start"
     )
+    status = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        help_text="MF Funding Round Start",
+        choices=Choices(
+            ("ASD", "Awaiting start date"),
+            ("COM", "Completed"),
+            ("CUR", "Current"),
+            ("SUS", "Suspended"),
+            ("TER", "Terminated"),
+            ("TRN", "Transferred"),
+        ),
+    )
+    start_date = models.DateField(blank=True, null=True)
+    finish_date = models.DateField(blank=True, null=True)
+
     duration = models.IntegerField(blank=True, null=True)
     notation = models.TextField(blank=True, null=True)
     completed = models.DateTimeField(blank=True, null=True)
@@ -612,11 +630,13 @@ class Contract(ContractMixin, models.Model):
         Keyword, verbose_name="SEO Keywords", db_table="contract_seo_keyword", related_name="+"
     )
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
+    fund_code = models.CharField(max_length=4, blank=True, null=True, editable=False)
     abstract = models.TextField(blank=True, null=True)
     url = models.CharField(max_length=120, blank=True, null=True)
     fin_received = models.BooleanField()
     fin_supp = models.BooleanField()
     code = models.CharField(max_length=3, blank=True, null=True)
+    panel_code = models.CharField(max_length=3, blank=True, null=True, editable=False)
     panels = models.ManyToManyField(
         Panel, blank=True, db_table="panel_contract", related_name="contracts"
     )
@@ -907,3 +927,26 @@ class Referee(models.Model):
 
 #     class Meta:
 #         db_table = "contract_reporting"
+
+
+class ContractReporting(models.Model):
+    # recno = models.AutoField(primary_key=True)
+    contract_number = models.CharField(max_length=14, blank=True, null=True)
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
+    report_id = models.CharField(unique=True, max_length=255, blank=True, null=True)
+    period = models.IntegerField(blank=True, null=True)
+    rep_type = models.CharField(max_length=1, blank=True, null=True)
+    report_due = models.DateTimeField(blank=True, null=True)
+    reported = models.BooleanField()
+    reported_date = models.DateTimeField(blank=True, null=True)
+    assessed = models.BooleanField()
+    assessed_date = models.DateTimeField(blank=True, null=True)
+    exported = models.BooleanField()
+    exported_date = models.DateTimeField(blank=True, null=True)
+    date_first_remind = models.DateTimeField(blank=True, null=True)
+    assessor = models.CharField(max_length=255, blank=True, null=True)
+    email_acknowledgement = models.CharField(max_length=255, blank=True, null=True)
+    notes = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "contract_reporting"
