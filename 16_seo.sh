@@ -35,3 +35,15 @@ JOIN socio_economic_objective AS seo ON seo.code=s.seo
 ORDER BY p.id, seo.id, s.precedence
 ON CONFLICT (proposal_id, seo_id) DO NOTHING;
 EOF
+
+has_table ar_seo && psql <<EOF
+WITH s AS (
+  SELECT proposal, seo_code, seo_share FROM "${SCHEMA}".ar_seo
+)
+INSERT INTO proposal_seo(proposal_id, seo_id, share)
+SELECT DISTINCT ON (p.id, seo.id) p.id, seo.id, seo_share::integer FROM s
+JOIN proposal AS p ON p.number=s.proposal
+JOIN socio_economic_objective AS seo ON seo.code=s.seo_code
+ORDER BY p.id, seo.id, s.seo_share DESC
+ON CONFLICT (proposal_id, seo_id) DO NOTHING;
+EOF
