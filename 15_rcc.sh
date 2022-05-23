@@ -18,7 +18,7 @@ has_table ar_rcc_full && psql  <<EOF
 ALTER TABLE "${SCHEMA}".ar_rcc_full ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
 EOF
 
-psql  <<EOF
+has_table rcc_preliminary && has_table ar_rcc_preliminary && has_table rcc_full && has_table ar_rcc_full && psql  <<EOF
 WITH pr AS (
   SELECT 4 AS precedence, proposal, rcc, rcc_share FROM  "${SCHEMA}".ar_rcc_preliminary
   UNION
@@ -36,6 +36,16 @@ ORDER BY proposal.id, rcc.id, precedence
 ON CONFLICT DO NOTHING;
 EOF
 
+has_table ar_rcc && psql  <<EOF
+INSERT INTO proposal_rcc(proposal_id, rcc_id, share)
+SELECT DISTINCT ON (proposal.id, rcc.id) proposal.id, rcc.id, s.rcc_share::int
+FROM "${SCHEMA}".ar_rcc AS s
+  JOIN proposal ON proposal.number=s.proposal
+  JOIN rcc ON rcc.rcc=s.rcc_code
+ORDER BY proposal.id, rcc.id, s.rcc_share DESC
+ON CONFLICT DO NOTHING;
+EOF
+
 psql  <<EOF
 INSERT INTO proposal_rcc_history(
   id, proposal_id, rcc_id, share, history_type, history_date, history_change_reason)
@@ -47,6 +57,7 @@ LEFT JOIN proposal_rcc_history AS prh ON prh.id=pr.id AND prh.history_type='+'
 WHERE prh.id IS NULL;
 EOF
 
+if has_table rcc_preliminary && has_table ar_rcc_preliminary && has_table rcc_full && has_table ar_rcc_full ; then
 psql  <<EOF
 WITH pr AS (
   SELECT proposal, rcc  FROM  "${SCHEMA}".ar_rcc_preliminary
@@ -94,4 +105,4 @@ DELETE FROM proposal_rcc AS pr
 USING deleted_pr AS d
 WHERE pr.id=d.id;
 EOF
-
+fi
