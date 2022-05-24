@@ -2,7 +2,19 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
+has_column ar_proposal_full panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_full  RENAME COLUMN  panel TO panels"
+has_column ar_proposal_preliminary panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_preliminary  RENAME COLUMN  panel TO panels"
+
 has_table ar_proposal_full && has_table ar_proposal_preliminary && psql  <<EOF
+ALTER TABLE "${SCHEMA}".ar_proposal_preliminary
+ADD COLUMN IF NOT EXISTS app_year varchar(100),
+ADD COLUMN IF NOT EXISTS abstract varchar(100),
+ADD COLUMN IF NOT EXISTS "portal proposal id" varchar(100);
+
+ALTER TABLE "${SCHEMA}".ar_proposal_full
+ADD COLUMN IF NOT EXISTS abstract varchar(100),
+ADD COLUMN IF NOT EXISTS "portal proposal id" varchar(100);
+
 WITH proposals AS (
   SELECT
     COALESCE(f.proposal, p.proposal) AS proposal,
@@ -14,16 +26,66 @@ WITH proposals AS (
     COALESCE(f.active, p.active) AS active,
     COALESCE(f.panels, p.panels) AS panels,
     f.fundsrequested,
-    NULL AS notation,
+    f.notation,
     COALESCE(f.category, p.category) AS category,
     COALESCE(f.keywords, p.keywords) AS keywords,
     NULL AS quartile,
     p.summary,
     COALESCE(f.fund, $DEFAULT_FUND) AS fund,
-    f.abstract
+    f.abstract,
+    p.app_year
   FROM "${SCHEMA}".ar_proposal_preliminary AS p FULL JOIN "${SCHEMA}".ar_proposal_full AS f
     ON f.proposal=p.proposal
-  UNION ALL
+)
+INSERT INTO proposal(
+  state, "number", project, decision, active, panel_list,
+  category, keyword_list, summary, abstract,
+  funds_requested, notation, quartile,
+  coordinator_id,
+  principal_id,
+  fund_id,
+  source_id,
+  year)
+SELECT DISTINCT ON (s.proposal)
+  'submitted', s.proposal, s.project, s.decision, s.active, s.panels,
+  s.category, s.keywords, s.summary, s.abstract,
+  s.fundsrequested, s.notation, s.quartile,
+  c.id AS coordinator_id,
+  p.id AS principal_id,
+  f.id AS fund_id,
+  o.id,
+  COALESCE(app_year, m.year) AS year
+FROM proposals AS s
+JOIN person AS c ON c.code=s.coordinator
+JOIN person AS p ON p.code=s.principal
+LEFT JOIN ${PROPOSAL_MASTER} AS m ON m.proposal=s.proposal
+LEFT JOIN source AS o ON o.code=m.source
+LEFT JOIN fund AS f ON f.code=s.fund
+ORDER BY s.proposal -- , s.precenece DESC
+ON CONFLICT ("number") DO UPDATE
+SET (
+  state, "number", project, decision, active, panel_list,
+  category, keyword_list, summary, abstract,
+  funds_requested, notation, quartile,
+  coordinator_id,
+  principal_id,
+  fund_id,
+  source_id,
+  year)
+= (
+  EXCLUDED.state, EXCLUDED."number", EXCLUDED.project, EXCLUDED.decision,
+  EXCLUDED.active, EXCLUDED.panel_list,
+  EXCLUDED.category, EXCLUDED.keyword_list, EXCLUDED.summary, EXCLUDED.abstract,
+  EXCLUDED.funds_requested, EXCLUDED.notation, EXCLUDED.quartile,
+  EXCLUDED.coordinator_id,
+  EXCLUDED.principal_id,
+  EXCLUDED.fund_id,
+  EXCLUDED.source_id,
+  EXCLUDED.year);
+EOF
+
+has_table proposal_full && has_table proposal_preliminary && psql  <<EOF
+WITH proposals AS (
   SELECT
     COALESCE(f.proposal, p.proposal) AS proposal,
     -- 2 AS precenece,
@@ -34,14 +96,14 @@ WITH proposals AS (
     COALESCE(f.active, p.active) AS active,
     COALESCE(f.panels, p.panels) AS panels,
     f.fundsrequested,
-    NULL AS notation,
+    f.notation,
     COALESCE(f.category, p.category) AS category,
     COALESCE(f.keywords, p.keywords) AS keywords,
     p.quartile,
     p.summary,
     COALESCE(f.fund, $DEFAULT_FUND) AS fund,
     f.abstract
-  FROM "${SCHEMA}".proposal_preliminary p FULL JOIN "${SCHEMA}".ar_proposal_full AS f
+  FROM "${SCHEMA}".proposal_preliminary p FULL JOIN "${SCHEMA}".proposal_full AS f
     ON f.proposal=p.proposal
 )
 INSERT INTO proposal(
@@ -65,7 +127,7 @@ SELECT DISTINCT ON (s.proposal)
 FROM proposals AS s
 JOIN person AS c ON c.code=s.coordinator
 JOIN person AS p ON p.code=s.principal
-LEFT JOIN "${SCHEMA}".proposal_master AS m ON m.proposal=s.proposal
+LEFT JOIN ${PROPOSAL_MASTER} AS m ON m.proposal=s.proposal
 LEFT JOIN source AS o ON o.code=m.source
 LEFT JOIN fund AS f ON f.code=s.fund
 ORDER BY s.proposal -- , s.precenece DESC

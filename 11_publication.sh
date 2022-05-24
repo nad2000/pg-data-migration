@@ -2,7 +2,7 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
-psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".publication_type LIMIT 0" >&/dev/null &&  psql <<EOF
+has_table publication_type && psql <<EOF
 INSERT INTO publication_type(code, description)
 SELECT ptype, description
 FROM "${SCHEMA}".publication_type
@@ -10,7 +10,7 @@ ON CONFLICT (code) DO UPDATE
 SET description=EXCLUDED.description;
 EOF
 
-psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".publication_status LIMIT 0" >&/dev/null &&  psql <<EOF
+has_table publication_status && psql <<EOF
 INSERT INTO public.publication_status(
 	code, description, type_id)
 SELECT pstatus, s.description, t.id
@@ -20,7 +20,7 @@ ON CONFLICT (type_id, code) DO UPDATE
 SET description=EXCLUDED.description;
 EOF
 
-psql  <<EOF
+has_table publication && psql <<EOF
 INSERT INTO "publication"(
   id, rsnz_ref, contract_number, status_date,
   title, title2, host, journal, publisher, editor, "location",

@@ -344,21 +344,23 @@ class ProposalVisionMatauranga(models.Model):
 class ProposalMixin:
     STATUS = Choices("new", "draft", "preliminary", "submitted", "accepted", "archived")
     DECISIONS = Choices(
-        "MFC",
+        "B&B",
+        "BMS",
+        "CMP",
+        "EEB",
+        "EHB",
         "EIS",
+        "ESA",
         "HUM",
+        "Int",
+        "LFS",
+        "MFC",
         "MIS",
         "No",
+        "PCB",
         "PSE",
         "SOC",
-        "ESA",
-        "EHB",
-        "BMS",
-        "B&B",
-        "EEB",
-        "PCB",
-        "CMP",
-        "LFS",
+        "Yes",
     )
 
 
@@ -400,6 +402,9 @@ class Proposal(ProposalMixin, models.Model):
     state = StatusField(choices_name="STATUS")
 
     number = models.CharField(unique=True, max_length=10)
+    portal_number = models.CharField(
+        max_length=10, blank=True, null=True, verbose_name="Portal proposal ID"
+    )
     source = models.ForeignKey(Source, on_delete=models.CASCADE, related_name="proposals")
     source_code = models.CharField(max_length=3, blank=True, null=True, editable=True)
     year = models.CharField(max_length=4)

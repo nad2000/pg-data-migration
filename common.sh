@@ -14,6 +14,10 @@ function has_table() {
   psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null; return $?;
 }
 
+function has_column() {
+  psql -XSn10ztq -c "SELECT \"$2\" FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null; return $?;
+}
+
 case $SCHEMA in
   'fm')
     DEFAULT_FUND="'MF'"
