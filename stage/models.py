@@ -114,12 +114,25 @@ class Source(models.Model):
     generate_to = models.IntegerField(blank=True, null=True)
     contract_no = models.IntegerField(blank=True, null=True)
     c_year = models.IntegerField(blank=True, null=True)
+    sector = models.CharField(max_length=50, blank=True, null=True)
+    provider_type = models.CharField(max_length=50, blank=True, null=True)
 
     def __str__(self):
         return f"{self.code}: {self.institution or self.legal_name}"
 
     class Meta:
         db_table = "source"
+
+
+class Affiliation(models.Model):
+    person = models.ForeignKey("Person", on_delete=models.CASCADE, related_name="+")
+    source = models.ForeignKey(Source, on_delete=models.CASCADE, related_name="+")
+    role_code = models.IntegerField(blank=True, null=True)
+    job_title = models.TextField(blank=True, null=True)
+    department = models.TextField(blank=True, null=True)
+
+    class Meta:
+        db_table = "affiliation"
 
 
 class Person(models.Model):
@@ -132,6 +145,7 @@ class Person(models.Model):
     firstname = models.CharField(max_length=30, blank=True, null=True)
     lastname = models.CharField(max_length=50, blank=True, null=True)
     salutation = models.CharField(max_length=100, blank=True, null=True)
+    other_names = models.CharField(max_length=200, blank=True, null=True)
     friendly_name = models.CharField(max_length=50, blank=True, null=True)
     label_name = models.CharField(max_length=120, blank=True, null=True)
     source = models.ForeignKey(
@@ -148,6 +162,9 @@ class Person(models.Model):
     extension = models.CharField(max_length=5, blank=True, null=True)
     fax = models.CharField(max_length=20, blank=True, null=True)
     phone_pvt = models.CharField(max_length=20, blank=True, null=True)
+    work_phone = models.CharField(max_length=120, blank=True, null=True)
+    home_phone = models.CharField(max_length=80, blank=True, null=True)
+    mobile_phone = models.CharField(max_length=80, blank=True, null=True)
     email = models.CharField(max_length=50, blank=True, null=True)
     institution = models.CharField(max_length=120, blank=True, null=True)
     department = models.CharField(max_length=120, blank=True, null=True)
@@ -156,6 +173,7 @@ class Person(models.Model):
     publish = models.BooleanField()
     rcc_comment = models.TextField(blank=True, null=True)
     gender = models.CharField(max_length=1, blank=True, null=True)
+    date_of_birth = models.DateField(null=True, blank=True)
     maori_descent = models.BooleanField()
     year_hipd = models.IntegerField(blank=True, null=True)
     year_hipd_since = models.IntegerField(blank=True, null=True)
@@ -170,6 +188,22 @@ class Person(models.Model):
     rccs = models.ManyToManyField("Rcc", through=PersonRcc)
     ethnicities = models.ManyToManyField("Ethnicity", through=PersonEthnicity)
     iwies = models.ManyToManyField(Iwi, through=PersonIwi)
+
+    postal_address = models.TextField(blank=True, null=True)
+    city = models.CharField(max_length=100, blank=True, null=True)
+    postcode = models.CharField(max_length=40, blank=True, null=True)
+    country = models.CharField(max_length=200, blank=True, null=True)
+    home_address = models.TextField(blank=True, null=True)
+
+    phd_date = models.DateTimeField(blank=True, null=True)
+    phd_years_since = models.IntegerField(blank=True, null=True)
+    phd_exemption_requested = models.BooleanField(blank=True, null=True, default=False)
+    phd_exemption_granted = models.BooleanField(blank=True, null=True, default=False)
+    phd_exemption_reason = models.TextField(blank=True, null=True)
+
+    residency_status = models.CharField(max_length=32, blank=True, null=True)
+    residency_years = models.IntegerField(blank=True, null=True)
+    degree_year = models.CharField(max_length=16, blank=True, null=True)
 
     def __str__(self):
         return f"{self.code}: {self.firstname} {self.lastname}"
@@ -401,11 +435,13 @@ class Proposal(ProposalMixin, models.Model):
 
     state = StatusField(choices_name="STATUS")
 
-    number = models.CharField(unique=True, max_length=10)
+    number = models.CharField(unique=True, max_length=20)
     portal_number = models.CharField(
         max_length=10, blank=True, null=True, verbose_name="Portal proposal ID"
     )
-    source = models.ForeignKey(Source, on_delete=models.CASCADE, related_name="proposals")
+    source = models.ForeignKey(
+        Source, on_delete=models.CASCADE, related_name="proposals", null=True, blank=True
+    )
     source_code = models.CharField(max_length=3, blank=True, null=True, editable=True)
     year = models.CharField(max_length=4)
 
@@ -559,6 +595,64 @@ class Committee(models.Model):
     class Meta:
         db_table = "committee"
         unique_together = (("person", "elected_on"),)
+
+
+class ProposalPerson(models.Model):
+    person_code = models.CharField(max_length=28, blank=True, null=True)
+    person = models.ForeignKey(
+        Person, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
+    )
+    proposal_number = models.CharField(max_length=255, blank=True, null=True)
+    proposal = models.ForeignKey(
+        Proposal, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
+    )
+    portal_app_id = models.CharField(max_length=40, blank=True, null=True)
+    role_code = models.IntegerField(blank=True, null=True)
+    person_title = models.CharField(max_length=140, blank=True, null=True)
+    first_name = models.CharField(max_length=80, blank=True, null=True)
+    initials = models.CharField(max_length=20, blank=True, null=True)
+    other_names = models.CharField(max_length=200, blank=True, null=True)
+    family_name = models.CharField(max_length=200, blank=True, null=True)
+    label_name = models.CharField(max_length=200, blank=True, null=True)
+    job_title = models.TextField(blank=True, null=True)
+    department = models.TextField(blank=True, null=True)
+    institution = models.TextField(blank=True, null=True)
+    source = models.ForeignKey(
+        Source, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
+    )
+    postal_address = models.TextField(blank=True, null=True)
+    city = models.CharField(max_length=100, blank=True, null=True)
+    postcode = models.CharField(max_length=40, blank=True, null=True)
+    country = models.CharField(max_length=200, blank=True, null=True)
+    work_phone = models.CharField(max_length=120, blank=True, null=True)
+    home_address = models.TextField(blank=True, null=True)
+    home_phone = models.CharField(max_length=80, blank=True, null=True)
+    mobile_phone = models.CharField(max_length=80, blank=True, null=True)
+    email_address = models.CharField(max_length=240, blank=True, null=True)
+    phd_date = models.DateTimeField(blank=True, null=True)
+    phd_years_since = models.IntegerField(blank=True, null=True)
+    phd_exemption_requested = models.BooleanField(blank=True, null=True)
+    phd_exemption_granted = models.BooleanField(blank=True, null=True)
+    phd_exemption_reason = models.TextField(blank=True, null=True)
+    proposed_institution = models.TextField(blank=True, null=True)
+    proposed_department = models.TextField(blank=True, null=True)
+    proposed_college = models.TextField(blank=True, null=True)
+    proposed_supervisor = models.TextField(blank=True, null=True)
+    proposed_supervisor_email = models.TextField(blank=True, null=True)
+    postdoc_positions = models.IntegerField(blank=True, null=True)
+    residency_status = models.CharField(max_length=32, blank=True, null=True)
+    residency_years = models.IntegerField(blank=True, null=True)
+    gender = models.CharField(max_length=4, blank=True, null=True)
+    dobirth = models.DateTimeField(blank=True, null=True)
+    degree_year = models.CharField(max_length=16, blank=True, null=True)
+    maori = models.BooleanField(blank=True, null=True)
+    ethnicity1 = models.IntegerField(blank=True, null=True)
+    ethnicity2 = models.IntegerField(blank=True, null=True)
+    ethnicity3 = models.IntegerField(blank=True, null=True)
+
+    class Meta:
+        db_table = "proposal_person"
+        unique_together = (("person", "proposal", "source", "first_name", "family_name"),)
 
 
 class ContractMixin:

@@ -2,6 +2,16 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
+# Adjust the proposal number:
+psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='proposal' AND table_schema='${SCHEMA}'" | while read -r table
+do
+  [ -n "${table}" ] && psql <<EOF
+ALTER TABLE  "${SCHEMA}"."${table}" ALTER COLUMN proposal TYPE varchar(20);
+UPDATE "${SCHEMA}"."${table}" SET proposal='${DEFAULT_FUND3}-'||proposal
+WHERE proposal NOT LIKE '${DEFAULT_FUND3}-%';
+EOF
+done
+
 has_column ar_proposal_full panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_full  RENAME COLUMN  panel TO panels"
 has_column ar_proposal_preliminary panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_preliminary  RENAME COLUMN  panel TO panels"
 
@@ -15,9 +25,10 @@ ALTER TABLE "${SCHEMA}".ar_proposal_full
 ADD COLUMN IF NOT EXISTS abstract varchar(100),
 ADD COLUMN IF NOT EXISTS "portal proposal id" varchar(100);
 
-WITH proposals AS (
+WITH s AS (
   SELECT
     COALESCE(f.proposal, p.proposal) AS proposal,
+    COALESCE(f."portal proposal id", p."portal proposal id") AS portal_number,
     -- 1 AS precenece,
     COALESCE(f.principal, p.principal) AS principal,
     COALESCE(f.coordinator, p.coordinator) AS coordinator,
@@ -42,7 +53,9 @@ INSERT INTO proposal(
   category, keyword_list, summary, abstract,
   funds_requested, notation, quartile,
   coordinator_id,
+  coordinator_code,
   principal_id,
+  principal_code,
   fund_id,
   source_id,
   year)
@@ -50,19 +63,19 @@ SELECT DISTINCT ON (s.proposal)
   'submitted', s.proposal, s.project, s.decision, s.active, s.panels,
   s.category, s.keywords, s.summary, s.abstract,
   s.fundsrequested, s.notation, s.quartile,
-  c.id AS coordinator_id,
-  p.id AS principal_id,
+  c.id AS coordinator_id, s.coordinator,
+  p.id AS principal_id, s.principal,
   f.id AS fund_id,
   o.id,
   COALESCE(app_year, m.year) AS year
-FROM proposals AS s
-JOIN person AS c ON c.code=s.coordinator
-JOIN person AS p ON p.code=s.principal
+FROM s
+LEFT JOIN person AS c ON c.code=s.coordinator
+LEFT JOIN person AS p ON p.code=s.principal
 LEFT JOIN ${PROPOSAL_MASTER} AS m ON m.proposal=s.proposal
 LEFT JOIN source AS o ON o.code=m.source
 LEFT JOIN fund AS f ON f.code=s.fund
 ORDER BY s.proposal -- , s.precenece DESC
-ON CONFLICT ("number") DO UPDATE
+/*ON CONFLICT ("number") DO UPDATE
 SET (
   state, "number", project, decision, active, panel_list,
   category, keyword_list, summary, abstract,
@@ -81,7 +94,7 @@ SET (
   EXCLUDED.principal_id,
   EXCLUDED.fund_id,
   EXCLUDED.source_id,
-  EXCLUDED.year);
+  EXCLUDED.year);*/
 EOF
 
 has_table proposal_full && has_table proposal_preliminary && psql  <<EOF
@@ -175,8 +188,8 @@ WITH s AS (
     -- summary,
     COALESCE(fund, $DEFAULT_FUND) AS fund,
     abstract,
-    COALESCE(split_part(proposal, '-', 2), source) AS source,
-    '20'||COALESCE(split_part(proposal, '-', 1), source) AS year
+    COALESCE(split_part(proposal, '-', 3), source) AS source,
+    '20'||COALESCE(split_part(proposal, '-', 2), source) AS year
   FROM "${SCHEMA}".ar_proposal
 )
 INSERT INTO proposal(
