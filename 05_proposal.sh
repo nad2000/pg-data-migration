@@ -6,9 +6,14 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='proposal' AND table_schema='${SCHEMA}'" | while read -r table
 do
   [ -n "${table}" ] && psql <<EOF
-ALTER TABLE  "${SCHEMA}"."${table}" ALTER COLUMN proposal TYPE varchar(20);
-UPDATE "${SCHEMA}"."${table}" SET proposal='${DEFAULT_FUND3}-'||proposal
+ALTER TABLE  "${SCHEMA}"."${table}"
+ALTER COLUMN proposal TYPE varchar(40);
+
+UPDATE "${SCHEMA}"."${table}"
+SET proposal='${DEFAULT_FUND3}-'||proposal
 WHERE proposal NOT LIKE '${DEFAULT_FUND3}-%';
+
+VACUUM FULL ANALYZE "${SCHEMA}"."${table}";
 EOF
 done
 
