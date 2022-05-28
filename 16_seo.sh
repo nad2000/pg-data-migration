@@ -18,22 +18,52 @@ has_table ar_seo_full && psql  <<EOF
 ALTER TABLE "${SCHEMA}".ar_seo_full ADD COLUMN IF NOT EXISTS seo_share varchar(255) default null;
 EOF
 
-has_table seo_preliminary && psql <<EOF
+has_table ar_seo_preliminary && psql <<EOF
 WITH s AS (
-  SELECT 2 AS precedence, proposal, seo, seo_share FROM "${SCHEMA}".seo_preliminary
-  UNION
-  SELECT 1, proposal, seo, seo_share FROM "${SCHEMA}".seo_full
-  UNION
-  SELECT 4, proposal, seo, seo_share FROM "${SCHEMA}".ar_seo_preliminary
-  UNION
-  SELECT 3, proposal, seo, seo_share FROM "${SCHEMA}".ar_seo_full
+  SELECT proposal, seo, seo_share FROM "${SCHEMA}".ar_seo_preliminary
 )
 INSERT INTO proposal_seo(proposal_id, seo_id, share)
 SELECT DISTINCT ON (p.id, seo.id) p.id, seo.id, seo_share::integer FROM s
 JOIN proposal AS p ON p.number=s.proposal
 JOIN socio_economic_objective AS seo ON seo.code=s.seo
-ORDER BY p.id, seo.id, s.precedence
-ON CONFLICT (proposal_id, seo_id) DO NOTHING;
+ORDER BY p.id, seo.id, seo_share::integer DESC
+ON CONFLICT (proposal_id, seo_id) DO UPDATE SET share=EXCLUDED.share;
+EOF
+
+has_table ar_seo_full && psql <<EOF
+WITH s AS (
+  SELECT proposal, seo, seo_share FROM "${SCHEMA}".ar_seo_full
+)
+INSERT INTO proposal_seo(proposal_id, seo_id, share)
+SELECT DISTINCT ON (p.id, seo.id) p.id, seo.id, seo_share::integer FROM s
+JOIN proposal AS p ON p.number=s.proposal
+JOIN socio_economic_objective AS seo ON seo.code=s.seo
+ORDER BY p.id, seo.id, seo_share::integer DESC
+ON CONFLICT (proposal_id, seo_id) DO UPDATE SET share=EXCLUDED.share;
+EOF
+
+has_table seo_preliminary && psql <<EOF
+WITH s AS (
+  SELECT proposal, seo, seo_share FROM "${SCHEMA}".seo_preliminary
+)
+INSERT INTO proposal_seo(proposal_id, seo_id, share)
+SELECT DISTINCT ON (p.id, seo.id) p.id, seo.id, seo_share::integer FROM s
+JOIN proposal AS p ON p.number=s.proposal
+JOIN socio_economic_objective AS seo ON seo.code=s.seo
+ORDER BY p.id, seo.id, seo_share::integer DESC
+ON CONFLICT (proposal_id, seo_id) DO UPDATE SET share=EXCLUDED.share;
+EOF
+
+has_table seo_full && psql <<EOF
+WITH s AS (
+  SELECT proposal, seo, seo_share FROM "${SCHEMA}".seo_full
+)
+INSERT INTO proposal_seo(proposal_id, seo_id, share)
+SELECT DISTINCT ON (p.id, seo.id) p.id, seo.id, seo_share::integer FROM s
+JOIN proposal AS p ON p.number=s.proposal
+JOIN socio_economic_objective AS seo ON seo.code=s.seo
+ORDER BY p.id, seo.id, seo_share::integer DESC
+ON CONFLICT (proposal_id, seo_id) DO UPDATE SET share=EXCLUDED.share;
 EOF
 
 has_table ar_seo && psql <<EOF

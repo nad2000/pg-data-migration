@@ -10,10 +10,13 @@ DECLARE
   v_code varchar(10);
 BEGIN
   v_code := upper(left(
-      trim(translate(lastname, ' ''', '')), 4)
-                ||coalesce(trim(
-                  translate(initials, ' ''', '')), left(trim(
-                  translate(firstname, ' ''', '')),2)));
+      trim(translate(lastname, ' ''
+', '')), 4)
+                ||left(coalesce(trim(
+                  translate(initials, ' ''.
+', '')), trim(
+                  translate(firstname, ' ''
+', ''))),3));
   IF NOT EXISTS(SELECT 1 FROM person WHERE code=v_code) THEN
     RETURN v_code;
   END IF;
@@ -209,8 +212,31 @@ LEFT JOIN person ON person.code=s.person_id
 LEFT JOIN proposal ON proposal."number"=s.proposal
 LEFT JOIN "source" ON "source".institution=s.institution
 ON CONFLICT (
-  person_id, proposal_id, source_id,
-  first_name, family_name) DO NOTHING;
+  person_id, proposal_id, source_id, first_name, family_name) DO NOTHING;
+
+INSERT INTO proposal_team(
+  proposal_id,
+  proposal_number,
+  person_id,
+  person_code)
+SELECT DISTINCT p.id, s.proposal, pp.id, s.person_id
+FROM "${SCHEMA}".ar_persons AS s
+  LEFT JOIN person AS p ON p.code=s.person_id
+  LEFT JOIN proposal AS pp ON pp."number"=s.proposal
+WHERE s.role_code=0
+ON CONFLICT(proposal_id, person_id, "role") DO NOTHING;
+
+INSERT INTO referee(
+  proposal_id,
+  proposal_number,
+  person_id,
+  person_code)
+SELECT DISTINCT p.id, s.proposal, pp.id, s.person_id
+FROM "${SCHEMA}".ar_persons AS s
+  LEFT JOIN person AS p ON p.code=s.person_id
+  LEFT JOIN proposal AS pp ON pp."number"=s.proposal
+WHERE s.role_code=10
+ON CONFLICT(proposal_id, person_id) DO NOTHING;
 EOF
 
 psql  <<EOF

@@ -435,7 +435,7 @@ class Proposal(ProposalMixin, models.Model):
 
     state = StatusField(choices_name="STATUS")
 
-    number = models.CharField(unique=True, max_length=20)
+    number = models.CharField(unique=True, max_length=40)
     portal_number = models.CharField(
         max_length=10, blank=True, null=True, verbose_name="Portal proposal ID"
     )
@@ -528,14 +528,14 @@ simple_history.register(
 
 
 class ProposalTeam(models.Model):
-    # proposal = models.CharField(max_length=10, blank=True, null=True)
-    proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE)
-    # person = models.CharField(max_length=7, blank=True, null=True)
-    person = models.ForeignKey(Person, on_delete=models.CASCADE)
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
+    proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, blank=True, null=True)
+    person_code = models.CharField(max_length=7, blank=True, null=True)
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
     position = models.IntegerField(blank=True, null=True, help_text="Position in Team")
     role = models.CharField(max_length=2, blank=True, null=True)
-    is_postdoc = models.BooleanField(default=False)
+    is_postdoc = models.BooleanField(default=False, blank=True, null=True)
     fte = models.FloatField(blank=True, null=True, help_text="Full Time Equivalent")
 
     def __str__(self):
@@ -543,6 +543,7 @@ class ProposalTeam(models.Model):
 
     class Meta:
         db_table = "proposal_team"
+        unique_together = (("person", "proposal", "role"),)
 
 
 simple_history.register(
@@ -602,7 +603,7 @@ class ProposalPerson(models.Model):
     person = models.ForeignKey(
         Person, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
     )
-    proposal_number = models.CharField(max_length=255, blank=True, null=True)
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
     proposal = models.ForeignKey(
         Proposal, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
     )
@@ -663,14 +664,14 @@ class ContractMixin:
 
 class Contract(ContractMixin, models.Model):
     state = StatusField(null=True, blank=True, choices_name="STATUS")
-    number = models.CharField(unique=True, max_length=14)
+    number = models.CharField(unique=True, max_length=40)
     year = models.CharField(max_length=4, blank=True, null=True)
     source_code = models.CharField(max_length=255, blank=True, null=True, editable=False)
     source = models.ForeignKey(
         Source, on_delete=models.CASCADE, related_name="contracts", null=True, blank=True
     )
     proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, blank=True, null=True)
-    proposal_number = models.CharField(max_length=15, blank=True, null=True, editable=True)
+    proposal_number = models.CharField(max_length=40, blank=True, null=True, editable=True)
     principal = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
@@ -780,7 +781,7 @@ class ContractAllocation(models.Model):
 
 class ContractPanelAllocation(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
-    contract_number = models.CharField(max_length=14, blank=True, null=True)
+    contract_number = models.CharField(max_length=40, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
     allocation = models.IntegerField(blank=True, null=True)
     panel = models.ForeignKey(Panel, on_delete=models.CASCADE, blank=True, null=True)
@@ -792,7 +793,7 @@ class ContractPanelAllocation(models.Model):
 
 class ContractTeam(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
-    contract_number = models.CharField(max_length=14, blank=True, null=True)
+    contract_number = models.CharField(max_length=40, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
     contract_date = models.DateField(blank=True, null=True)
     code = models.IntegerField(blank=True, null=True)
@@ -828,7 +829,7 @@ class ContractTeam(models.Model):
 
 class ContractVisit(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
-    contract_number = models.CharField(max_length=14, blank=True, null=True)
+    contract_number = models.CharField(max_length=40, blank=True, null=True)
     proposed_on = models.DateField(blank=True, null=True)
     visited = models.BooleanField()
     visited_on = models.DateTimeField(blank=True, null=True)
@@ -868,7 +869,7 @@ class Publication(models.Model):
     # pid = models.IntegerField(primary_key=True)
     rsnz_ref = models.IntegerField(blank=True, null=True)
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
-    contract_number = models.CharField(max_length=14, blank=True, null=True)
+    contract_number = models.CharField(max_length=40, blank=True, null=True)
     # pstatus = models.CharField(max_length=3, blank=True, null=True)
     # ptype = models.CharField(max_length=2, blank=True, null=True)
     type = models.ForeignKey(PublicationType, on_delete=models.DO_NOTHING, blank=True, null=True)
@@ -963,7 +964,7 @@ class Coordinator(models.Model):
 
 
 class Referee(models.Model):
-    proposal_number = models.CharField(max_length=10, blank=True, null=True)
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
     proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, blank=True, null=True)
     person_code = models.CharField(max_length=7, blank=True, null=True)
     person = models.ForeignKey(
@@ -972,13 +973,13 @@ class Referee(models.Model):
     document_date = models.DateField(blank=True, null=True)
     code = models.IntegerField(blank=True, null=True)
     response = models.CharField(max_length=12, blank=True, null=True)
-    ic = models.BooleanField()
-    email = models.BooleanField()
+    ic = models.BooleanField(blank=True, null=True)
+    email = models.BooleanField(blank=True, null=True)
     due_date = models.DateField(blank=True, null=True)
     grade_a = models.DecimalField(max_digits=2, decimal_places=1, blank=True, null=True)
     grade_b = models.DecimalField(max_digits=2, decimal_places=1, blank=True, null=True)
-    was_email_sent = models.BooleanField()
-    post = models.BooleanField()
+    was_email_sent = models.BooleanField(blank=True, null=True)
+    post = models.BooleanField(blank=True, null=True)
     app_response = models.CharField(max_length=1, blank=True, null=True)
     is_acknowledged = models.CharField(max_length=1, blank=True, null=True)
     url = models.CharField(max_length=100, blank=True, null=True)
@@ -1030,7 +1031,7 @@ class Referee(models.Model):
 
 class ContractReporting(models.Model):
     # recno = models.AutoField(primary_key=True)
-    contract_number = models.CharField(max_length=14, blank=True, null=True)
+    contract_number = models.CharField(max_length=40, blank=True, null=True)
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
     report_id = models.CharField(unique=True, max_length=255, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)

@@ -11,7 +11,8 @@ ALTER COLUMN proposal TYPE varchar(40);
 
 UPDATE "${SCHEMA}"."${table}"
 SET proposal='${DEFAULT_FUND3}-'||proposal
-WHERE proposal NOT LIKE '${DEFAULT_FUND3}-%';
+WHERE proposal ~ '^[0-9][0-9]';
+-- NOT LIKE '${DEFAULT_FUND3}-%';
 
 VACUUM FULL ANALYZE "${SCHEMA}"."${table}";
 EOF
@@ -47,7 +48,7 @@ WITH s AS (
     COALESCE(f.keywords, p.keywords) AS keywords,
     NULL AS quartile,
     p.summary,
-    COALESCE(f.fund, $DEFAULT_FUND) AS fund,
+    COALESCE(f.fund, '$DEFAULT_FUND') AS fund,
     f.abstract,
     p.app_year
   FROM "${SCHEMA}".ar_proposal_preliminary AS p FULL JOIN "${SCHEMA}".ar_proposal_full AS f
@@ -119,7 +120,7 @@ WITH proposals AS (
     COALESCE(f.keywords, p.keywords) AS keywords,
     p.quartile,
     p.summary,
-    COALESCE(f.fund, $DEFAULT_FUND) AS fund,
+    COALESCE(f.fund, '$DEFAULT_FUND') AS fund,
     f.abstract
   FROM "${SCHEMA}".proposal_preliminary p FULL JOIN "${SCHEMA}".proposal_full AS f
     ON f.proposal=p.proposal
@@ -191,7 +192,7 @@ WITH s AS (
     seo_keywords,
     -- quartile,
     -- summary,
-    COALESCE(fund, $DEFAULT_FUND) AS fund,
+    COALESCE(fund, '$DEFAULT_FUND') AS fund,
     abstract,
     COALESCE(split_part(proposal, '-', 3), source) AS source,
     '20'||COALESCE(split_part(proposal, '-', 2), source) AS year
@@ -367,14 +368,14 @@ WITH proposals AS (
     category, keywords,
     NULL AS quartile,
     NULL AS summary,
-    COALESCE(fund, $DEFAULT_FUND) AS fund,
+    COALESCE(fund, '$DEFAULT_FUND') AS fund,
     abstract
   FROM "${SCHEMA}".proposal_full
   UNION ALL
   SELECT proposal, principal, coordinator, project, decision, active, panels,
     category, keywords,
     quartile,
-    summary, $DEFAULT_FUND AS fund,
+    summary, '$DEFAULT_FUND' AS fund,
     NULL AS abstract
   FROM "${SCHEMA}".proposal_preliminary
 )

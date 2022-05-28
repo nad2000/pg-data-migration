@@ -2,38 +2,64 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
-has_table rcc_preliminary && psql  <<EOF
-ALTER TABLE "${SCHEMA}".rcc_preliminary ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
-EOF
-
 has_table ar_rcc_preliminary && psql  <<EOF
 ALTER TABLE "${SCHEMA}".ar_rcc_preliminary ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
-EOF
-
-has_table rcc_full && psql  <<EOF
-ALTER TABLE "${SCHEMA}".rcc_full ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
+WITH s AS (
+  SELECT proposal, rcc, rcc_share FROM  "${SCHEMA}".ar_rcc_preliminary)
+INSERT INTO proposal_rcc(proposal_id, rcc_id, share)
+SELECT DISTINCT ON (p.id, r.id) p.id, r.id, s.rcc_share::int
+FROM s
+  JOIN proposal AS p ON p.number=s.proposal
+  JOIN rcc AS r ON r.rcc=s.rcc
+ORDER BY p.id, r.id, s.rcc_share::int DESC
+ON CONFLICT (proposal_id, rcc_id) DO UPDATE
+SET "share"=EXCLUDED."share"
+WHERE EXCLUDED."share" IS NOT NULL;
 EOF
 
 has_table ar_rcc_full && psql  <<EOF
 ALTER TABLE "${SCHEMA}".ar_rcc_full ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
-EOF
-
-has_table rcc_preliminary && has_table ar_rcc_preliminary && has_table rcc_full && has_table ar_rcc_full && psql  <<EOF
 WITH pr AS (
-  SELECT 4 AS precedence, proposal, rcc, rcc_share FROM  "${SCHEMA}".ar_rcc_preliminary
-  UNION
-  SELECT 3, proposal, rcc, rcc_share FROM "${SCHEMA}".ar_rcc_full
-  UNION
-  SELECT 2, proposal, rcc, rcc_share FROM  "${SCHEMA}".rcc_preliminary
-  UNION
-  SELECT 1, proposal, rcc, rcc_share FROM "${SCHEMA}".rcc_full)
+  SELECT proposal, rcc, rcc_share FROM  "${SCHEMA}".ar_rcc_full)
 INSERT INTO proposal_rcc(proposal_id, rcc_id, share)
 SELECT DISTINCT ON (proposal.id, rcc.id) proposal.id, rcc.id, pr.rcc_share::int
 FROM pr
   JOIN proposal ON proposal.number=pr.proposal
   JOIN rcc ON rcc.rcc=pr.rcc
-ORDER BY proposal.id, rcc.id, precedence
-ON CONFLICT DO NOTHING;
+ORDER BY proposal.id, rcc.id, pr.rcc_share::int DESC
+ON CONFLICT (proposal_id, rcc_id) DO UPDATE
+SET "share"=EXCLUDED."share"
+WHERE EXCLUDED."share" IS NOT NULL;
+EOF
+
+has_table rcc_preliminary && psql  <<EOF
+ALTER TABLE "${SCHEMA}".rcc_preliminary ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
+WITH pr AS (
+  SELECT proposal, rcc, rcc_share FROM  "${SCHEMA}".rcc_preliminary)
+INSERT INTO proposal_rcc(proposal_id, rcc_id, share)
+SELECT DISTINCT ON (proposal.id, rcc.id) proposal.id, rcc.id, pr.rcc_share::int
+FROM pr
+  JOIN proposal ON proposal.number=pr.proposal
+  JOIN rcc ON rcc.rcc=pr.rcc
+ORDER BY proposal.id, rcc.id, pr.rcc_share::int DESC
+ON CONFLICT (proposal_id, rcc_id) DO UPDATE
+SET "share"=EXCLUDED."share"
+WHERE EXCLUDED."share" IS NOT NULL;
+EOF
+
+has_table rcc_full && psql  <<EOF
+ALTER TABLE "${SCHEMA}".rcc_full ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
+WITH pr AS (
+  SELECT proposal, rcc, rcc_share FROM  "${SCHEMA}".rcc_full)
+INSERT INTO proposal_rcc(proposal_id, rcc_id, share)
+SELECT DISTINCT ON (proposal.id, rcc.id) proposal.id, rcc.id, pr.rcc_share::int
+FROM pr
+  JOIN proposal ON proposal.number=pr.proposal
+  JOIN rcc ON rcc.rcc=pr.rcc
+ORDER BY proposal.id, rcc.id, pr.rcc_share::int DESC
+ON CONFLICT (proposal_id, rcc_id) DO UPDATE
+SET "share"=EXCLUDED."share"
+WHERE EXCLUDED."share" IS NOT NULL;
 EOF
 
 has_table ar_rcc && psql  <<EOF
@@ -42,8 +68,10 @@ SELECT DISTINCT ON (proposal.id, rcc.id) proposal.id, rcc.id, s.rcc_share::int
 FROM "${SCHEMA}".ar_rcc AS s
   JOIN proposal ON proposal.number=s.proposal
   JOIN rcc ON rcc.rcc=s.rcc_code
-ORDER BY proposal.id, rcc.id, s.rcc_share DESC
-ON CONFLICT DO NOTHING;
+ORDER BY proposal.id, rcc.id, s.rcc_share::int DESC
+ON CONFLICT (proposal_id, rcc_id) DO UPDATE
+SET "share"=EXCLUDED."share"
+WHERE EXCLUDED."share" IS NOT NULL;
 EOF
 
 psql  <<EOF

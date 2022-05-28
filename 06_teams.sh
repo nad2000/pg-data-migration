@@ -22,14 +22,15 @@ pt AS (
     ) AS pft
     ON pft.proposal=pt0.proposal AND pft.person=pt0.person
 )
-INSERT INTO proposal_team(proposal_id, period, position, person_id, role, is_postdoc, fte)
-SELECT proposal.id, pt.period, pt.code, person.id, pt.role, pt.postdoc, pt.fte
+INSERT INTO proposal_team(proposal_id, proposal_number, period, position, person_id, person_code, role, is_postdoc, fte)
+SELECT DISTINCT proposal.id, pt.proposal, pt.period, pt.code, person.id, pt.person, pt.role, pt.postdoc, pt.fte
 FROM pt
-  JOIN proposal ON proposal.number=pt.proposal
-  JOIN person ON person.code=pt.person
-LEFT JOIN proposal_team AS d
+  LEFT JOIN proposal ON proposal.number=pt.proposal
+  LEFT JOIN person ON person.code=pt.person
+ON CONFLICT (proposal_id, person_id, "role") DO NOTHING;
+/*LEFT JOIN proposal_team AS d
   ON d.proposal_id=proposal.id AND d.person_id=person.id
-WHERE d.id IS NULL;
+WHERE d.id IS NULL;*/
 EOF
 
 psql  <<EOF
