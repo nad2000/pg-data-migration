@@ -30,20 +30,65 @@ CREATE TABLE IF NOT EXISTS "${SCHEMA}".contracts_withdrawn (
 );
 EOF
 
+has_table contract_log && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract_log RENAME TO contract_logs;
+EOF
+
+has_column contract person && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract RENAME COLUMN person TO principal;
+EOF
+
+has_column contract notes && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract RENAME COLUMN notes TO notation;
+EOF
+
+has_column contract enddate && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract RENAME COLUMN enddate TO finishdate;
+EOF
+
 psql  <<EOF
 ALTER TABLE "${SCHEMA}".contract
+  ADD COLUMN IF NOT EXISTS duration integer default NULL,
+  ADD COLUMN IF NOT EXISTS finreceived boolean default NULL,
+  ADD COLUMN IF NOT EXISTS finsupp boolean default NULL,
   ADD COLUMN IF NOT EXISTS source varchar(100) default NULL,
+  ADD COLUMN IF NOT EXISTS supervisor varchar(100) default NULL,
   ADD COLUMN IF NOT EXISTS panel varchar(10) default NULL,
+  ADD COLUMN IF NOT EXISTS rcc varchar(6) default NULL,
+  ADD COLUMN IF NOT EXISTS url varchar(120) default NULL,
+  ADD COLUMN IF NOT EXISTS keywords varchar(255) default NULL,
+  ADD COLUMN IF NOT EXISTS year varchar(4) default NULL,
+  ADD COLUMN IF NOT EXISTS coordinator varchar(7) default NULL,
   ADD COLUMN IF NOT EXISTS category character varying(2) default NULL,
   ADD COLUMN IF NOT EXISTS status varchar(100) default NULL,
+  ADD COLUMN IF NOT EXISTS completed timestamp default NULL,
   ADD COLUMN IF NOT EXISTS startdate timestamp default NULL,
   ADD COLUMN IF NOT EXISTS finishdate timestamp default NULL,
   ADD COLUMN IF NOT EXISTS mfroundyr timestamp default NULL;
+
+UPDATE "${SCHEMA}".contract
+SET year='19'||split_part(proposal, '-', 2)
+WHERE proposal ~ '-[89][0-9]-';
+
+UPDATE "${SCHEMA}".contract
+SET year='20'||split_part(proposal, '-', 2)
+WHERE proposal ~ '-[012][0-9]-';
+
 ALTER TABLE "${SCHEMA}".contracts_withdrawn
+  ADD COLUMN IF NOT EXISTS duration integer default NULL,
+  ADD COLUMN IF NOT EXISTS finreceived boolean default NULL,
+  ADD COLUMN IF NOT EXISTS finsupp boolean default NULL,
   ADD COLUMN IF NOT EXISTS source varchar(100) default NULL,
+  ADD COLUMN IF NOT EXISTS supervisor varchar(100) default NULL,
   ADD COLUMN IF NOT EXISTS panel varchar(10) default NULL,
+  ADD COLUMN IF NOT EXISTS rcc varchar(6) default NULL,
+  ADD COLUMN IF NOT EXISTS url varchar(120) default NULL,
+  ADD COLUMN IF NOT EXISTS keywords varchar(255) default NULL,
+  ADD COLUMN IF NOT EXISTS year varchar(4) default NULL,
+  ADD COLUMN IF NOT EXISTS coordinator varchar(7) default NULL,
   ADD COLUMN IF NOT EXISTS category character varying(2) default NULL,
   ADD COLUMN IF NOT EXISTS status varchar(100) default NULL,
+  ADD COLUMN IF NOT EXISTS completed timestamp default NULL,
   ADD COLUMN IF NOT EXISTS startdate timestamp default NULL,
   ADD COLUMN IF NOT EXISTS finishdate timestamp default NULL,
   ADD COLUMN IF NOT EXISTS mfroundyr timestamp default NULL;
@@ -56,7 +101,7 @@ WITH contracts AS  (
     project, status, mfroundyr, duration, notation, year,
     startdate, finishdate, completed, category, keywords,
     fund, abstract, url, finreceived, finsupp,
-    panel, source,
+    panel, source, supervisor,
     NULL AS "state" FROM "${SCHEMA}".contract AS c
   UNION ALL
   SELECT
@@ -64,47 +109,63 @@ WITH contracts AS  (
     project, status, mfroundyr, duration, notation, year,
     startdate, finishdate, completed, category, keywords,
     fund, abstract, url, finreceived, finsupp,
-    panel, source,
+    panel, source, supervisor,
     'withdrawn' AS "state" FROM "${SCHEMA}".contracts_withdrawn AS c
 )
 INSERT INTO contract(
   state, "number", status, proposal_number, project, mf_round_yr,
-  duration, notation, "year", completed, category,
+  duration, notation, "year",
+  start_date, end_date,
+  completed, category,
   keyword_list,
   abstract, url, fin_received, fin_supp,
   fund_code, source_code, panel_code,
-  fund_id, proposal_id, principal_id, coordinator_id, source_id)
+  fund_id, proposal_id,
+  principal_code, coordinator_code, supervisor_code,
+  principal_id, coordinator_id, source_id, supervisor_id)
 SELECT
   s.state, contract, s.status, s.proposal, s.project,
   date_part('y', mfroundyr)::varchar,
-  s.duration, s.notation, s."year", s.completed, s.category,
+  s.duration, s.notation, s."year",
+  s.startdate, s.finishdate,
+  s.completed, s.category,
   keywords,
   s.abstract, s.url, finreceived, finsupp,
   s.fund, s.source, s.panel,
-  f.id, p.id, pr.id, co.id, o.id
+  f.id, p.id,
+  s.principal, s.coordinator, s.supervisor,
+  pr.id, co.id, o.id, su.id
 FROM contracts AS s
 LEFT JOIN proposal AS p ON p.number=s.proposal
 LEFT JOIN person AS pr ON pr.code=s.principal
 LEFT JOIN person AS co ON co.code=s.coordinator
+LEFT JOIN person AS su ON su.code=s.supervisor
 LEFT JOIN fund AS f ON f.code=s.fund
 LEFT JOIN ${PROPOSAL_MASTER} AS m ON m.proposal=s.proposal
 LEFT JOIN source AS o ON o.code=COALESCE(m.source, SPLIT_PART(s.proposal, '-', 2))
 ON CONFLICT ("number") DO UPDATE
 SET (
   state, proposal_number, status, project, mf_round_yr,
-  duration, notation, "year", completed, category,
+  duration, notation, "year",
+  start_date, end_date,
+  completed, category,
   keyword_list,
   abstract, url, fin_received, fin_supp,
   fund_code, source_code, panel_code,
-  fund_id, proposal_id, principal_id, coordinator_id, source_id)
+  fund_id,
+  principal_code, coordinator_code, supervisor_code,
+  proposal_id, principal_id, coordinator_id, source_id)
 = ROW (
   EXCLUDED.state, EXCLUDED.proposal_number, EXCLUDED.status, EXCLUDED.project,
   EXCLUDED.mf_round_yr, EXCLUDED.duration, EXCLUDED.notation,
-  EXCLUDED."year", EXCLUDED.completed, EXCLUDED.category,
-  EXCLUDED.keyword_list, EXCLUDED.abstract, EXCLUDED.url,
+  EXCLUDED."year", EXCLUDED.completed,
+  EXCLUDED.start_date, EXCLUDED.end_date,
+  EXCLUDED.category, EXCLUDED.keyword_list, EXCLUDED.abstract, EXCLUDED.url,
   EXCLUDED.fin_received, EXCLUDED.fin_supp,
   EXCLUDED.fund_code, EXCLUDED.source_code, EXCLUDED.panel_code,
-  EXCLUDED.fund_id, EXCLUDED.proposal_id,
+  EXCLUDED.fund_id,
+  EXCLUDED.principal_code, EXCLUDED.coordinator_code, EXCLUDED.supervisor_code,
+  EXCLUDED.proposal_id,
   EXCLUDED.principal_id, EXCLUDED.coordinator_id, EXCLUDED.source_id
 );
 EOF
@@ -205,7 +266,13 @@ LEFT JOIN contract_history AS d ON
 WHERE d.history_id IS NULL;
 EOF
 
-has_table contract_allocations && psql <<EOF
+has_column contract_allocations id && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract_allocations RENAME COLUMN "id" TO "recno";
+EOF
+
+if has_table contract_allocations ; then
+  LAST_RECNO=$(psql -t0 -c "SELECT COALESCE((SELECT MAX(id) FROM contract_allocation), 0)")
+  psql <<EOF
 ALTER TABLE "${SCHEMA}".contract_allocations
   ADD COLUMN IF NOT EXISTS reptype varchar(1) default NULL,
   ADD COLUMN IF NOT EXISTS duration integer default NULL,
@@ -216,13 +283,13 @@ ALTER TABLE "${SCHEMA}".contract_allocations
   ADD COLUMN IF NOT EXISTS reporteddate timestamp default NULL,
   ADD COLUMN IF NOT EXISTS assesseddate timestamp default NULL,
   ADD COLUMN IF NOT EXISTS exporteddate timestamp default NULL,
-  ADD COLUMN IF NOT EXISTS "reportdue" timestamp default NULL
-  ;
+  ADD COLUMN IF NOT EXISTS "reportdue" timestamp default NULL;
+
 INSERT INTO contract_allocation(
 	id, "period", rep_type, allocation, contract_yr, financial_yr,
 	report_due, reported, reported_date, assessed, assessed_date,
 	exported, exported_date, duration, contract_id, contract_number)
-SELECT recno, "period", reptype, allocation, contractyr, financialyr,
+SELECT recno+${LAST_RECNO}, "period", reptype, allocation, contractyr, financialyr,
 	reportdue, reported, reporteddate, assessed, assesseddate,
 	exported, exporteddate, s.duration, c.id, s.contract
 FROM "${SCHEMA}".contract_allocations AS s LEFT JOIN contract AS c
@@ -238,6 +305,7 @@ SET ("period", rep_type, allocation, contract_yr, financial_yr,
 	EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.duration,
 	EXCLUDED.contract_id, EXCLUDED.contract_number);
 EOF
+fi
 
 has_table contract_panel_allocations && psql <<EOF
 INSERT INTO contract_panel_allocation(

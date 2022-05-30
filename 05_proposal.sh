@@ -174,6 +174,8 @@ EOF
 
 if has_table ar_proposal ; then
 psql  <<EOF
+ALTER TABLE "${SCHEMA}".ar_proposal ADD COLUMN IF NOT EXISTS year varchar(4) default NULL;
+
 WITH s AS (
   SELECT
     proposal,
@@ -195,7 +197,9 @@ WITH s AS (
     COALESCE(fund, '$DEFAULT_FUND') AS fund,
     abstract,
     COALESCE(split_part(proposal, '-', 3), source) AS source,
-    '20'||COALESCE(split_part(proposal, '-', 2), source) AS year
+    COALESCE(
+      CASE WHEN proposal ~ '-[89][0-9]-' THEN '19' ELSE '20' END
+        ||split_part(proposal, '-', 2), year) AS year
   FROM "${SCHEMA}".ar_proposal
 )
 INSERT INTO proposal(

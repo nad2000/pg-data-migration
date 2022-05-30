@@ -688,6 +688,14 @@ class Contract(ContractMixin, models.Model):
         related_name="contract_coordinator_for",
     )
     coordinator_code = models.CharField(max_length=7, blank=True, null=True, editable=True)
+    supervisor_code = models.CharField(max_length=255, blank=True, null=True)
+    supervisor = models.ForeignKey(
+        Person,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="supervisors",
+    )
     project = models.TextField(blank=True, null=True)
     # mfroundyr = models.DateTimeField(blank=True, null=True)
     mf_round_yr = models.CharField(
@@ -708,7 +716,7 @@ class Contract(ContractMixin, models.Model):
         ),
     )
     start_date = models.DateField(blank=True, null=True)
-    finish_date = models.DateField(blank=True, null=True)
+    end_date = models.DateField(blank=True, null=True)
 
     duration = models.IntegerField(blank=True, null=True)
     notation = models.TextField(blank=True, null=True)
@@ -733,8 +741,8 @@ class Contract(ContractMixin, models.Model):
     fund_code = models.CharField(max_length=4, blank=True, null=True, editable=False)
     abstract = models.TextField(blank=True, null=True)
     url = models.CharField(max_length=120, blank=True, null=True)
-    fin_received = models.BooleanField()
-    fin_supp = models.BooleanField()
+    fin_received = models.BooleanField(blank=True, null=True)
+    fin_supp = models.BooleanField(blank=True, null=True)
     code = models.CharField(max_length=3, blank=True, null=True)
     panel_code = models.CharField(max_length=3, blank=True, null=True, editable=False)
     panels = models.ManyToManyField(
