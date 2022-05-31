@@ -709,10 +709,12 @@ class Contract(ContractMixin, models.Model):
         choices=Choices(
             ("ASD", "Awaiting start date"),
             ("COM", "Completed"),
-            ("CUR", "Current"),
+            ("CUR", "Current "),
+            ("DCL", "Declined"),
             ("SUS", "Suspended"),
             ("TER", "Terminated"),
             ("TRN", "Transferred"),
+            ("WTH", "Withdrawn"),
         ),
     )
     start_date = models.DateField(blank=True, null=True)
