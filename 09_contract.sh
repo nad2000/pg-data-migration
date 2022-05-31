@@ -2,6 +2,21 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
+# Adjust the proposal number:
+psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='contract' AND table_schema='${SCHEMA}'" | while read -r table
+do
+  [ -n "${table}" ] && psql <<EOF
+ALTER TABLE  "${SCHEMA}"."${table}"
+ALTER COLUMN contract TYPE varchar(20);
+
+UPDATE "${SCHEMA}"."${table}"
+SET contract='${DEFAULT_FUND3}-'||contract
+WHERE NOT contract ~ '^${DEFAULT_FUND3}-%' AND NOT contract ~ '-';
+
+VACUUM FULL ANALYZE "${SCHEMA}"."${table}";
+EOF
+done
+
 psql  <<EOF
 CREATE TABLE IF NOT EXISTS "${SCHEMA}".contracts_withdrawn (
   id integer,
@@ -419,4 +434,16 @@ SET (report_id,
     EXCLUDED.reported_date, EXCLUDED.assessed, EXCLUDED.assessed_date,
     EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.date_first_remind,
     EXCLUDED.assessor, EXCLUDED.email_acknowledgement, EXCLUDED.notes);
+EOF
+
+has_table contract_host && psql <<EOF
+INSERT INTO contract_host(
+  source_id, source_code, coordinator_id, coordinator_code, grant_type)
+SELECT
+  o.id, s.source, c.id, coordinator, granttype
+FROM "${SCHEMA}".contract_host AS s
+LEFT JOIN person AS c ON c."code"=s.coordinator
+LEFT JOIN source AS o ON o."code"=s.source
+ON CONFLICT (source_id, source_code, coordinator_id, coordinator_code)
+DO UPDATE SET grant_type=EXCLUDED.grant_type;
 EOF

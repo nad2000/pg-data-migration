@@ -855,6 +855,7 @@ class ContractHost(models.Model):
 
     class Meta:
         db_table = "contract_host"
+        unique_together = (("source", "source_code", "coordinator", "coordinator_code"),)
 
 
 class ContractVisit(models.Model):
