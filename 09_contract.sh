@@ -266,12 +266,15 @@ LEFT JOIN contract_history AS d ON
 WHERE d.history_id IS NULL;
 EOF
 
-has_column contract_allocations id && psql <<EOF
-ALTER TABLE "${SCHEMA}".contract_allocations RENAME COLUMN "id" TO "recno";
+# has_column contract_allocations id && psql <<EOF
+# ALTER TABLE "${SCHEMA}".contract_allocations RENAME COLUMN "id" TO "recno";
+# EOF
+
+has_column contract_allocations nzallocation && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract_allocations RENAME COLUMN "nzallocation" TO "allocation";
 EOF
 
 if has_table contract_allocations ; then
-  LAST_RECNO=$(psql -t0 -c "SELECT COALESCE((SELECT MAX(id) FROM contract_allocation), 0)")
   psql <<EOF
 ALTER TABLE "${SCHEMA}".contract_allocations
   ADD COLUMN IF NOT EXISTS reptype varchar(1) default NULL,
@@ -286,19 +289,19 @@ ALTER TABLE "${SCHEMA}".contract_allocations
   ADD COLUMN IF NOT EXISTS "reportdue" timestamp default NULL;
 
 INSERT INTO contract_allocation(
-	id, "period", rep_type, allocation, contract_yr, financial_yr,
+	"period", rep_type, allocation, contract_yr, financial_yr,
 	report_due, reported, reported_date, assessed, assessed_date,
 	exported, exported_date, duration, contract_id, contract_number)
-SELECT recno+${LAST_RECNO}, "period", reptype, allocation, contractyr, financialyr,
+SELECT "period", reptype, allocation, contractyr, financialyr,
 	reportdue, reported, reporteddate, assessed, assesseddate,
 	exported, exporteddate, s.duration, c.id, s.contract
 FROM "${SCHEMA}".contract_allocations AS s LEFT JOIN contract AS c
 	ON c.number=s.contract
-ON CONFLICT (id) DO UPDATE
-SET ("period", rep_type, allocation, contract_yr, financial_yr,
+ON CONFLICT (contract_id, contract_number, period, rep_type) DO UPDATE
+SET (allocation, contract_yr, financial_yr,
 	report_due, reported, reported_date, assessed, assessed_date,
 	exported, exported_date, duration, contract_id, contract_number)
-= ROW (EXCLUDED."period", EXCLUDED.rep_type, EXCLUDED.allocation,
+= ROW (EXCLUDED.allocation,
 	EXCLUDED.contract_yr, EXCLUDED.financial_yr,
 	EXCLUDED.report_due, EXCLUDED.reported, EXCLUDED.reported_date,
 	EXCLUDED.assessed, EXCLUDED.assessed_date,
@@ -376,29 +379,44 @@ JOIN socio_economic_objective AS seo ON seo.code=s.seo
 ON CONFLICT (contract_id, seo_id) DO NOTHING;
 EOF
 
+has_column contract_reporting reportnotes && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract_reporting RENAME COLUMN reportnotes TO notes;
+EOF
+
+has_column contract_reporting "email date" && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract_reporting RENAME COLUMN "email date" TO datefirstremind;
+EOF
+
+has_column contract_reporting report_id && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract_reporting RENAME COLUMN report_id TO reportid;
+EOF
+
 has_table contract_reporting && psql <<EOF
+-- ALTER TABLE "${SCHEMA}".contract_reporting ADD COLUMN IF NOT EXISTS datefirstremind date;
+ALTER TABLE "${SCHEMA}".contract_reporting ADD COLUMN IF NOT EXISTS "email acknowledgement" varchar(255);
+
 INSERT INTO contract_reporting(
-	id, contract_number, report_id,
-    period, rep_type, report_due, reported,
-    reported_date, assessed, assessed_date,
-    exported, exported_date, date_first_remind,
-    assessor, email_acknowledgement, notes, contract_id)
-SELECT recno, contract, reportid,
-    period, reptype, reportdue, reported,
-    reporteddate, assessed, assesseddate,
-    exported, exporteddate, datefirstremind,
-    assessor, "email acknowledgement", notes,
-    c.id
+  contract_number, report_id,
+  period, rep_type, report_due, reported,
+  reported_date, assessed, assessed_date,
+  exported, exported_date, date_first_remind,
+  assessor, email_acknowledgement, notes, contract_id)
+SELECT contract, reportid,
+  period, reptype, reportdue, reported,
+  reporteddate, assessed, assesseddate,
+  exported, exporteddate, datefirstremind,
+  assessor, "email acknowledgement", notes,
+  c.id
 FROM "${SCHEMA}".contract_reporting AS s LEFT JOIN contract AS c ON c."number"=s.contract
-ON CONFLICT (id) DO UPDATE
-SET (contract_number, report_id,
-    period, rep_type, report_due, reported,
+ON CONFLICT (contract_id, contract_number, period, rep_type) DO UPDATE
+SET (report_id,
+    period, report_due, reported,
     reported_date, assessed, assessed_date,
     exported, exported_date, date_first_remind,
-    assessor, email_acknowledgement, notes, contract_id)
-= ROW (EXCLUDED.contract_number, EXCLUDED.report_id,
-    EXCLUDED.period, EXCLUDED.rep_type, EXCLUDED.report_due, EXCLUDED.reported,
+    assessor, email_acknowledgement, notes)
+= ROW (EXCLUDED.report_id,
+    EXCLUDED.period, EXCLUDED.report_due, EXCLUDED.reported,
     EXCLUDED.reported_date, EXCLUDED.assessed, EXCLUDED.assessed_date,
     EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.date_first_remind,
-    EXCLUDED.assessor, EXCLUDED.email_acknowledgement, EXCLUDED.notes, EXCLUDED.contract_id);
+    EXCLUDED.assessor, EXCLUDED.email_acknowledgement, EXCLUDED.notes);
 EOF

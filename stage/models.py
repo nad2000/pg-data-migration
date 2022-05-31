@@ -785,6 +785,7 @@ class ContractAllocation(models.Model):
 
     class Meta:
         db_table = "contract_allocation"
+        unique_together = (("contract", "contract_number", "period", "rep_type"),)
 
 
 class ContractPanelAllocation(models.Model):
@@ -833,6 +834,27 @@ class ContractTeam(models.Model):
 
     class Meta:
         db_table = "contract_team"
+
+
+class ContractHost(models.Model):
+    source = models.ForeignKey(
+        Source, on_delete=models.CASCADE, related_name="hosts", null=True, blank=True
+    )
+    source_code = models.CharField(max_length=3, blank=True, null=True)
+    coordinator = models.ForeignKey(
+        Person,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="contract_hosts",
+    )
+    coordinator_code = models.CharField(max_length=255, blank=True, null=True)
+    grant_type = models.CharField(
+        max_length=2, blank=True, null=True, choices=Choices("FF", "PF", "DF", "IP")
+    )
+
+    class Meta:
+        db_table = "contract_host"
 
 
 class ContractVisit(models.Model):
@@ -1054,7 +1076,8 @@ class ContractReporting(models.Model):
     date_first_remind = models.DateTimeField(blank=True, null=True)
     assessor = models.CharField(max_length=255, blank=True, null=True)
     email_acknowledgement = models.CharField(max_length=255, blank=True, null=True)
-    notes = models.CharField(max_length=255, blank=True, null=True)
+    notes = models.TextField(blank=True, null=True)
 
     class Meta:
         db_table = "contract_reporting"
+        unique_together = (("contract", "contract_number", "period", "rep_type"),)
