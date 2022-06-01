@@ -113,6 +113,7 @@ SET (person_code, lastname, firstname, initials, name,
 EOF
 
 has_table ar_persons &&  psql <<EOF
+ALTER TABLE "${SCHEMA}".ar_persons ADD COLUMN IF NOT EXISTS portal_app_id varchar(40);
 UPDATE "${SCHEMA}".ar_persons
 SET person_id=p.code
 FROM person AS p
