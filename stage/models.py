@@ -772,7 +772,19 @@ class ContractAllocation(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
     contract_number = models.CharField(max_length=14, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
-    rep_type = models.CharField(max_length=1, blank=True, null=True, help_text="Report Type (AFS)")
+    rep_type = models.CharField(
+        max_length=1,
+        blank=True,
+        null=True,
+        help_text="Report Type (AFS)",
+        choices=Choices(
+            ("A", "Annual"),
+            ("E", "Exchange"),
+            ("F", "Final"),
+            ("I", "Interim"),
+            ("L", "Follow up"),
+        ),
+    )
     allocation = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
     contract_yr = models.DateTimeField(blank=True, null=True)
     financial_yr = models.DateTimeField(blank=True, null=True)
@@ -1068,7 +1080,18 @@ class ContractReporting(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
     report_id = models.CharField(unique=True, max_length=255, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
-    rep_type = models.CharField(max_length=1, blank=True, null=True)
+    rep_type = models.CharField(
+        max_length=1,
+        blank=True,
+        null=True,
+        choices=Choices(
+            ("A", "Annual"),
+            ("E", "Exchange"),
+            ("F", "Final"),
+            ("I", "Interim"),
+            ("L", "Follow up"),
+        ),
+    )
     report_due = models.DateTimeField(blank=True, null=True)
     reported = models.BooleanField()
     reported_date = models.DateTimeField(blank=True, null=True)
@@ -1084,3 +1107,23 @@ class ContractReporting(models.Model):
     class Meta:
         db_table = "contract_reporting"
         unique_together = (("contract", "contract_number", "period", "rep_type"),)
+
+
+class ReportContent(models.Model):
+    report_id = models.CharField(unique=True, max_length=255, blank=True, null=True)
+    ja = models.IntegerField(blank=True, null=True)
+    cp = models.IntegerField(blank=True, null=True)
+    bk = models.IntegerField(blank=True, null=True)
+    bc = models.IntegerField(blank=True, null=True)
+    international_collaborations = models.IntegerField(blank=True, null=True)
+    awards = models.IntegerField(blank=True, null=True)
+    international_exchanges = models.IntegerField(blank=True, null=True)
+    natinal_conference_presenations = models.IntegerField(blank=True, null=True)
+    international_conference_presentations = models.IntegerField(blank=True, null=True)
+    other = models.CharField(max_length=255, blank=True, null=True)
+    outreach = models.IntegerField(blank=True, null=True)
+    media_work = models.IntegerField(blank=True, null=True)
+    employment_post_award = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "report_content"
