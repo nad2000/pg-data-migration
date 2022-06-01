@@ -141,7 +141,11 @@ SELECT DISTINCT ON (s.person_id)
   s.label_name, s.gender, s.maori,
   s.dobirth, s.work_phone, s.home_phone, s.mobile_phone,
   s.postal_address, s.city, s.postcode, s.country, s.home_address,
-  s.phd_date, s.phd_years_since, s.phd_exemption_requested, s.phd_exemption_granted, s.phd_exemption_reason,
+  CASE pg_typeof(s.phd_date)
+    WHEN 'character varying'::regtype THEN to_date(s.phd_date, 'DD/MM/YYYY')
+    ELSE s.phd_date::date
+  END AS phd_date,
+  s.phd_years_since, s.phd_exemption_requested, s.phd_exemption_granted, s.phd_exemption_reason,
   s.residency_status, s.residency_years, s.degree_year,
   true, true, false, false
 FROM "${SCHEMA}".ar_persons AS s
@@ -201,7 +205,12 @@ SELECT
   s.person_id, s.proposal, s.portal_app_id, s.role_code, s.person_title,
   s.first_name, s.initials, s.other_names, s.family_name, s.label_name, s.job_title,
   s.department, s.institution, s.postal_address, s.city, s.postcode, s.country, s.work_phone,
-  s.home_address, s.home_phone, s.mobile_phone, s.email_address, s.phd_date, s.phd_years_since,
+  s.home_address, s.home_phone, s.mobile_phone, s.email_address,
+  CASE pg_typeof(s.phd_date)
+    WHEN 'character varying'::regtype THEN to_date(s.phd_date, 'DD/MM/YYYY')
+    ELSE s.phd_date::date
+  END AS phd_date,
+  s.phd_years_since,
   s.phd_exemption_requested, s.phd_exemption_granted, s.phd_exemption_reason,
   s.proposed_institution, s.proposed_department, s.proposed_college, s.proposed_supervisor,
   s.proposed_supervisor_email, s.postdoc_positions, s.residency_status, s.residency_years,
@@ -214,30 +223,6 @@ LEFT JOIN proposal ON proposal."number"=s.proposal
 LEFT JOIN "source" ON "source".institution=s.institution
 ON CONFLICT (
   person_id, proposal_id, source_id, first_name, family_name) DO NOTHING;
-
-INSERT INTO proposal_team(
-  proposal_id,
-  proposal_number,
-  person_id,
-  person_code)
-SELECT DISTINCT p.id, s.proposal, pp.id, s.person_id
-FROM "${SCHEMA}".ar_persons AS s
-  LEFT JOIN person AS p ON p.code=s.person_id
-  LEFT JOIN proposal AS pp ON pp."number"=s.proposal
-WHERE s.role_code=0
-ON CONFLICT(proposal_id, person_id, "role") DO NOTHING;
-
-INSERT INTO referee(
-  proposal_id,
-  proposal_number,
-  person_id,
-  person_code)
-SELECT DISTINCT p.id, s.proposal, pp.id, s.person_id
-FROM "${SCHEMA}".ar_persons AS s
-  LEFT JOIN person AS p ON p.code=s.person_id
-  LEFT JOIN proposal AS pp ON pp."number"=s.proposal
-WHERE s.role_code=10
-ON CONFLICT(proposal_id, person_id) DO NOTHING;
 EOF
 
 psql  <<EOF

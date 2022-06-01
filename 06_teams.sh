@@ -96,3 +96,29 @@ USING deleted_pt
 WHERE pt.id=deleted_pt.id;
 EOF
 fi
+
+has_table ar_persons &&  psql <<EOF
+INSERT INTO proposal_team(
+  proposal_id,
+  proposal_number,
+  person_id,
+  person_code)
+SELECT DISTINCT p.id, s.proposal, pp.id, s.person_id
+FROM "${SCHEMA}".ar_persons AS s
+  LEFT JOIN person AS p ON p.code=s.person_id
+  LEFT JOIN proposal AS pp ON pp."number"=s.proposal
+WHERE s.role_code=0
+ON CONFLICT(proposal_id, person_id, "role") DO NOTHING;
+
+INSERT INTO referee(
+  proposal_id,
+  proposal_number,
+  person_id,
+  person_code)
+SELECT DISTINCT p.id, s.proposal, pp.id, s.person_id
+FROM "${SCHEMA}".ar_persons AS s
+  LEFT JOIN person AS p ON p.code=s.person_id
+  LEFT JOIN proposal AS pp ON pp."number"=s.proposal
+WHERE s.role_code=10
+ON CONFLICT(proposal_id, person_id) DO NOTHING;
+EOF

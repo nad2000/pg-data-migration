@@ -606,3 +606,12 @@ SET
 FROM "${SCHEMA}".ar_additional_app_info_preliminary AS s
 WHERE proposal."number"=s.app_id;
 EOF
+
+psql <<EOF
+UPDATE proposal_person
+SET proposal_id=p.id
+FROM proposal AS p
+WHERE proposal_person.proposal_id IS NULL
+  AND proposal_person.proposal_number IS NOT NULL
+  AND p."number"=proposal_person.proposal_number;
+EOF
