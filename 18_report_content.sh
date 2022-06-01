@@ -12,7 +12,7 @@ SELECT report_id, ja, cp, bk, bc, "international collaborations", awards,
   "international exchanges", "natinal conference presenations",
   "international conference presentations", other, outreach, "media work",
   "employment post award"
-FROM rf.report_content
+FROM "${SCHEMA}".report_content
 ON CONFLICT (report_id) DO UPDATE
 SET (ja, cp, bk, bc, international_collaborations, awards,
   international_exchanges, natinal_conference_presenations,

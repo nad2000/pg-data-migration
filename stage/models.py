@@ -1127,3 +1127,13 @@ class ReportContent(models.Model):
 
     class Meta:
         db_table = "report_content"
+
+
+class RftContrib(models.Model):
+    category = models.CharField(max_length=255, blank=True, null=True, unique=True)
+    duration = models.IntegerField(blank=True, null=True)
+    rft_contribution = models.FloatField(blank=True, null=True)
+    fund_activity = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "rft_contrib"
