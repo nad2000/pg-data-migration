@@ -624,9 +624,9 @@ SELECT
   s.first_name, s.initials, s.other_names, s.family_name, s.label_name, s.job_title,
   s.department, s.institution, s.postal_address, s.city, s.postcode, s.country, s.work_phone,
   s.home_address, s.home_phone, s.mobile_phone, s.email_address,
-  CASE 
+  CASE
     WHEN s.phd_date IS NULL THEN NULL::date
-    WHEN pg_typeof(s.phd_date)='character varying'::regtype THEN to_date(s.phd_date, 'DD/MM/YYYY')
+    WHEN pg_typeof(s.phd_date)='character varying'::regtype THEN to_date(s.phd_date::varchar, 'DD/MM/YYYY')
     ELSE s.phd_date::date
   END AS phd_date,
   s.phd_years_since,
