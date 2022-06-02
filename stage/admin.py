@@ -163,6 +163,7 @@ class ProposalAdmin(SimpleHistoryAdmin):
         "rccs",
         "seos",
         "keywords",
+        "seo_keywords",
     ]
     search_fields = ["number", "project"]
 
