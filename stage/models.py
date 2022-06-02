@@ -1,7 +1,7 @@
 import simple_history
+from django.contrib.postgres.fields import DateRangeField
 from django.db import models
 from model_utils import Choices
-
 # from django_fsm import FSMField
 from model_utils.fields import StatusField
 from simple_history.models import HistoricalRecords
@@ -377,7 +377,7 @@ class ProposalVisionMatauranga(models.Model):
 
 
 class ProposalMixin:
-    STATUS = Choices("new", "draft", "preliminary", "submitted", "accepted", "archived")
+    STATUS = Choices("new", "draft", "preliminary", "submitted", "accepted", "released", "archived")
     DECISIONS = Choices(
         "B&B",
         "BMS",
@@ -505,6 +505,13 @@ class Proposal(ProposalMixin, models.Model):
     fellows_list = models.BooleanField(null=True, blank=True)
     is_phd_exempt = models.BooleanField(null=True, blank=True)
 
+    # From "ie-comments".ar_proposals:
+    fund_period = models.IntegerField(blank=True, null=True)
+    duration = models.DurationField(null=True, blank=True)
+    catalyst_stream = models.CharField(max_length=10, null=True, blank=True)
+    start_date = models.DateField(blank=True, null=True)
+    title = models.TextField(blank=True, null=True)
+
     def __str__(self):
         return f"{self.number}: {self.project}"
 
@@ -572,6 +579,7 @@ class FundsRequested(FundsRequestedMixin, models.Model):
 
     class Meta:
         db_table = "funds_requested"
+        unique_together = (("proposal", "period"),)
 
 
 simple_history.register(

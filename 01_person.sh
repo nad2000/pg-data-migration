@@ -142,8 +142,9 @@ SELECT DISTINCT ON (s.person_id)
   s.label_name, s.gender, s.maori,
   s.dobirth, s.work_phone, s.home_phone, s.mobile_phone,
   s.postal_address, s.city, s.postcode, s.country, s.home_address,
-  CASE pg_typeof(s.phd_date)
-    WHEN 'character varying'::regtype THEN to_date(s.phd_date, 'DD/MM/YYYY')
+  CASE
+    WHEN s.phd_date IS NULL OR trim(s.phd_date)='' THEN NULL::date
+    WHEN pg_typeof(s.phd_date)='character varying'::regtype THEN to_date(s.phd_date::varchar, 'DD/MM/YYYY')
     ELSE s.phd_date::date
   END AS phd_date,
   s.phd_years_since, s.phd_exemption_requested, s.phd_exemption_granted, s.phd_exemption_reason,

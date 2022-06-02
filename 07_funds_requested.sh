@@ -4,6 +4,23 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 
 ### ARCHIVED:
 
+has_column ar_proposal funding1 && has_column ar_proposal funding2 && has_column ar_proposal funding3 && psql <<EOF
+WITH s (
+  SELECT 1 AS period, proposal, funding1 AS requested FROM "${SCHEMA}".ar_proposal WHERE funding1 IS NOT NULL AND funding1!=0
+  UNION ALL
+  SELECT 2, proposal, funding2 FROM "${SCHEMA}".ar_proposal WHERE funding2 IS NOT NULL AND funding2!=0
+  UNION ALL
+  SELECT 3, proposal, funding3 FROM "${SCHEMA}".ar_proposal WHERE funding3 IS NOT NULL AND funding3!=0
+)
+INSERT INTO funds_requested(
+  period, requested, proposal_id, state)
+SELECT
+  s.period, s.requested, p.id, 'archived'
+FROM s LEFT JOIN proposal AS p ON p."number"=s.proposal
+ON CONFLICT (proposal_id, period) DO UPDATE
+SET requested=EXCLUDED.requested;
+EOF
+
 if has_table ar_funds_requested ; then
 psql  <<EOF
 INSERT INTO funds_requested(

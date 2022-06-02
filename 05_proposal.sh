@@ -2,6 +2,12 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
+# Rename "app_id" to "proposal":
+psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='app_id' AND table_schema='${SCHEMA}'" | while read -r table
+do
+  [ -n "${table}" ] && psql -c "ALTER TABLE \"${SCHEMA}\".\"${table}\" RENAME COLUMN app_id TO proposal;"
+done
+
 # Adjust the proposal number:
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='proposal' AND table_schema='${SCHEMA}'" | while read -r table
 do
@@ -18,8 +24,8 @@ VACUUM FULL ANALYZE "${SCHEMA}"."${table}";
 EOF
 done
 
-has_column ar_proposal_full panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_full  RENAME COLUMN  panel TO panels"
-has_column ar_proposal_preliminary panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_preliminary  RENAME COLUMN  panel TO panels"
+has_column ar_proposal_full panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_full RENAME COLUMN  panel TO panels"
+has_column ar_proposal_preliminary panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_preliminary RENAME COLUMN  panel TO panels"
 
 has_table ar_proposal_full && has_table ar_proposal_preliminary && psql  <<EOF
 ALTER TABLE "${SCHEMA}".ar_proposal_preliminary
@@ -172,12 +178,64 @@ SET (
   EXCLUDED.year);
 EOF
 
+has_table ar_proposals && psql <<EOF
+ALTER TABLE "${SCHEMA}".ar_proposals RENAME TO ar_proposal;
+EOF
+
 if has_table ar_proposal ; then
-psql  <<EOF
-ALTER TABLE "${SCHEMA}".ar_proposal ADD COLUMN IF NOT EXISTS year varchar(4) default NULL;
+
+has_column ar_proposal org_id && psql <<EOF
+ALTER TABLE "${SCHEMA}".ar_proposal RENAME COLUMN org_id TO source;
+EOF
+
+has_column ar_proposal fund_type && psql <<EOF
+ALTER TABLE "${SCHEMA}".ar_proposal RENAME COLUMN fund_type TO fund;
+EOF
+
+has_column ar_proposal prelim_summary_txt && psql <<EOF
+ALTER TABLE "${SCHEMA}".ar_proposal RENAME COLUMN prelim_summary_txt TO summary;
+EOF
+
+has_column ar_proposal prelim_title && psql <<EOF
+ALTER TABLE "${SCHEMA}".ar_proposal RENAME COLUMN prelim_title TO title;
+EOF
+
+psql <<EOF
+ALTER TABLE "${SCHEMA}".ar_proposal
+  ADD COLUMN IF NOT EXISTS duration_years integer default NULL,
+  ADD COLUMN IF NOT EXISTS duration_months integer default NULL,
+  ADD COLUMN IF NOT EXISTS duration_days integer default NULL,
+  ADD COLUMN IF NOT EXISTS year varchar(4) default NULL,
+  ADD COLUMN IF NOT EXISTS date_start date default NULL,
+  ADD COLUMN IF NOT EXISTS source varchar(10) default NULL,
+  ADD COLUMN IF NOT EXISTS fund varchar(10) default NULL,
+  ADD COLUMN IF NOT EXISTS app_status varchar(20) default NULL,
+  ADD COLUMN IF NOT EXISTS panels varchar(20) default NULL,
+  ADD COLUMN IF NOT EXISTS notation varchar(255) default NULL,
+  ADD COLUMN IF NOT EXISTS keywords varchar(255) default NULL,
+  ADD COLUMN IF NOT EXISTS seo_keywords varchar(255) default NULL,
+  ADD COLUMN IF NOT EXISTS catalyst_stream varchar(10) default NULL,
+  ADD COLUMN IF NOT EXISTS fund_period integer default NULL,
+  ADD COLUMN IF NOT EXISTS summary text default NULL,
+  ADD COLUMN IF NOT EXISTS project text default NULL,
+  ADD COLUMN IF NOT EXISTS abstract text default NULL,
+  ADD COLUMN IF NOT EXISTS title text default NULL;
 
 WITH s AS (
   SELECT
+    fund_period,
+    catalyst_stream,
+    date_start,
+    CASE
+      WHEN ((duration_years IS NULL OR duration_years=0)
+        AND (duration_months IS NULL OR duration_months=0)
+        AND (duration_days IS NULL OR duration_days=0)) THEN NULL::interval
+      ELSE make_interval(duration_years, duration_months,0,duration_days)
+    END AS duration,
+    CASE
+      WHEN app_status IS NULL THEN 'archived'
+      ELSE lower(app_status)
+    END AS "state",
     proposal,
     nullif(trim(pi),'') AS principal,
     -- 2 AS precenece,
@@ -193,13 +251,15 @@ WITH s AS (
     keywords,
     seo_keywords,
     -- quartile,
-    -- summary,
-    COALESCE(fund, '$DEFAULT_FUND') AS fund,
+    summary,
+    COALESCE(
+      CASE  WHEN fund IN ('JPF' ,'JST') THEN 'JSP' ELSE fund END, '$DEFAULT_FUND') AS fund,
     abstract,
-    COALESCE(split_part(proposal, '-', 3), source) AS source,
+    COALESCE(source, split_part(proposal, '-', 3)) AS source,
     COALESCE(
       CASE WHEN proposal ~ '-[89][0-9]-' THEN '19' ELSE '20' END
         ||split_part(proposal, '-', 2), year) AS year
+
   FROM "${SCHEMA}".ar_proposal
 )
 INSERT INTO proposal(
@@ -209,7 +269,7 @@ INSERT INTO proposal(
   panel_list,
   -- category,
   keyword_list,
-  -- summary,
+  summary,
   abstract,
   -- funds_requested,
   notation,
@@ -220,15 +280,19 @@ INSERT INTO proposal(
   fund_id,
   source_id,
   year,
-  seo_keyword_list)
+  seo_keyword_list,
+  fund_period,
+  catalyst_stream,
+  start_date,
+  duration)
 SELECT DISTINCT ON (s.proposal)
-  'submitted', s.proposal, s.project,
+  COALESCE(s.state, 'submitted'), s.proposal, s.project,
   -- s.decision,
   true,
   s.panels,
   -- s.category,
   s.keywords,
-  -- s.summary,
+  s.summary,
   s.abstract,
   -- s.fundsrequested,
   s.notation,
@@ -239,13 +303,18 @@ SELECT DISTINCT ON (s.proposal)
   f.id AS fund_id,
   o.id,
   COALESCE(m.year, s.year),
-  s.seo_keywords
+  s.seo_keywords,
+  s.fund_period,
+  s.catalyst_stream,
+  -- s.decision,
+  s.date_start,
+  s.duration
 FROM s
 -- JOIN person AS c ON c.code=s.coordinator
 LEFT JOIN person AS p ON p.code=s.principal
 LEFT JOIN ${PROPOSAL_MASTER} AS m ON m.proposal=s.proposal
 LEFT JOIN source AS o ON o.code=COALESCE(m.source, s.source)
-LEFT JOIN fund AS f ON f.code=s.fund
+LEFT JOIN fund AS f ON (f.code=s.fund OR f.code3=s.fund)
 ORDER BY s.proposal -- , s.precenece DESC
 ON CONFLICT ("number") DO UPDATE
 SET (
@@ -254,7 +323,7 @@ SET (
   active,
   panel_list, -- category,
   keyword_list,
-  -- summary,
+  summary,
   abstract,
   -- funds_requested,
   notation,
@@ -265,15 +334,19 @@ SET (
   fund_id,
   source_id,
   year,
-  seo_keyword_list
+  seo_keyword_list,
+  fund_period,
+  catalyst_stream,
+  start_date,
+  duration
 )
 = ROW (
   EXCLUDED.state, EXCLUDED.project,
-  -- decision,
+  -- EXCLUDED.decision,
   EXCLUDED.active,
   EXCLUDED.panel_list, -- category,
   EXCLUDED.keyword_list,
-  -- summary,
+  EXCLUDED.summary,
   EXCLUDED.abstract,
   -- funds_requested,
   EXCLUDED.notation,
@@ -284,7 +357,12 @@ SET (
   EXCLUDED.fund_id,
   EXCLUDED.source_id,
   EXCLUDED.year,
-  EXCLUDED.seo_keyword_list);
+  EXCLUDED.seo_keyword_list,
+  EXCLUDED.fund_period,
+  EXCLUDED.catalyst_stream,
+  EXCLUDED.start_date,
+  EXCLUDED.duration
+);
 EOF
 fi
 
