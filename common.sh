@@ -11,11 +11,11 @@ export APP=stage
 export PROPOSAL_MASTER=fm.proposal_master
 
 function has_table() {
-  psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null; return $?;
+  psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null && echo "*** \"${SCHEMA}\".\"$1\""; return $?
 }
 
 function has_column() {
-  psql -XSn10ztq -c "SELECT \"$2\" FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null; return $?;
+  psql -XSn10ztq -c "SELECT \"$2\" FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null && echo "*** \"${SCHEMA}\".\"$1\".\"$2\""; return $?;
 }
 
 declare -A fund

@@ -2,13 +2,13 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
-has_table coor_roles &&  psql <<EOF
+has_table coor_roles && psql <<EOF
 INSERT INTO public.coordinator_role(code, description)
 SELECT "role", description FROM "${SCHEMA}".coor_roles
 ON CONFLICT (code) DO UPDATE SET description = EXCLUDED.description;
 EOF
 
-psql  <<EOF
+psql <<EOF
 WITH r AS (
 SELECT CASE code
   WHEN 'MF' THEN 'MAR'
@@ -23,7 +23,7 @@ WHERE coordinatorrole_id IS NOT NULL
 ON CONFLICT (coordinatorrole_id, fund_id) DO NOTHING;
 EOF
 
-psql  <<EOF
+psql <<EOF
 WITH c AS (
   SELECT DISTINCT ON (p.source_id, p.coordinator_id, p.fund_id)
     s.code AS source_code,
@@ -42,4 +42,24 @@ INSERT INTO coordinator(
 SELECT source_code, is_active, person_id, role_id, source_id
 FROM c
 ON CONFLICT (role_id, person_id, source_id) DO NOTHING;
+EOF
+
+has_table mwf_coordinators && psql <<EOF
+INSERT INTO coordinator(
+  source_code,
+  -- is_active,
+  -- comments,
+  person_code,
+  person_id,
+  -- role_id,
+  source_id)
+SELECT
+  source, coordinator,
+  c.id, o.id
+FROM "${SCHEMA}".mwf_coordinators AS s
+LEFT JOIN person AS c ON c.code=s.coordinator
+LEFT JOIN source AS o ON o.code=s.source
+LEFT JOIN coordinator AS d
+    ON d.person_code=s.coordinator AND d.source_code=s.source
+WHERE d.id IS NULL;
 EOF

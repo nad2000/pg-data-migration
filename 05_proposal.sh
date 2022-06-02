@@ -607,6 +607,51 @@ FROM "${SCHEMA}".ar_additional_app_info_preliminary AS s
 WHERE proposal."number"=s.app_id;
 EOF
 
+has_table ar_persons && psql <<EOF
+INSERT INTO proposal_person(
+  person_code, proposal_number, portal_app_id, role_code, person_title,
+  first_name, initials, other_names, family_name, label_name, job_title,
+  department, institution, postal_address, city, postcode, country, work_phone,
+  home_address, home_phone, mobile_phone, email_address, phd_date, phd_years_since,
+  phd_exemption_requested, phd_exemption_granted, phd_exemption_reason,
+  proposed_institution, proposed_department, proposed_college, proposed_supervisor,
+  proposed_supervisor_email, postdoc_positions, residency_status, residency_years,
+  gender, dobirth, degree_year, maori,
+  ethnicity1, ethnicity2, ethnicity3,
+  person_id, proposal_id, source_id)
+SELECT
+  s.person_id, s.proposal, s.portal_app_id, s.role_code, s.person_title,
+  s.first_name, s.initials, s.other_names, s.family_name, s.label_name, s.job_title,
+  s.department, s.institution, s.postal_address, s.city, s.postcode, s.country, s.work_phone,
+  s.home_address, s.home_phone, s.mobile_phone, s.email_address,
+  CASE pg_typeof(s.phd_date)
+    WHEN 'character varying'::regtype THEN to_date(s.phd_date, 'DD/MM/YYYY')
+    ELSE s.phd_date::date
+  END AS phd_date,
+  s.phd_years_since,
+  s.phd_exemption_requested, s.phd_exemption_granted, s.phd_exemption_reason,
+  s.proposed_institution, s.proposed_department, s.proposed_college, s.proposed_supervisor,
+  s.proposed_supervisor_email, s.postdoc_positions, s.residency_status, s.residency_years,
+  s.gender, s.dobirth, s.degree_year, s.maori,
+  s.ethnicity1, s.ethnicity2, s.ethnicity3,
+  person.id, proposal.id, "source".id
+FROM "${SCHEMA}".ar_persons AS s
+LEFT JOIN person ON person.code=s.person_id
+LEFT JOIN proposal ON proposal."number"=s.proposal
+LEFT JOIN "source" ON "source".institution=s.institution
+ON CONFLICT (
+  person_id, proposal_id, source_id, first_name, family_name) DO NOTHING;
+
+INSERT INTO affiliation(
+  person_id, source_id, role_code, job_title, department)
+SELECT
+  p.id, s.id, pp.role_code, pp.job_title, pp.department
+SELECT
+FROM "${SCHEMA}".ar_persons pp
+JOIN person AS p ON p.code=pp.person_id
+JOIN source AS s ON s.institution=pp.institution;
+EOF
+
 psql <<EOF
 UPDATE proposal_person
 SET proposal_id=p.id

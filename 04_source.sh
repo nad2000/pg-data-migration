@@ -128,3 +128,10 @@ DELETE FROM "${SCHEMA}"."source type" WHERE source='LVL' AND institution='Lincol
 UPDATE source SET sector=s.sector, provider_type=s."provider type"
 FROM "${SCHEMA}"."source type" AS s WHERE s.source=source.code;
 EOF
+
+has_table ar_persons && psql <<EOF
+INSERT INTO source(code, institution, is_active)
+SELECT DISTINCT left(institution, 3), institution, true FROM "${SCHEMA}".ar_persons
+WHERE institution IS NOT NULL AND trim(institution) != '' AND
+  institution NOT IN (SELECT institution FROM source);
+EOF

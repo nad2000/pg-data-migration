@@ -241,6 +241,7 @@ class PersonEmailAddress(models.Model):
 
     class Meta:
         db_table = "person_email_address"
+        unique_together = (("person", "email"),)
 
 
 class Rcc(models.Model):
@@ -966,11 +967,11 @@ class CoordinatorRole(models.Model):
 
 
 class Coordinator(models.Model):
+    source_code = models.CharField(max_length=255, blank=True, null=True)
     source = models.ForeignKey(
         Source, on_delete=models.SET_NULL, blank=True, null=True, related_name="coordinators"
     )
-    source_code = models.CharField(max_length=255, blank=True, null=True)
-    # person = models.CharField(max_length=255, blank=True, null=True)
+    person_code = models.CharField(max_length=255, blank=True, null=True)
     person = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
@@ -986,7 +987,7 @@ class Coordinator(models.Model):
         blank=True,
         related_name="coordinators",
     )
-    is_active = models.BooleanField()
+    is_active = models.BooleanField(blank=True, null=True)
     comments = models.CharField(max_length=255, blank=True, null=True)
 
     def __str__(self):

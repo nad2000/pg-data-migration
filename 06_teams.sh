@@ -103,7 +103,7 @@ INSERT INTO proposal_team(
   proposal_number,
   person_id,
   person_code)
-SELECT DISTINCT p.id, s.proposal, pp.id, s.person_id
+SELECT DISTINCT pp.id, s.proposal, p.id, s.person_id
 FROM "${SCHEMA}".ar_persons AS s
   LEFT JOIN person AS p ON p.code=s.person_id
   LEFT JOIN proposal AS pp ON pp."number"=s.proposal
@@ -115,7 +115,7 @@ INSERT INTO referee(
   proposal_number,
   person_id,
   person_code)
-SELECT DISTINCT p.id, s.proposal, pp.id, s.person_id
+SELECT DISTINCT pp.id, s.proposal, p.id, s.person_id
 FROM "${SCHEMA}".ar_persons AS s
   LEFT JOIN person AS p ON p.code=s.person_id
   LEFT JOIN proposal AS pp ON pp."number"=s.proposal
