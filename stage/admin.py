@@ -210,8 +210,11 @@ class ContractAdmin(SimpleHistoryAdmin):
         "fund",
         "panels",
         "proposal",
+        "source",
+        "supervisor",
         "rccs",
         "seos",
+        "seo_keywords",
     ]
 
     class TeamInline(admin.StackedInline):
