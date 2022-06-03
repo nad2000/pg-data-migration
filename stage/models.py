@@ -511,6 +511,7 @@ class Proposal(ProposalMixin, models.Model):
     catalyst_stream = models.CharField(max_length=10, null=True, blank=True)
     start_date = models.DateField(blank=True, null=True)
     title = models.TextField(blank=True, null=True)
+    fund_type = models.CharField(max_length=10, null=True, blank=True)
 
     def __str__(self):
         return f"{self.number}: {self.project}"

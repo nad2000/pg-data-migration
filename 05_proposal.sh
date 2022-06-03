@@ -2,11 +2,53 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
-# Rename "app_id" to "proposal":
+# Adjust "app_id" - add fund code3 prefix:
+has_column ar_proposals fund_type && psql <<EOF
+ALTER TABLE "${SCHEMA}".ar_proposals
+  ADD COLUMN IF NOT EXISTS fund varchar(10) default NULL;
+
+UPDATE "${SCHEMA}".ar_proposals
+SET fund=upper(trim(COALESCE(
+      CASE  WHEN fund_type IN ('JPF' ,'JST') THEN 'JSP' ELSE fund_type END, '$DEFAULT_FUND3')))
+WHERE fund IS NULL OR trim(fund)!='';
+EOF
+
+has_column ar_proposals app_id && psql <<EOF
+ALTER TABLE "${SCHEMA}".ar_proposals ALTER COLUMN app_id TYPE varchar(40);
+
+UPDATE "${SCHEMA}".ar_proposals
+SET app_id=fund||'-'||app_id
+WHERE app_id ~ '^[0-9][0-9]' AND fund IS NOT NULL AND fund!='';
+EOF
+
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='app_id' AND table_schema='${SCHEMA}'" | while read -r table
 do
-  [ -n "${table}" ] && psql -c "ALTER TABLE \"${SCHEMA}\".\"${table}\" RENAME COLUMN app_id TO proposal;"
+  if [ -n "${table}" -a "${table}" != "ar_proposals" ] ; then
+    psql <<EOF
+ALTER TABLE  "${SCHEMA}"."${table}" ALTER COLUMN app_id TYPE varchar(40);
+
+UPDATE "${SCHEMA}"."${table}"
+SET app_id=p.fund||'-'||"${table}".app_id
+FROM "${SCHEMA}".ar_proposals AS p
+WHERE "${table}".app_id ~ '^[0-9][0-9]' AND
+  p.app_id ~ "${table}".app_id;
+
+UPDATE "${SCHEMA}"."${table}"
+SET app_id=split_part(app_id, '-', 1)||'-'||split_part(app_id, '-', 2)||'-'||split_part(app_id, '-', 3)||'-'||split_part(app_id, '-', 4)
+WHERE split_part(app_id, '-', 1)=split_part(app_id, '-', 5);
+
+VACUUM FULL ANALYZE "${SCHEMA}"."${table}";
+EOF
+  fi
 done
+
+has_column ar_proposals app_id && psql <<EOF
+UPDATE "${SCHEMA}".ar_proposals
+SET app_id=split_part(app_id, '-', 1)||'-'||split_part(app_id, '-', 2)||'-'||split_part(app_id, '-', 3)||'-'||split_part(app_id, '-', 4)
+WHERE split_part(app_id, '-', 1)=split_part(app_id, '-', 5);
+
+VACUUM FULL ANALYZE "${SCHEMA}".ar_proposals;
+EOF
 
 # Adjust the proposal number:
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='proposal' AND table_schema='${SCHEMA}'" | while read -r table
@@ -22,6 +64,12 @@ WHERE proposal ~ '^[0-9][0-9]';
 
 VACUUM FULL ANALYZE "${SCHEMA}"."${table}";
 EOF
+done
+
+# Rename "app_id" to "proposal":
+psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='app_id' AND table_schema='${SCHEMA}'" | while read -r table
+do
+  [ -n "${table}" ] && psql -c "ALTER TABLE \"${SCHEMA}\".\"${table}\" RENAME COLUMN app_id TO proposal;"
 done
 
 has_column ar_proposal_full panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_full RENAME COLUMN  panel TO panels"
@@ -188,9 +236,9 @@ has_column ar_proposal org_id && psql <<EOF
 ALTER TABLE "${SCHEMA}".ar_proposal RENAME COLUMN org_id TO source;
 EOF
 
-has_column ar_proposal fund_type && psql <<EOF
-ALTER TABLE "${SCHEMA}".ar_proposal RENAME COLUMN fund_type TO fund;
-EOF
+# has_column ar_proposal fund_type && psql <<EOF
+# ALTER TABLE "${SCHEMA}".ar_proposal RENAME COLUMN fund_type TO fund;
+# EOF
 
 has_column ar_proposal prelim_summary_txt && psql <<EOF
 ALTER TABLE "${SCHEMA}".ar_proposal RENAME COLUMN prelim_summary_txt TO summary;
@@ -215,6 +263,7 @@ ALTER TABLE "${SCHEMA}".ar_proposal
   ADD COLUMN IF NOT EXISTS keywords varchar(255) default NULL,
   ADD COLUMN IF NOT EXISTS seo_keywords varchar(255) default NULL,
   ADD COLUMN IF NOT EXISTS catalyst_stream varchar(10) default NULL,
+  ADD COLUMN IF NOT EXISTS fund_type varchar(10) default NULL,
   ADD COLUMN IF NOT EXISTS fund_period integer default NULL,
   ADD COLUMN IF NOT EXISTS summary text default NULL,
   ADD COLUMN IF NOT EXISTS project text default NULL,
@@ -252,14 +301,14 @@ WITH s AS (
     seo_keywords,
     -- quartile,
     summary,
-    COALESCE(
-      CASE  WHEN fund IN ('JPF' ,'JST') THEN 'JSP' ELSE fund END, '$DEFAULT_FUND') AS fund,
+    COALESCE(fund, '$DEFAULT_FUND') AS fund,
+    fund_type,
+    title,
     abstract,
     COALESCE(source, split_part(proposal, '-', 3)) AS source,
     COALESCE(
       CASE WHEN proposal ~ '-[89][0-9]-' THEN '19' ELSE '20' END
         ||split_part(proposal, '-', 2), year) AS year
-
   FROM "${SCHEMA}".ar_proposal
 )
 INSERT INTO proposal(
@@ -284,7 +333,9 @@ INSERT INTO proposal(
   fund_period,
   catalyst_stream,
   start_date,
-  duration)
+  duration,
+  title,
+  fund_type)
 SELECT DISTINCT ON (s.proposal)
   COALESCE(s.state, 'submitted'), s.proposal, s.project,
   -- s.decision,
@@ -308,7 +359,9 @@ SELECT DISTINCT ON (s.proposal)
   s.catalyst_stream,
   -- s.decision,
   s.date_start,
-  s.duration
+  s.duration,
+  s.title,
+  s.fund_type
 FROM s
 -- JOIN person AS c ON c.code=s.coordinator
 LEFT JOIN person AS p ON p.code=s.principal
@@ -338,6 +391,8 @@ SET (
   fund_period,
   catalyst_stream,
   start_date,
+  title,
+  fund_type,
   duration
 )
 = ROW (
@@ -361,6 +416,8 @@ SET (
   EXCLUDED.fund_period,
   EXCLUDED.catalyst_stream,
   EXCLUDED.start_date,
+  EXCLUDED.title,
+  EXCLUDED.fund_type,
   EXCLUDED.duration
 );
 EOF
