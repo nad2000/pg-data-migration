@@ -81,7 +81,7 @@ done
 # Adjust the proposal number:
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='proposal' AND table_schema='${SCHEMA}'" | while read -r table
 do
-  [ -n "${table}" ] && !has_column "${table}" app_id && psql <<EOF
+  [ -n "${table}" ] && ! has_column "${table}" app_id && psql <<EOF
 ALTER TABLE  "${SCHEMA}"."${table}"
 ALTER COLUMN proposal TYPE varchar(40);
 
