@@ -13,21 +13,48 @@ SET fund=upper(trim(COALESCE(
 WHERE fund IS NULL OR trim(fund)!='';
 EOF
 
-has_column ar_proposals app_id && psql <<EOF
-ALTER TABLE "${SCHEMA}".ar_proposals ALTER COLUMN app_id TYPE varchar(40);
+# has_column ar_proposals app_id && psql <<EOF
+# ALTER TABLE "${SCHEMA}".ar_proposals ALTER COLUMN app_id TYPE varchar(40);
 
-UPDATE "${SCHEMA}".ar_proposals
-SET app_id=fund||'-'||app_id
-WHERE app_id ~ '^[0-9][0-9]' AND fund IS NOT NULL AND fund!='';
+# UPDATE "${SCHEMA}".ar_proposals
+# SET app_id=fund||'-'||app_id
+# WHERE app_id ~ '^[0-9][0-9]' AND fund IS NOT NULL AND fund!='';
+# EOF
+
+psql <<EOF
+CREATE OR REPLACE FUNCTION new_proposal_number(varchar) RETURNS varchar AS $\$
+SELECT (
+  upper(trim(COALESCE(
+      CASE  WHEN split_part(\$1, '-', 4) IN ('JPF' ,'JST') THEN 'JSP'
+      ELSE split_part(\$1, '-', 4)
+    END, '$DEFAULT_FUND3')))
+    ||'-'||split_part(\$1, '-', 1)
+    ||'-'||split_part(\$1, '-', 2)
+    ||'-'||split_part(\$1, '-', 3)
+    ||CASE split_part(\$1, '-', 4)
+      WHEN '' THEN ''
+      WHEN 'JPF' THEN '-JPF'
+      WHEN 'JST' THEN '-JST'
+      ELSE ''
+    END
+);
+$\$ LANGUAGE SQL;
 EOF
 
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='app_id' AND table_schema='${SCHEMA}'" | while read -r table
 do
-  if [ -n "${table}" -a "${table}" != "ar_proposals" ] ; then
+  if [ -n "${table}" ] ; then
+    echo "**** \"${SCHEMA}\".\"${table}\""
     psql <<EOF
-ALTER TABLE  "${SCHEMA}"."${table}" ALTER COLUMN app_id TYPE varchar(40);
+-- ALTER TABLE  "${SCHEMA}"."${table}" ALTER COLUMN app_id TYPE varchar(40);
+ALTER TABLE  "${SCHEMA}"."${table}" ADD COLUMN IF NOT EXISTS proposal varchar(40);
 
 UPDATE "${SCHEMA}"."${table}"
+SET proposal=new_proposal_number(app_id)
+-- WHERE "${table}".app_id ~ '^[0-9][0-9]';
+WHERE "${table}".proposal IS NULL OR "${table}".proposal='';
+
+/* UPDATE "${SCHEMA}"."${table}"
 SET app_id=p.fund||'-'||"${table}".app_id
 FROM "${SCHEMA}".ar_proposals AS p
 WHERE "${table}".app_id ~ '^[0-9][0-9]' AND
@@ -36,24 +63,25 @@ WHERE "${table}".app_id ~ '^[0-9][0-9]' AND
 UPDATE "${SCHEMA}"."${table}"
 SET app_id=split_part(app_id, '-', 1)||'-'||split_part(app_id, '-', 2)||'-'||split_part(app_id, '-', 3)||'-'||split_part(app_id, '-', 4)
 WHERE split_part(app_id, '-', 1)=split_part(app_id, '-', 5);
+*/
 
 VACUUM FULL ANALYZE "${SCHEMA}"."${table}";
 EOF
   fi
 done
 
-has_column ar_proposals app_id && psql <<EOF
-UPDATE "${SCHEMA}".ar_proposals
-SET app_id=split_part(app_id, '-', 1)||'-'||split_part(app_id, '-', 2)||'-'||split_part(app_id, '-', 3)||'-'||split_part(app_id, '-', 4)
-WHERE split_part(app_id, '-', 1)=split_part(app_id, '-', 5);
+# has_column ar_proposals app_id && psql <<EOF
+# UPDATE "${SCHEMA}".ar_proposals
+# SET app_id=split_part(app_id, '-', 1)||'-'||split_part(app_id, '-', 2)||'-'||split_part(app_id, '-', 3)||'-'||split_part(app_id, '-', 4)
+# WHERE split_part(app_id, '-', 1)=split_part(app_id, '-', 5);
 
-VACUUM FULL ANALYZE "${SCHEMA}".ar_proposals;
-EOF
+# VACUUM FULL ANALYZE "${SCHEMA}".ar_proposals;
+# EOF
 
 # Adjust the proposal number:
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='proposal' AND table_schema='${SCHEMA}'" | while read -r table
 do
-  [ -n "${table}" ] && psql <<EOF
+  [ -n "${table}" ] && !has_column "${table}" app_id && psql <<EOF
 ALTER TABLE  "${SCHEMA}"."${table}"
 ALTER COLUMN proposal TYPE varchar(40);
 
@@ -66,11 +94,11 @@ VACUUM FULL ANALYZE "${SCHEMA}"."${table}";
 EOF
 done
 
-# Rename "app_id" to "proposal":
-psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='app_id' AND table_schema='${SCHEMA}'" | while read -r table
-do
-  [ -n "${table}" ] && psql -c "ALTER TABLE \"${SCHEMA}\".\"${table}\" RENAME COLUMN app_id TO proposal;"
-done
+# # Rename "app_id" to "proposal":
+# psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='app_id' AND table_schema='${SCHEMA}'" | while read -r table
+# do
+#   [ -n "${table}" ] && psql -c "ALTER TABLE \"${SCHEMA}\".\"${table}\" RENAME COLUMN app_id TO proposal;"
+# done
 
 has_column ar_proposal_full panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_full RENAME COLUMN  panel TO panels"
 has_column ar_proposal_preliminary panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_preliminary RENAME COLUMN  panel TO panels"
