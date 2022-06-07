@@ -46,5 +46,6 @@ SELECT p.id, toa.id, s.toa_share::int FROM s
 JOIN proposal AS p ON p.number=s.proposal
 JOIN type_of_activity AS toa ON toa.code=s.toa
 ON CONFLICT (proposal_id, toa_id) DO UPDATE
-SET share=EXCLUDED.share;
+SET share=EXCLUDED.share
+WHERE EXCLUDED.share IS NOT NULL;
 EOF

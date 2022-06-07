@@ -2,6 +2,7 @@ import simple_history
 from django.contrib.postgres.fields import DateRangeField
 from django.db import models
 from model_utils import Choices
+
 # from django_fsm import FSMField
 from model_utils.fields import StatusField
 from simple_history.models import HistoricalRecords
@@ -16,6 +17,42 @@ class FixedCharField(models.Field):
 
     def db_type(self, *args, **kwargs):
         return "char(%s)" % self.max_length
+
+
+class EventType(models.Model):
+    code = FixedCharField(primary_key=True, max_length=3)
+    description = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "event_type"
+
+
+class Category(models.Model):
+    code = FixedCharField(max_length=3, primary_key=True)
+    description = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "category"
+
+
+class Country(models.Model):
+    code = FixedCharField(max_length=2, primary_key=True)
+    code3 = FixedCharField(max_length=3, unique=True)
+    countryname = models.CharField(max_length=255, blank=True, null=True)
+    num = models.FloatField(blank=True, null=True)
+    itu = models.CharField(max_length=255, blank=True, null=True)
+    fips = models.CharField(max_length=255, blank=True, null=True)
+    ioc = models.CharField(max_length=255, blank=True, null=True)
+    fifa = models.CharField(max_length=255, blank=True, null=True)
+    ds = models.CharField(max_length=255, blank=True, null=True)
+    wmo = models.CharField(max_length=255, blank=True, null=True)
+    gaul = models.FloatField(blank=True, null=True)
+    marc = models.CharField(max_length=255, blank=True, null=True)
+    dial = models.CharField(max_length=255, blank=True, null=True)
+    independent = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "country"
 
 
 class VisionMatauranga(models.Model):
@@ -156,8 +193,6 @@ class Person(models.Model):
     address = models.TextField(blank=True, null=True)
     delivery = models.TextField(blank=True, null=True)
     pocode = models.CharField(max_length=8, blank=True, null=True)
-    city = models.CharField(max_length=25, blank=True, null=True)
-    country = models.CharField(max_length=30, blank=True, null=True)
     phone = models.CharField(max_length=20, blank=True, null=True)
     extension = models.CharField(max_length=5, blank=True, null=True)
     fax = models.CharField(max_length=20, blank=True, null=True)
@@ -377,7 +412,9 @@ class ProposalVisionMatauranga(models.Model):
 
 
 class ProposalMixin:
-    STATUS = Choices("new", "draft", "preliminary", "submitted", "accepted", "released", "archived")
+    STATUS = Choices(
+        "new", "draft", "preliminary", "submitted", "accepted", "released", "archived"
+    )
     DECISIONS = Choices(
         "B&B",
         "BMS",
@@ -995,6 +1032,7 @@ class Coordinator(models.Model):
         null=True,
         blank=True,
         related_name="coordinators",
+        db_column="role_code",
     )
     is_active = models.BooleanField(blank=True, null=True)
     comments = models.CharField(max_length=255, blank=True, null=True)
@@ -1147,3 +1185,70 @@ class RftContrib(models.Model):
 
     class Meta:
         db_table = "rft_contrib"
+
+
+class CollaboratorCountry(models.Model):
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
+    proposal = models.ForeignKey(
+        Proposal, on_delete=models.CASCADE, blank=True, null=True, related_name="+"
+    )
+    country_name = models.CharField(max_length=50, blank=True, null=True)
+    country = models.ForeignKey(
+        Country,
+        db_column="country_code",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="+",
+    )
+    role_code = models.IntegerField(blank=True, null=True)
+    app_status = models.CharField(max_length=20, blank=True, null=True)
+    source_code = models.CharField(max_length=3, blank=True, null=True)
+    source = models.ForeignKey(
+        Source, on_delete=models.SET_NULL, blank=True, null=True, related_name="+"
+    )
+
+    class Meta:
+        db_table = "collaborator_country"
+
+
+class ContractEvent(models.Model):
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
+    contract_number = models.CharField(max_length=20, blank=True, null=True)
+    event_no = models.IntegerField(blank=True, null=True)
+    event_name = models.CharField(max_length=255, blank=True, null=True)
+    event_type = models.ForeignKey(
+        EventType,
+        db_column="event_type_code",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="contract_events",
+    )
+    city = models.CharField(max_length=255, blank=True, null=True)
+    from_country_code3 = models.CharField(max_length=255, blank=True, null=True)
+    from_country = models.ForeignKey(
+        Country,
+        db_column="form_country_code",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="+",
+    )
+    to_country_code3 = models.CharField(max_length=255, blank=True, null=True)
+    to_country = models.ForeignKey(
+        Country,
+        db_column="to_country_code",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="+",
+    )
+    start_date = models.DateField(blank=True, null=True)
+    end_date = models.DateField(blank=True, null=True)
+    predicted_amount = models.DecimalField(max_digits=10, decimal_places=4, blank=True, null=True)
+    currency = models.CharField(max_length=255, blank=True, null=True)
+    note = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "contract_event"

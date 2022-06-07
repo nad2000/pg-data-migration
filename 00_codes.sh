@@ -53,6 +53,20 @@ ON CONFLICT (id) DO UPDATE
 SET (category, "grant") = ROW (EXCLUDED.category, EXCLUDED."grant");
 EOF
 
+has_table categories_master &&  psql <<EOF
+INSERT INTO category(code, description)
+SELECT category, description FROM "${SCHEMA}".categories_master
+ON CONFLICT (code) DO UPDATE
+SET description = EXCLUDED.description;
+EOF
+
+has_table event_type &&  psql <<EOF
+INSERT INTO event_type(code, description)
+SELECT "code", "type" FROM "${SCHEMA}".event_type
+ON CONFLICT (code) DO UPDATE
+SET description = EXCLUDED.description;
+EOF
+
 # psql -tq -c "SELECT 1 FROM ethnicity LIMIT 1" &>/dev/null || psql  <<EOF
 # CREATE TABLE IF NOT EXISTS ethnicity
 # (

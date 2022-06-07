@@ -134,3 +134,18 @@ USING deleted_pr AS d
 WHERE pr.id=d.id;
 EOF
 fi
+
+has_table ar_rcc_propoposal_tabular && psql  <<EOF
+-- ALTER TABLE "${SCHEMA}".ar_rcc_propoposal_tabular ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
+WITH s AS (
+  SELECT proposal, rcc, rcc_share FROM  "${SCHEMA}".ar_rcc_propoposal_tabular)
+INSERT INTO proposal_rcc(proposal_id, rcc_id, share)
+SELECT DISTINCT ON (p.id, r.id) p.id, r.id, s.rcc_share::int
+FROM s
+  JOIN proposal AS p ON p.number=s.proposal
+  JOIN rcc AS r ON r.rcc=s.rcc
+ORDER BY p.id, r.id, s.rcc_share::int DESC
+ON CONFLICT (proposal_id, rcc_id) DO UPDATE
+SET "share"=EXCLUDED."share"
+WHERE EXCLUDED."share" IS NOT NULL;
+EOF

@@ -77,3 +77,16 @@ JOIN socio_economic_objective AS seo ON seo.code=s.seo_code
 ORDER BY p.id, seo.id, s.seo_share DESC
 ON CONFLICT (proposal_id, seo_id) DO NOTHING;
 EOF
+
+has_table ar_seo_proposal_tabular && psql <<EOF
+WITH s AS (
+  SELECT proposal, seo, seo_share FROM "${SCHEMA}".ar_seo_proposal_tabular
+)
+INSERT INTO proposal_seo(proposal_id, seo_id, share)
+SELECT DISTINCT ON (p.id, seo.id) p.id, seo.id, seo_share::integer FROM s
+JOIN proposal AS p ON p.number=s.proposal
+LEFT JOIN socio_economic_objective AS seo ON seo.code=s.seo
+ORDER BY p.id, seo.id, seo_share::integer DESC
+ON CONFLICT (proposal_id, seo_id) DO UPDATE SET share=EXCLUDED.share
+WHERE EXCLUDED.share IS NULL;
+EOF
