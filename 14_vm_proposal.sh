@@ -6,8 +6,9 @@ has_table ar_vm_preliminary && psql <<EOF
 WITH s AS (
   SELECT vmcode, proposal, share FROM "${SCHEMA}".ar_vm_preliminary
 )
-INSERT INTO proposal_vm(proposal_id, vision_matauranga_code, "share")
-SELECT p.id, vm.code, s.share::integer FROM s
+INSERT INTO proposal_vm(
+  proposal_id, proposal_number, vision_matauranga_code, "share")
+SELECT p.id, s.proposal, vm.code, s.share::integer FROM s
 JOIN vision_matauranga AS vm ON vm.code=s.vmcode
 JOIN proposal AS p ON p."number"=s.proposal
 ON CONFLICT (proposal_id, vision_matauranga_code) DO NOTHING;
@@ -36,12 +37,24 @@ WITH s AS (
   UNION
   SELECT 'NA', proposal, 0 FROM "${SCHEMA}".ar_vm WHERE notapply
 )
-INSERT INTO proposal_vm(proposal_id, vision_matauranga_code, "share")
-SELECT p.id, vm.code, s.share::integer FROM s
+INSERT INTO proposal_vm(
+  proposal_id, proposal_number, vision_matauranga_code, "share")
+SELECT p.id, s.proposal, vm.code, s.share::integer FROM s
 JOIN vision_matauranga AS vm ON vm.code=s.vmcode
 JOIN proposal AS p ON p."number"=s.proposal
 ON CONFLICT (proposal_id, vision_matauranga_code) DO UPDATE
 SET "share"=EXCLUDED."share";
+EOF
+
+has_column ar_vm notes && psql <<EOF
+INSERT INTO public.proposal_vm_notes(
+  proposal_number, notes, proposal_id)
+SELECT s.proposal, s.notes, p.id FROM "${SCHEMA}".ar_vm AS s
+LEFT JOIN proposal AS p ON p."number"=s.proposal
+WHERE s.notes IS NOT NULL AND trim(s.notes) != ''
+ON CONFLICT (proposal_id) DO UPDATE
+SET (proposal_number, notes, proposal_id)
+= ROW (EXCLUDED.proposal_number, EXCLUDED.notes, EXCLUDED.proposal_id);
 EOF
 
 has_table vm_preliminary && psql <<EOF
@@ -52,8 +65,9 @@ has_table vm_preliminary && psql <<EOF
 WITH s AS (
   SELECT vmcode, proposal, NULL AS share FROM "${SCHEMA}".vm_preliminary
 )
-INSERT INTO proposal_vm(proposal_id, vision_matauranga_code, "share")
-SELECT p.id, vm.code, s.share::integer FROM s
+INSERT INTO proposal_vm(
+  proposal_id, proposal_number, vision_matauranga_code, "share")
+SELECT p.id, s.proposal, vm.code, s.share::integer FROM s
 JOIN vision_matauranga AS vm ON vm.code=s.vmcode
 JOIN proposal AS p ON p."number"=s.proposal
 ON CONFLICT (proposal_id, vision_matauranga_code) DO UPDATE
@@ -78,8 +92,9 @@ SELECT id, 'ECS'
 	FROM "${SCHEMA}".visionmatauranga
 	WHERE innovation
 )
-INSERT INTO proposal_vm(proposal_id, vision_matauranga_code, "share")
-SELECT p.id, vm.code, NULL FROM s
+INSERT INTO proposal_vm(
+  proposal_id, proposal_number, vision_matauranga_code, "share")
+SELECT p.id, s.proposal, vm.code, NULL FROM s
 JOIN vision_matauranga AS vm ON vm.code=s.vmcode
 JOIN proposal AS p ON p."number"=s.proposal
 ON CONFLICT (proposal_id, vision_matauranga_code) DO UPDATE

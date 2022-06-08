@@ -400,18 +400,28 @@ class KeywordedItem(GenericTaggedItemBase, TaggedItemBase):
 
 class ProposalVisionMatauranga(models.Model):
 
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
     vision_matauranga = models.ForeignKey(
         VisionMatauranga, on_delete=models.CASCADE, db_column="vision_matauranga_code"
     )
     share = models.PositiveSmallIntegerField(default=100, null=True, blank=True)
-    # notes = models.TextField(null=True, blank=True)
 
     class Meta:
         # verbose_name = ""
         # verbose_name_plural = ""
         db_table = "proposal_vm"
         unique_together = (("proposal", "vision_matauranga"),)
+
+
+class ProposalVisionMataurangaNotes(models.Model):
+
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
+    proposal = models.OneToOneField("Proposal", on_delete=models.CASCADE, blank=True, null=True)
+    notes = models.TextField(null=True, blank=True)
+
+    class Meta:
+        db_table = "proposal_vm_notes"
 
 
 class ProposalMixin:
