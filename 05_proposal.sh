@@ -824,3 +824,23 @@ WHERE proposal_person.proposal_id IS NULL
   AND proposal_person.proposal_number IS NOT NULL
   AND p."number"=proposal_person.proposal_number;
 EOF
+
+has_table collaborator_countries && psql <<EOF
+INSERT INTO collaborator_country(
+  proposal_number, country_name, role_code, app_status,
+  source_code, country_code, proposal_id, source_id)
+SELECT DISTINCT ON (s.proposal, s.country, s.org_id)
+  s.proposal, s.country, s.rolecode, s.app_status,
+  s.org_id, c.code, p.id, o.id
+FROM "${SCHEMA}".collaborator_countries AS s
+LEFT JOIN "source" AS o ON o.code=s.org_id
+LEFT JOIN proposal AS p ON p."number"=s.proposal
+LEFT JOIN country AS c ON s.country IS NOT NULL AND upper(trim(c.name))=upper(trim(s.country))
+ORDER BY s.proposal, s.org_id, s.country
+ON CONFLICT (proposal_id, country_code, source_id)
+DO UPDATE
+SET (proposal_number, country_name, role_code, app_status, source_code)
+= ROW (
+  EXCLUDED.proposal_number, EXCLUDED.country_name, EXCLUDED.role_code,
+  EXCLUDED.app_status, EXCLUDED.source_code);
+EOF

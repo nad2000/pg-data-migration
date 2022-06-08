@@ -122,12 +122,12 @@ EOF
 
 has_table countrycodes && psql <<EOF
 INSERT INTO country(
-	code, code3, countryname, num, itu, fips, ioc, fifa, ds, wmo, gaul, marc, dial, independent)
+	code, code3, name, num, itu, fips, ioc, fifa, ds, wmo, gaul, marc, dial, independent)
 SELECT "a-2", "a-3", countryname, num, itu, fips, ioc, fifa, ds, wmo, gaul, marc, dial, independent
 	FROM "${SCHEMA}".countrycodes
 ON CONFLICT (code) DO UPDATE
-SET (code3, countryname, num, itu, fips, ioc, fifa, ds, wmo, gaul, marc, dial, independent)
+SET (code3, name, num, itu, fips, ioc, fifa, ds, wmo, gaul, marc, dial, independent)
 = ROW (
-    EXCLUDED.code3, EXCLUDED.countryname, EXCLUDED.num, EXCLUDED.itu, EXCLUDED.fips, EXCLUDED.ioc,
+    EXCLUDED.code3, EXCLUDED.name, EXCLUDED.num, EXCLUDED.itu, EXCLUDED.fips, EXCLUDED.ioc,
     EXCLUDED.fifa, EXCLUDED.ds, EXCLUDED.wmo, EXCLUDED.gaul, EXCLUDED.marc, EXCLUDED.dial, EXCLUDED.independent);
 EOF

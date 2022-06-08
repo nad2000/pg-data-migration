@@ -38,7 +38,7 @@ class Category(models.Model):
 class Country(models.Model):
     code = FixedCharField(max_length=2, primary_key=True)
     code3 = FixedCharField(max_length=3, unique=True)
-    countryname = models.CharField(max_length=255, blank=True, null=True)
+    name = models.CharField(max_length=255, blank=True, null=True)
     num = models.FloatField(blank=True, null=True)
     itu = models.CharField(max_length=255, blank=True, null=True)
     fips = models.CharField(max_length=255, blank=True, null=True)
@@ -1223,6 +1223,7 @@ class CollaboratorCountry(models.Model):
 
     class Meta:
         db_table = "collaborator_country"
+        unique_together = (("proposal", "country", "source"),)
 
 
 class ContractEvent(models.Model):

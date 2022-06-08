@@ -29,7 +29,7 @@ WITH c AS (
     s.code AS source_code,
     true AS is_active,
     p.coordinator_id AS person_id,
-    crf.coordinatorrole_id AS role_id,
+    crf.coordinatorrole_id AS role_code,
     p.source_id
   FROM proposal AS p
   JOIN "source" AS s ON s.id=p.source_id
@@ -38,10 +38,10 @@ WITH c AS (
     p.source_id, p.coordinator_id, p.fund_id, p.year DESC
 )
 INSERT INTO coordinator(
-  source_code, is_active, person_id, role_id, source_id)
-SELECT source_code, is_active, person_id, role_id, source_id
+  source_code, is_active, person_id, role_code, source_id)
+SELECT source_code, is_active, person_id, role_code, source_id
 FROM c
-ON CONFLICT (role_id, person_id, source_id) DO NOTHING;
+ON CONFLICT (role_code, person_id, source_id) DO NOTHING;
 EOF
 
 has_table mwf_coordinators && psql <<EOF
@@ -51,7 +51,7 @@ INSERT INTO coordinator(
   -- comments,
   person_code,
   person_id,
-  -- role_id,
+  -- role_code,
   source_id)
 SELECT
   source, coordinator,
@@ -60,6 +60,6 @@ FROM "${SCHEMA}".mwf_coordinators AS s
 LEFT JOIN person AS c ON c.code=s.coordinator
 LEFT JOIN source AS o ON o.code=s.source
 LEFT JOIN coordinator AS d
-    ON d.person_code=s.coordinator AND d.source_code=s.source
+  ON d.person_code=s.coordinator AND d.source_code=s.source
 WHERE d.id IS NULL;
 EOF
