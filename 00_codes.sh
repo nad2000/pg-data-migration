@@ -114,9 +114,10 @@ SET (description, source)
 EOF
 
 has_table vm_master &&  psql <<EOF
-INSERT INTO vision_matauranga(id, code, framework, description)
-SELECT id, code, framework, description FROM rdf.vm_master
-ON CONFLICT (id) DO NOTHING;
+INSERT INTO vision_matauranga(code, framework, description)
+SELECT code, framework, description FROM "${SCHEMA}".vm_master
+ON CONFLICT (code) DO UPDATE SET (framework, description)
+= ROW (EXCLUDED.framework, EXCLUDED.description);
 EOF
 
 has_table countrycodes && psql <<EOF

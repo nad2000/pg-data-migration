@@ -56,7 +56,7 @@ class Country(models.Model):
 
 
 class VisionMatauranga(models.Model):
-    code = models.CharField(max_length=3, unique=True)
+    code = models.CharField(max_length=3, primary_key=True)
     framework = models.CharField(max_length=255, blank=True, null=True)
     description = models.TextField(blank=True, null=True)
 
@@ -401,8 +401,11 @@ class KeywordedItem(GenericTaggedItemBase, TaggedItemBase):
 class ProposalVisionMatauranga(models.Model):
 
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
-    vision_matauranga = models.ForeignKey(VisionMatauranga, on_delete=models.CASCADE)
+    vision_matauranga = models.ForeignKey(
+        VisionMatauranga, on_delete=models.CASCADE, db_column="vision_matauranga_code"
+    )
     share = models.PositiveSmallIntegerField(default=100, null=True, blank=True)
+    # notes = models.TextField(null=True, blank=True)
 
     class Meta:
         # verbose_name = ""

@@ -6,11 +6,11 @@ has_table ar_vm_preliminary && psql <<EOF
 WITH s AS (
   SELECT vmcode, proposal, share FROM "${SCHEMA}".ar_vm_preliminary
 )
-INSERT INTO proposal_vm(proposal_id, vision_matauranga_id, "share")
-SELECT p.id, vm.id, s.share::integer FROM s
+INSERT INTO proposal_vm(proposal_id, vision_matauranga_code, "share")
+SELECT p.id, vm.code, s.share::integer FROM s
 JOIN vision_matauranga AS vm ON vm.code=s.vmcode
 JOIN proposal AS p ON p."number"=s.proposal
-ON CONFLICT (proposal_id, vision_matauranga_id) DO NOTHING;
+ON CONFLICT (proposal_id, vision_matauranga_code) DO NOTHING;
 EOF
 
 # has_table ar_vm && psql <<EOF
@@ -24,6 +24,26 @@ EOF
 # ON CONFLICT (proposal_id, vision_matauranga_id) DO NOTHING;
 # EOF
 
+has_column ar_vm app_id && psql <<EOF
+WITH s AS (
+  SELECT 'ECS' AS vmcode, proposal, economy_share AS "share" FROM "${SCHEMA}".ar_vm WHERE economy
+  UNION
+  SELECT 'ENS', proposal, environment_share FROM "${SCHEMA}".ar_vm WHERE environment
+  UNION
+  SELECT 'HSW', proposal, health_share FROM "${SCHEMA}".ar_vm WHERE health
+  UNION
+  SELECT 'INK', proposal, knowledge_share FROM "${SCHEMA}".ar_vm WHERE knowledge
+  UNION
+  SELECT 'NA', proposal, 0 FROM "${SCHEMA}".ar_vm WHERE notapply
+)
+INSERT INTO proposal_vm(proposal_id, vision_matauranga_code, "share")
+SELECT p.id, vm.code, s.share::integer FROM s
+JOIN vision_matauranga AS vm ON vm.code=s.vmcode
+JOIN proposal AS p ON p."number"=s.proposal
+ON CONFLICT (proposal_id, vision_matauranga_code) DO UPDATE
+SET "share"=EXCLUDED."share";
+EOF
+
 has_table vm_preliminary && psql <<EOF
 ALTER TABLE "${SCHEMA}".vm_preliminary ADD COLUMN IF NOT EXISTS "share" varchar(255) NULL;
 EOF
@@ -32,11 +52,12 @@ has_table vm_preliminary && psql <<EOF
 WITH s AS (
   SELECT vmcode, proposal, NULL AS share FROM "${SCHEMA}".vm_preliminary
 )
-INSERT INTO proposal_vm(proposal_id, vision_matauranga_id, "share")
-SELECT p.id, vm.id, s.share::integer FROM s
+INSERT INTO proposal_vm(proposal_id, vision_matauranga_code, "share")
+SELECT p.id, vm.code, s.share::integer FROM s
 JOIN vision_matauranga AS vm ON vm.code=s.vmcode
 JOIN proposal AS p ON p."number"=s.proposal
-ON CONFLICT (proposal_id, vision_matauranga_id) DO NOTHING;
+ON CONFLICT (proposal_id, vision_matauranga_code) DO UPDATE
+SET "share"=EXCLUDED."share";
 EOF
 
 has_table visionmatauranga && psql <<EOF
@@ -57,9 +78,10 @@ SELECT id, 'ECS'
 	FROM "${SCHEMA}".visionmatauranga
 	WHERE innovation
 )
-INSERT INTO proposal_vm(proposal_id, vision_matauranga_id, "share")
-SELECT p.id, vm.id, NULL FROM s
+INSERT INTO proposal_vm(proposal_id, vision_matauranga_code, "share")
+SELECT p.id, vm.code, NULL FROM s
 JOIN vision_matauranga AS vm ON vm.code=s.vmcode
 JOIN proposal AS p ON p."number"=s.proposal
-ON CONFLICT (proposal_id, vision_matauranga_id) DO NOTHING;
+ON CONFLICT (proposal_id, vision_matauranga_code) DO UPDATE
+SET "share"=EXCLUDED."share";
 EOF
