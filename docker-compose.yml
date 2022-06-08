@@ -53,7 +53,7 @@ services:
   #     - ./adminer.css:/var/www/html/adminer.css
 
   pgadmin4:
-    image: dpage/pgadmin4
+    image: dpage/pgadmin4:latest
     environment:
       - PGADMIN_DEFAULT_EMAIL=${DEFAULT_EMAIL:-pgadmin4@mailinator.com}
       - PGADMIN_DEFAULT_PASSWORD=${PGPASSWORD:-p455w0rd}
