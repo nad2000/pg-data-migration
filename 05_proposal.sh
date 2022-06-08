@@ -33,8 +33,8 @@ SELECT (
     ||'-'||split_part(\$1, '-', 3)
     ||CASE split_part(\$1, '-', 4)
       WHEN '' THEN ''
-      WHEN 'JPF' THEN '-JPF'
-      WHEN 'JST' THEN '-JST'
+      WHEN 'JPF' THEN '-PD'
+      WHEN 'JST' THEN '-ST'
       ELSE ''
     END
 );
