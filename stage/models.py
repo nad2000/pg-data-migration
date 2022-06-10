@@ -27,6 +27,14 @@ class EventType(models.Model):
         db_table = "event_type"
 
 
+class ContractStatus(models.Model):
+    code = FixedCharField(max_length=3, primary_key=True)
+    description = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "contract_status"
+
+
 class Category(models.Model):
     code = FixedCharField(max_length=3, primary_key=True)
     description = models.CharField(max_length=255, blank=True, null=True)
@@ -725,6 +733,7 @@ class ContractMixin:
 class Contract(ContractMixin, models.Model):
     state = StatusField(null=True, blank=True, choices_name="STATUS")
     number = models.CharField(unique=True, max_length=40)
+    refcode = models.CharField(null=True, blank=True, max_length=40, help_text="IE-Contracts REFCODE")
     year = models.CharField(max_length=4, blank=True, null=True)
     source_code = models.CharField(max_length=255, blank=True, null=True, editable=False)
     source = models.ForeignKey(
@@ -757,25 +766,17 @@ class Contract(ContractMixin, models.Model):
         related_name="supervisors",
     )
     project = models.TextField(blank=True, null=True)
-    # mfroundyr = models.DateTimeField(blank=True, null=True)
     mf_round_yr = models.CharField(
         max_length=4, blank=True, null=True, help_text="MF Funding Round Start"
     )
-    status = models.CharField(
-        max_length=255,
-        blank=True,
-        null=True,
+    status = models.ForeignKey(
+        ContractStatus,
+        on_delete=models.PROTECT,
         help_text="MF Funding Round Start",
-        choices=Choices(
-            ("ASD", "Awaiting start date"),
-            ("COM", "Completed"),
-            ("CUR", "Current "),
-            ("DCL", "Declined"),
-            ("SUS", "Suspended"),
-            ("TER", "Terminated"),
-            ("TRN", "Transferred"),
-            ("WTH", "Withdrawn"),
-        ),
+        null=True,
+        blank=True,
+        related_name="contracts",
+        db_column="status",
     )
     start_date = models.DateField(blank=True, null=True)
     end_date = models.DateField(blank=True, null=True)
@@ -811,6 +812,11 @@ class Contract(ContractMixin, models.Model):
         Panel, blank=True, db_table="panel_contract", related_name="contracts"
     )
 
+    # "ie-contracts"
+    total_amount = models.IntegerField(null=True, blank=True)
+    actual_amount = models.IntegerField(null=True, blank=True)
+    currency = models.IntegerField(null=True, blank=True)
+
     def __str__(self):
         return self.number
 
@@ -825,6 +831,18 @@ simple_history.register(
     history_change_reason_field=models.CharField(max_length=400, null=True),
     bases=[ContractMixin, models.Model],
 )
+
+
+class ContractAmount(models.Model):
+    contract = models.ForeignKey(
+        Contract, on_delete=models.CASCADE, blank=True, null=True, related_name="amounts"
+    )
+    year = models.PositiveSmallIntegerField()
+    amount = models.DecimalField(max_digits=10, decimal_places=4)
+
+    class Meta:
+        db_table = "contract_amount"
+        unique_together = (("contract", "year"),)
 
 
 class ContractAllocation(models.Model):

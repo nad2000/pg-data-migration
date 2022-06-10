@@ -39,6 +39,38 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 # \$$;
 # EOF
 
+has_table contract_status && psql <<EOF
+INSERT INTO contract_status(code, description)
+SELECT abrstatus, status
+FROM "${SCHEMA}".contract_status
+ON CONFLICT (code) DO UPDATE SET description=EXCLUDED.description;
+EOF
+
+sql <<EOF
+WITH s(code, description) AS (VALUES
+            ('ASD', 'Awaiting start date'),
+            ('COM', 'Completed'),
+            ('CUR', 'Current '),
+            ('DCL', 'Declined'),
+            ('SUS', 'Suspended'),
+            ('TER', 'Terminated'),
+            ('TRN', 'Transferred'),
+            ('WTH', 'Withdrawn')
+        )
+INSERT INTO contract_status(code, description)
+SELECT s.code, s.description
+FROM s
+ON CONFLICT (code) DO UPDATE SET description=EXCLUDED.description;
+EOF
+
+has_column contract status && psql <<EOF
+INSERT INTO contract_status(code)
+SELECT DISTINCT status
+FROM "${SCHEMA}".contract
+WHERE status IS NOT NULL
+ON CONFLICT (code) DO NOTHING
+EOF
+
 has_table rcc_master &&  psql <<EOF
 INSERT INTO rcc(rcc, description, source, code)
 SELECT s.rcc, s.description, s.source, s.code

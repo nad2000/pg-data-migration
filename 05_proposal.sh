@@ -23,21 +23,32 @@ EOF
 
 psql <<EOF
 CREATE OR REPLACE FUNCTION new_proposal_number(varchar) RETURNS varchar AS $\$
-SELECT (
-  upper(trim(COALESCE(
-      CASE  WHEN split_part(\$1, '-', 4) IN ('JPF' ,'JST') THEN 'JSP'
-      ELSE split_part(\$1, '-', 4)
-    END, '$DEFAULT_FUND3')))
-    ||'-'||split_part(\$1, '-', 1)
-    ||'-'||split_part(\$1, '-', 2)
-    ||'-'||split_part(\$1, '-', 3)
-    ||CASE split_part(\$1, '-', 4)
-      WHEN '' THEN ''
-      WHEN 'JPF' THEN '-PD'
-      WHEN 'JST' THEN '-ST'
-      ELSE ''
-    END
-);
+WITH parts AS (
+  SELECT
+    split_part(\$1, '-', 1) AS p1,
+    split_part(\$1, '-', 2) AS p2,
+    split_part(\$1, '-', 3) AS p3,
+    split_part(\$1, '-', 4) AS p4,
+    split_part(\$1, '-', 5) AS p5)
+SELECT
+  CASE
+    WHEN p4 IN ('JPF' ,'JST') OR EXISTS (SELECT 1 FROM fund WHERE code3=p4 OR code=p4) THEN (
+    upper(trim(COALESCE(
+        CASE WHEN p4 IN ('JPF' ,'JST') THEN 'JSP'
+        ELSE p4
+      END, '$DEFAULT_FUND3')))
+      ||'-'||p1
+      ||'-'||p2
+      ||'-'||p3
+      ||CASE p4
+        WHEN '' THEN ''
+        WHEN 'JPF' THEN '-PD'
+        WHEN 'JST' THEN '-ST'
+        ELSE ''
+      END)
+    ELSE \$1
+  END
+FROM parts;
 $\$ LANGUAGE SQL;
 EOF
 
