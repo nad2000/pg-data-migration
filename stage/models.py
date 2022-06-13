@@ -733,7 +733,9 @@ class ContractMixin:
 class Contract(ContractMixin, models.Model):
     state = StatusField(null=True, blank=True, choices_name="STATUS")
     number = models.CharField(unique=True, max_length=40)
-    refcode = models.CharField(null=True, blank=True, max_length=40, help_text="IE-Contracts REFCODE")
+    refcode = models.CharField(
+        null=True, blank=True, max_length=40, help_text="IE-Contracts REFCODE"
+    )
     year = models.CharField(max_length=4, blank=True, null=True)
     source_code = models.CharField(max_length=255, blank=True, null=True, editable=False)
     source = models.ForeignKey(
@@ -1284,3 +1286,25 @@ class ContractEvent(models.Model):
 
     class Meta:
         db_table = "contract_event"
+
+
+class Exchange(models.Model):
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
+    proposal = models.ForeignKey(
+        Proposal, on_delete=models.CASCADE, blank=True, null=True, related_name="exchanges"
+    )
+    traveller = models.CharField(max_length=255, blank=True, null=True)
+    country_name = models.CharField(max_length=255, blank=True, null=True)
+    country = models.ForeignKey(
+        Country,
+        db_column="country_code",
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="exchanges",
+    )
+    start_date = models.DateField(blank=True, null=True)
+    duration_days = models.PositiveSmallIntegerField(blank=True, null=True)
+
+    class Meta:
+        db_table = "exchange"
