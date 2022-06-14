@@ -1288,7 +1288,7 @@ class ContractEvent(models.Model):
         db_table = "contract_event"
 
 
-class Exchange(models.Model):
+class ProposalExchange(models.Model):
     proposal_number = models.CharField(max_length=40, blank=True, null=True)
     proposal = models.ForeignKey(
         Proposal, on_delete=models.CASCADE, blank=True, null=True, related_name="exchanges"
@@ -1301,10 +1301,37 @@ class Exchange(models.Model):
         on_delete=models.SET_NULL,
         blank=True,
         null=True,
-        related_name="exchanges",
+        related_name="proposal_exchanges",
     )
     start_date = models.DateField(blank=True, null=True)
     duration_days = models.PositiveSmallIntegerField(blank=True, null=True)
 
     class Meta:
-        db_table = "exchange"
+        db_table = "proposal_exchange"
+        # unique_together = (("proposal", "country", "traveller", "country_name", "start_date"),)
+
+
+class ContractExchange(models.Model):
+    contract = models.ForeignKey(
+        Contract, on_delete=models.CASCADE, blank=True, null=True, related_name="exchanges"
+    )
+    contract_number = models.CharField(max_length=20, blank=True, null=True)
+    duration_days = models.CharField(max_length=255, blank=True, null=True)
+    start_date_value = models.CharField(max_length=255, blank=True, null=True)
+    start_date = models.DateField(blank=True, null=True)
+    country_name = models.CharField(max_length=255, blank=True, null=True)
+    country = models.ForeignKey(
+        Country,
+        db_column="country_code",
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="contract_exchanges",
+    )
+    traveller = models.CharField(max_length=255, blank=True, null=True)
+    reported = models.BooleanField()
+    reporting_notes = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "exchanges"
+        unique_together = (("contract", "country", "traveller", "country_name", "start_date"),)

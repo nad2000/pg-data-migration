@@ -39,6 +39,12 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 # \$$;
 # EOF
 
+psql <<EOF
+CREATE OR REPLACE FUNCTION count_substr(value varchar, sub_str varchar) RETURNS int AS $\$
+SELECT ((CHAR_LENGTH(\$1) - CHAR_LENGTH(REPLACE(\$1, \$2, ''))) / CHAR_LENGTH(\$2))::integer;
+$\$ LANGUAGE sql;
+EOF
+
 has_table contract_status && psql <<EOF
 INSERT INTO contract_status(code, description)
 SELECT abrstatus, status
@@ -46,7 +52,7 @@ FROM "${SCHEMA}".contract_status
 ON CONFLICT (code) DO UPDATE SET description=EXCLUDED.description;
 EOF
 
-sql <<EOF
+psql <<EOF
 WITH s(code, description) AS (VALUES
             ('ASD', 'Awaiting start date'),
             ('COM', 'Completed'),
