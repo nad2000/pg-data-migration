@@ -1333,5 +1333,5 @@ class ContractExchange(models.Model):
     reporting_notes = models.CharField(max_length=255, blank=True, null=True)
 
     class Meta:
-        db_table = "exchanges"
-        unique_together = (("contract", "country", "traveller", "country_name", "start_date"),)
+        db_table = "contract_exchange"
+        # unique_together = (("contract", "country", "traveller", "country_name", "start_date"),)
