@@ -1,5 +1,6 @@
 from django.contrib import admin
 from simple_history.admin import SimpleHistoryAdmin
+
 from . import models
 
 
@@ -222,23 +223,27 @@ class ContractAdmin(SimpleHistoryAdmin):
         extra = 0
         view_on_site = False
         autocomplete_fields = ["person"]
+        classes = ["collapse"]
 
     class AllocationInline(admin.StackedInline):
         model = models.ContractAllocation
         extra = 0
         view_on_site = False
+        classes = ["collapse"]
 
     class PanelAllocationInline(admin.StackedInline):
         model = models.ContractPanelAllocation
         extra = 0
         view_on_site = False
         autocomplete_fields = ["panel"]
+        classes = ["collapse"]
 
     class VisitInline(admin.StackedInline):
         model = models.ContractVisit
         extra = 0
         view_on_site = False
         autocomplete_fields = ["panel"]
+        classes = ["collapse"]
 
     inlines = [TeamInline, AllocationInline, PanelAllocationInline]
 
