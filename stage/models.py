@@ -19,6 +19,14 @@ class FixedCharField(models.Field):
         return "char(%s)" % self.max_length
 
 
+class ReportType(models.Model):
+    code = FixedCharField(max_length=1, primary_key=True)
+    description = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "report_type"
+
+
 class EventType(models.Model):
     code = FixedCharField(primary_key=True, max_length=3)
     description = models.CharField(max_length=255, blank=True, null=True)

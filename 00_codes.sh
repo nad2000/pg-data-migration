@@ -52,6 +52,13 @@ FROM "${SCHEMA}".contract_status
 ON CONFLICT (code) DO UPDATE SET description=EXCLUDED.description;
 EOF
 
+has_table report_type && psql <<EOF
+INSERT INTO report_type(code, description)
+SELECT reptype, reporttype
+FROM "${SCHEMA}".report_type
+ON CONFLICT (code) DO UPDATE SET description=EXCLUDED.description;
+EOF
+
 psql <<EOF
 WITH s(code, description) AS (VALUES
             ('ASD', 'Awaiting start date'),
