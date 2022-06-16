@@ -59,6 +59,14 @@ FROM "${SCHEMA}".report_type
 ON CONFLICT (code) DO UPDATE SET description=EXCLUDED.description;
 EOF
 
+has_table role_type && psql <<EOF
+INSERT INTO role_type(code, name, description)
+SELECT code, "role", description
+FROM "${SCHEMA}".role_type
+ON CONFLICT (code) DO UPDATE
+SET (name, description)=ROW (EXCLUDED.name, EXCLUDED.description);
+EOF
+
 psql <<EOF
 WITH s(code, description) AS (VALUES
             ('ASD', 'Awaiting start date'),

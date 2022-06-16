@@ -27,6 +27,15 @@ class ReportType(models.Model):
         db_table = "report_type"
 
 
+class RoleType(models.Model):
+    code = models.CharField(primary_key=True, max_length=10)
+    name = models.CharField(max_length=255, blank=True, null=True)
+    description = models.CharField(max_length=255, blank=True, null=True)
+
+    class Meta:
+        db_table = "role_type"
+
+
 class EventType(models.Model):
     code = FixedCharField(primary_key=True, max_length=3)
     description = models.CharField(max_length=255, blank=True, null=True)
