@@ -242,10 +242,25 @@ class ContractAdmin(SimpleHistoryAdmin):
         model = models.ContractVisit
         extra = 0
         view_on_site = False
-        autocomplete_fields = ["panel"]
         classes = ["collapse"]
 
-    inlines = [TeamInline, AllocationInline, PanelAllocationInline]
+    class ExchangeInline(admin.StackedInline):
+        model = models.ContractExchange
+        extra = 0
+        view_on_site = False
+        autocomplete_fields = ["country"]
+        exclude = ["contract_number"]
+        classes = ["collapse"]
+
+    class EventInline(admin.StackedInline):
+        model = models.ContractEvent
+        extra = 0
+        view_on_site = False
+        autocomplete_fields = ["from_country", "to_country"]
+        exclude = ["contract_number"]
+        classes = ["collapse"]
+
+    inlines = [TeamInline, AllocationInline, PanelAllocationInline, VisitInline, ExchangeInline]
 
 
 @admin.register(models.CoordinatorRole)
@@ -295,3 +310,21 @@ class PublicationAdmin(admin.ModelAdmin):
         "status",
     ]
     search_fields = ["contract_number"]
+
+
+@admin.register(models.Category)
+class CategoryAdmin(admin.ModelAdmin):
+    list_display = (
+        "code",
+        "description",
+    )
+    search_fields = (
+        "code",
+        "description",
+    )
+
+
+@admin.register(models.Country)
+class CountryAdmin(admin.ModelAdmin):
+    list_display = ["code", "code3", "name"]
+    search_fields = ["name", "code", "code3"]
