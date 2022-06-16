@@ -1346,8 +1346,8 @@ class ContractExchange(models.Model):
         related_name="contract_exchanges",
     )
     traveller = models.CharField(max_length=255, blank=True, null=True)
-    reported = models.BooleanField()
-    reporting_notes = models.CharField(max_length=255, blank=True, null=True)
+    is_reported = models.BooleanField()
+    notes = models.CharField(max_length=255, blank=True, null=True, help_text="Reported notes")
 
     class Meta:
         db_table = "contract_exchange"
