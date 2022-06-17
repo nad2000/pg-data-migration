@@ -510,6 +510,10 @@ has_column contract_reporting reportnotes && psql <<EOF
 ALTER TABLE "${SCHEMA}".contract_reporting RENAME COLUMN reportnotes TO notes;
 EOF
 
+has_column contract_reporting lognote && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract_reporting RENAME COLUMN lognote TO notes;
+EOF
+
 has_column contract_reporting "email date" && psql <<EOF
 ALTER TABLE "${SCHEMA}".contract_reporting RENAME COLUMN "email date" TO datefirstremind;
 EOF
@@ -518,21 +522,40 @@ has_column contract_reporting report_id && psql <<EOF
 ALTER TABLE "${SCHEMA}".contract_reporting RENAME COLUMN report_id TO reportid;
 EOF
 
+has_column contract_reporting repdue && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract_reporting RENAME COLUMN repdue TO reportdue;
+EOF
+
+has_column contract_reporting "requestinfodate" && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract_reporting RENAME COLUMN requestinfodate TO datefirstremind;
+EOF
+
 has_table contract_reporting && psql <<EOF
 -- ALTER TABLE "${SCHEMA}".contract_reporting ADD COLUMN IF NOT EXISTS datefirstremind date;
-ALTER TABLE "${SCHEMA}".contract_reporting ADD COLUMN IF NOT EXISTS "email acknowledgement" varchar(255);
+ALTER TABLE "${SCHEMA}".contract_reporting
+  ADD COLUMN IF NOT EXISTS reportid varchar(255),
+  ADD COLUMN IF NOT EXISTS notes2 text,
+  ADD COLUMN IF NOT EXISTS "email acknowledgement" varchar(255),
+  ADD COLUMN IF NOT EXISTS "exporteddate" date,
+  ADD COLUMN IF NOT EXISTS "duration" integer,
+  ADD COLUMN IF NOT EXISTS "confidential" boolean,
+  ADD COLUMN IF NOT EXISTS "highlight" boolean,
+  ADD COLUMN IF NOT EXISTS "exported" boolean;
 
 INSERT INTO contract_reporting(
   contract_number, report_id,
   period, rep_type, report_due, reported,
   reported_date, assessed, assessed_date,
   exported, exported_date, date_first_remind,
-  assessor, email_acknowledgement, notes, contract_id)
+  assessor, email_acknowledgement, notes, notes2,
+  is_confidential, is_highlighted,
+  contract_id)
 SELECT contract, reportid,
   period, reptype, reportdue, reported,
   reporteddate, assessed, assesseddate,
   exported, exporteddate, datefirstremind,
-  assessor, "email acknowledgement", notes,
+  assessor, "email acknowledgement", notes, notes2,
+  confidential, highlight,
   c.id
 FROM "${SCHEMA}".contract_reporting AS s LEFT JOIN contract AS c ON c."number"=s.contract
 ON CONFLICT (contract_id, contract_number, period, rep_type) DO UPDATE
@@ -540,12 +563,16 @@ SET (report_id,
   period, report_due, reported,
   reported_date, assessed, assessed_date,
   exported, exported_date, date_first_remind,
-  assessor, email_acknowledgement, notes)
+  assessor, email_acknowledgement,
+  is_confidential, is_highlighted,
+  notes, notes2)
 = ROW (EXCLUDED.report_id,
   EXCLUDED.period, EXCLUDED.report_due, EXCLUDED.reported,
   EXCLUDED.reported_date, EXCLUDED.assessed, EXCLUDED.assessed_date,
   EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.date_first_remind,
-  EXCLUDED.assessor, EXCLUDED.email_acknowledgement, EXCLUDED.notes);
+  EXCLUDED.assessor, EXCLUDED.email_acknowledgement,
+  EXCLUDED.is_confidential, EXCLUDED.is_highlighted,
+  EXCLUDED.notes, EXCLUDED.notes2);
 EOF
 
 has_table contract_host && psql <<EOF
@@ -561,7 +588,7 @@ DO UPDATE SET grant_type=EXCLUDED.grant_type;
 EOF
 
 has_table contract_events && psql <<EOF
-INSERT INTO public.contract_event(
+INSERT INTO contract_event(
   id, contract_number, event_no, event_name, city,
   from_country_code3, to_country_code3, start_date, end_date,
   predicted_amount, currency, note,

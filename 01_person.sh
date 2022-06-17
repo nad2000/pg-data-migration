@@ -28,23 +28,42 @@ BEGIN
 END;\$$ LANGUAGE plpgsql;
 EOF
 
-has_table people &&  psql <<EOF
+has_table ar_collaborationpartners &&  psql <<EOF
+UPDATE "${SCHEMA}".ar_collaborationpartners
+SET person_id=person_code(firstname, lastname, initials)
+WHERE (person_id IS NULL OR trim(person_id)='');
+
+INSERT INTO person(
+  code, title, initials, firstname, lastname,
+  label_name, country_name, country_code,
+  email, institution, department, active, publish)
+SELECT
+  s.person_id, s.title, s.initials, s.firstname, s.lastname,
+  s.labelname, s.country, c.code,
+  s.email, s.institution, s.department, false, false
+FROM "${SCHEMA}".ar_collaborationpartners AS s
+LEFT JOIN country AS c ON upper(c.name)=upper(s.country)
+ON CONFLICT (code) DO NOTHING;
+EOF
+
+has_table people && psql <<EOF
 INSERT INTO person(
   code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
-  label_name, source_code, "position", address, delivery, pocode, city, country, phone, extension,
+  label_name, source_code, "position", address, delivery, pocode, city, country_name, country_code, phone, extension,
   fax, phone_pvt, email, institution, department, active, notation, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
   url, date_added, date_changed, "ref_update_request", "date_update_request")
 SELECT
   s.person, s.orc_id, s.activity, s.title, s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
-  s.labelname, s.source, s."position", s.address, s.delivery, s.pocode, s.city, s.country, s.phone, s.extension,
+  s.labelname, s.source, s."position", s.address, s.delivery, s.pocode, s.city, s.country, c.code, s.phone, s.extension,
   s.fax, s.phonepvt, s.email, s.institution, s.department, s.active, s.notation, s.publish, s.rcccomment,
   s.gender, s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
   s.url, s.date_added, s.date_changed, s."ref update request", s."date update request"
 FROM "${SCHEMA}".people AS s
+LEFT JOIN country AS c ON upper(c.name)=upper(s.country)
 ON CONFLICT (code) DO UPDATE
 SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
-  label_name, source_code, "position", address, delivery, pocode, city, country, phone, extension,
+  label_name, source_code, "position", address, delivery, pocode, city, country_name, country_code, phone, extension,
   fax, phone_pvt, email, institution, department, active, notation, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
   url, date_added, date_changed, "ref_update_request", "date_update_request")
@@ -52,7 +71,8 @@ SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly
   EXCLUDED.orcid, EXCLUDED.activity, EXCLUDED.title, EXCLUDED.initials,
   EXCLUDED.firstname, EXCLUDED.lastname, EXCLUDED.salutation, EXCLUDED.friendly_name,
   EXCLUDED.label_name, EXCLUDED.source_code, EXCLUDED."position", EXCLUDED.address,
-  EXCLUDED.delivery, EXCLUDED.pocode, EXCLUDED.city, EXCLUDED.country, EXCLUDED.phone, EXCLUDED.extension,
+  EXCLUDED.delivery, EXCLUDED.pocode, EXCLUDED.city, EXCLUDED.country_name, EXCLUDED.country_code,
+  EXCLUDED.phone, EXCLUDED.extension,
   EXCLUDED.fax, EXCLUDED.phone_pvt, EXCLUDED.email, EXCLUDED.institution, EXCLUDED.department,
   EXCLUDED.active, EXCLUDED.notation, EXCLUDED.publish, EXCLUDED.rcc_comment,
   EXCLUDED.gender, EXCLUDED.maori_descent, EXCLUDED.year_hipd, EXCLUDED.year_hipd_since,
@@ -64,21 +84,23 @@ EOF
 has_table ar_people &&  psql <<EOF
 INSERT INTO person(
   code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
-  label_name, source_code, "position", address, delivery, pocode, city, country, phone, extension,
+  label_name, source_code, "position", address, delivery, pocode, city, country_name, country_code, phone, extension,
   fax, phone_pvt, email, institution, department, active, notation, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
   url, date_added, date_changed, "ref_update_request", "date_update_request")
 SELECT
   s.person, s.orc_id, s.activity, s.title, s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
-  s.labelname, s.source, s."position", s.address, s.delivery, s.pocode, s.city, s.country, s.phone, s.extension,
-  s.fax, s.phonepvt, s.email, s.institution, s.department, s.active, s.notation, s.publish, s.rcccomment,
+  s.labelname, s.source, s."position", s.address, s.delivery, s.pocode, s.city, s.country, c.code, s.phone, s.extension,
+  s.fax, s.phonepvt, s.email, s.institution, s.department, s.active, s.notation, s.publish, s.rcccomment,:
   s.gender, s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
   s.url, s.date_added, s.date_changed, s."ref update request", s."date update request"
 FROM "${SCHEMA}".ar_people AS s
+LEFT JOIN country AS c ON upper(c.name)=upper(s.country)
 LEFT JOIN person AS d ON d.code=s.person AND d.date_changed>s.date_changed
 ON CONFLICT (code) DO UPDATE
 SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
-  label_name, source_code, "position", address, delivery, pocode, city, country, phone, extension,
+  label_name, source_code, "position", address, delivery, pocode, city,
+  country_name, country_code, phone, extension,
   fax, phone_pvt, email, institution, department, active, notation, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
   url, date_added, date_changed, "ref_update_request", "date_update_request")
@@ -86,7 +108,8 @@ SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly
   EXCLUDED.orcid, EXCLUDED.activity, EXCLUDED.title, EXCLUDED.initials,
   EXCLUDED.firstname, EXCLUDED.lastname, EXCLUDED.salutation, EXCLUDED.friendly_name,
   EXCLUDED.label_name, EXCLUDED.source_code, EXCLUDED."position", EXCLUDED.address,
-  EXCLUDED.delivery, EXCLUDED.pocode, EXCLUDED.city, EXCLUDED.country, EXCLUDED.phone, EXCLUDED.extension,
+  EXCLUDED.delivery, EXCLUDED.pocode, EXCLUDED.city,
+  EXCLUDED.country_name, EXCLUDED.country_code, EXCLUDED.phone, EXCLUDED.extension,
   EXCLUDED.fax, EXCLUDED.phone_pvt, EXCLUDED.email, EXCLUDED.institution, EXCLUDED.department,
   EXCLUDED.active, EXCLUDED.notation, EXCLUDED.publish, EXCLUDED.rcc_comment,
   EXCLUDED.gender, EXCLUDED.maori_descent, EXCLUDED.year_hipd, EXCLUDED.year_hipd_since,
@@ -94,7 +117,6 @@ SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly
   EXCLUDED.url, EXCLUDED.date_added, EXCLUDED.date_changed, EXCLUDED."ref_update_request",
   EXCLUDED."date_update_request");
 EOF
-
 
 has_table author &&  psql <<EOF
 INSERT INTO author(
@@ -132,7 +154,7 @@ INSERT INTO person(
   label_name, gender, maori_descent,
   date_of_birth,
   work_phone, home_phone, mobile_phone,
-  postal_address, city, postcode, country, home_address,
+  postal_address, city, postcode, country_name, country_code, home_address,
   phd_date, phd_years_since, phd_exemption_requested, phd_exemption_granted, phd_exemption_reason,
   residency_status, residency_years, degree_year,
   active, publish, "marsden_newsletter", "ref_update_request"
@@ -141,7 +163,7 @@ SELECT DISTINCT ON (s.person_id)
   s.person_id, s.person_title, s.initials, s.first_name, s.family_name, s.other_names,
   s.label_name, s.gender, s.maori,
   s.dobirth, s.work_phone, s.home_phone, s.mobile_phone,
-  s.postal_address, s.city, s.postcode, s.country, s.home_address,
+  s.postal_address, s.city, s.postcode, s.country, c.code, s.home_address,
   CASE
     WHEN s.phd_date IS NULL OR trim(s.phd_date)='' THEN NULL::date
     WHEN pg_typeof(s.phd_date)='character varying'::regtype THEN to_date(s.phd_date::varchar, 'DD/MM/YYYY')
@@ -151,6 +173,7 @@ SELECT DISTINCT ON (s.person_id)
   s.residency_status, s.residency_years, s.degree_year,
   true, true, false, false
 FROM "${SCHEMA}".ar_persons AS s
+LEFT JOIN country AS c ON upper(c.name)=upper(s.country)
 WHERE s.person_id IS NOT NULL AND trim(s.person_id) != ''
 ORDER BY s.person_id, s.phd_date DESC
 ON CONFLICT (code) DO UPDATE
@@ -159,7 +182,8 @@ SET (
   label_name, gender, maori_descent,
   date_of_birth,
   work_phone, home_phone, mobile_phone,
-  postal_address, city, postcode, country, home_address,
+  postal_address, city, postcode,
+  country_name, country_code, home_address,
   phd_date, phd_years_since, phd_exemption_requested, phd_exemption_granted, phd_exemption_reason,
   residency_status, residency_years, degree_year
 ) = ROW (
@@ -167,7 +191,8 @@ SET (
   EXCLUDED.label_name, EXCLUDED.gender, EXCLUDED.maori_descent,
   EXCLUDED.date_of_birth,
   EXCLUDED.work_phone, EXCLUDED.home_phone, EXCLUDED.mobile_phone,
-  EXCLUDED.postal_address, EXCLUDED.city, EXCLUDED.postcode, EXCLUDED.country, EXCLUDED.home_address,
+  EXCLUDED.postal_address, EXCLUDED.city, EXCLUDED.postcode,
+  EXCLUDED.country_name, EXCLUDED.country_code, EXCLUDED.home_address,
   EXCLUDED.phd_date, EXCLUDED.phd_years_since, EXCLUDED.phd_exemption_requested, EXCLUDED.phd_exemption_granted, EXCLUDED.phd_exemption_reason,
   EXCLUDED.residency_status, EXCLUDED.residency_years, EXCLUDED.degree_year
 );

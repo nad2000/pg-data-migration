@@ -855,3 +855,14 @@ SET (proposal_number, country_name, role_code, app_status, source_code)
   EXCLUDED.proposal_number, EXCLUDED.country_name, EXCLUDED.role_code,
   EXCLUDED.app_status, EXCLUDED.source_code);
 EOF
+
+has_table ar_collaborationpartners &&  psql <<EOF
+INSERT INTO collaboration_partner(
+  role_code, app_status, person_id, proposal_id)
+SELECT s.rolecode, s.app_status, p.id, pr.id
+FROM "${SCHEMA}".ar_collaborationpartners AS s
+LEFT JOIN person AS p ON p.code=s.person_id
+LEFT JOIN proposal AS pr ON pr."number"=s.proposal
+ON CONFLICT (person_id, proposal_id) DO UPDATE
+SET (role_code, app_status) = ROW (EXCLUDED.role_code, EXCLUDED.app_status);
+EOF

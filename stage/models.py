@@ -243,7 +243,7 @@ class Person(models.Model):
     work_phone = models.CharField(max_length=120, blank=True, null=True)
     home_phone = models.CharField(max_length=80, blank=True, null=True)
     mobile_phone = models.CharField(max_length=80, blank=True, null=True)
-    email = models.CharField(max_length=50, blank=True, null=True)
+    email = models.CharField(max_length=60, blank=True, null=True)
     institution = models.CharField(max_length=120, blank=True, null=True)
     department = models.CharField(max_length=120, blank=True, null=True)
     active = models.BooleanField()
@@ -252,17 +252,17 @@ class Person(models.Model):
     rcc_comment = models.TextField(blank=True, null=True)
     gender = models.CharField(max_length=1, blank=True, null=True)
     date_of_birth = models.DateField(null=True, blank=True)
-    maori_descent = models.BooleanField()
+    maori_descent = models.BooleanField(null=True, blank=True)
     year_hipd = models.IntegerField(blank=True, null=True)
     year_hipd_since = models.IntegerField(blank=True, null=True)
-    marsden_newsletter = models.BooleanField()
+    marsden_newsletter = models.BooleanField(null=True, blank=True)
     year_added = models.IntegerField(blank=True, null=True)
     use_when = models.CharField(max_length=20, blank=True, null=True)
     url = models.CharField(max_length=150, blank=True, null=True)
-    date_added = models.DateTimeField(blank=True, null=True)
+    date_added = models.DateField(blank=True, null=True)
     date_changed = models.DateTimeField(blank=True, null=True)
-    ref_update_request = models.BooleanField()
-    date_update_request = models.DateTimeField(blank=True, null=True)
+    ref_update_request = models.BooleanField(null=True, blank=True)
+    date_update_request = models.DateField(blank=True, null=True)
     rccs = models.ManyToManyField("Rcc", through=PersonRcc)
     ethnicities = models.ManyToManyField("Ethnicity", through=PersonEthnicity)
     iwies = models.ManyToManyField(Iwi, through=PersonIwi)
@@ -270,10 +270,19 @@ class Person(models.Model):
     postal_address = models.TextField(blank=True, null=True)
     city = models.CharField(max_length=100, blank=True, null=True)
     postcode = models.CharField(max_length=40, blank=True, null=True)
-    country = models.CharField(max_length=200, blank=True, null=True)
+    # country = models.CharField(max_length=200, blank=True, null=True)
+    country_name = models.CharField(max_length=200, blank=True, null=True, editable=False)
+    country = models.ForeignKey(
+        Country,
+        db_column="country_code",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="+",
+    )
     home_address = models.TextField(blank=True, null=True)
 
-    phd_date = models.DateTimeField(blank=True, null=True)
+    phd_date = models.DateField(blank=True, null=True)
     phd_years_since = models.IntegerField(blank=True, null=True)
     phd_exemption_requested = models.BooleanField(blank=True, null=True, default=False)
     phd_exemption_granted = models.BooleanField(blank=True, null=True, default=False)
@@ -733,7 +742,7 @@ class ProposalPerson(models.Model):
     home_phone = models.CharField(max_length=80, blank=True, null=True)
     mobile_phone = models.CharField(max_length=80, blank=True, null=True)
     email_address = models.CharField(max_length=240, blank=True, null=True)
-    phd_date = models.DateTimeField(blank=True, null=True)
+    phd_date = models.DateField(blank=True, null=True)
     phd_years_since = models.IntegerField(blank=True, null=True)
     phd_exemption_requested = models.BooleanField(blank=True, null=True)
     phd_exemption_granted = models.BooleanField(blank=True, null=True)
@@ -747,7 +756,7 @@ class ProposalPerson(models.Model):
     residency_status = models.CharField(max_length=32, blank=True, null=True)
     residency_years = models.IntegerField(blank=True, null=True)
     gender = models.CharField(max_length=4, blank=True, null=True)
-    dobirth = models.DateTimeField(blank=True, null=True)
+    dobirth = models.DateField(blank=True, null=True)
     degree_year = models.CharField(max_length=16, blank=True, null=True)
     maori = models.BooleanField(blank=True, null=True)
     ethnicity1 = models.IntegerField(blank=True, null=True)
@@ -901,15 +910,15 @@ class ContractAllocation(models.Model):
         ),
     )
     allocation = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
-    contract_yr = models.DateTimeField(blank=True, null=True)
-    financial_yr = models.DateTimeField(blank=True, null=True)
-    report_due = models.DateTimeField(blank=True, null=True)
+    contract_yr = models.DateField(blank=True, null=True)
+    financial_yr = models.DateField(blank=True, null=True)
+    report_due = models.DateField(blank=True, null=True)
     reported = models.BooleanField()
-    reported_date = models.DateTimeField(blank=True, null=True)
+    reported_date = models.DateField(blank=True, null=True)
     assessed = models.BooleanField()
-    assessed_date = models.DateTimeField(blank=True, null=True)
+    assessed_date = models.DateField(blank=True, null=True)
     exported = models.BooleanField()
-    exported_date = models.DateTimeField(blank=True, null=True)
+    exported_date = models.DateField(blank=True, null=True)
     duration = models.IntegerField(blank=True, null=True)
 
     class Meta:
@@ -1208,17 +1217,21 @@ class ContractReporting(models.Model):
             ("L", "Follow up"),
         ),
     )
-    report_due = models.DateTimeField(blank=True, null=True)
-    reported = models.BooleanField()
-    reported_date = models.DateTimeField(blank=True, null=True)
-    assessed = models.BooleanField()
-    assessed_date = models.DateTimeField(blank=True, null=True)
-    exported = models.BooleanField()
-    exported_date = models.DateTimeField(blank=True, null=True)
-    date_first_remind = models.DateTimeField(blank=True, null=True)
+    report_due = models.DateField(blank=True, null=True)
+    # request_info_date = models.DateField(blank=True, null=True, help_text="Date that RO/applicants is first emailed for more information")
+    reported = models.BooleanField(blank=True, null=True)
+    reported_date = models.DateField(blank=True, null=True)
+    assessed = models.BooleanField(blank=True, null=True)
+    assessed_date = models.DateField(blank=True, null=True)
+    exported = models.BooleanField(blank=True, null=True)
+    exported_date = models.DateField(blank=True, null=True)
+    date_first_remind = models.DateField(blank=True, null=True)
     assessor = models.CharField(max_length=255, blank=True, null=True)
     email_acknowledgement = models.CharField(max_length=255, blank=True, null=True)
+    is_confidential = models.BooleanField(default=False)
+    is_highlighted = models.BooleanField(default=False)
     notes = models.TextField(blank=True, null=True)
+    notes2 = models.TextField(blank=True, null=True)
 
     class Meta:
         db_table = "contract_reporting"
@@ -1370,3 +1383,28 @@ class ContractExchange(models.Model):
     class Meta:
         db_table = "contract_exchange"
         # unique_together = (("contract", "country", "traveller", "country_name", "start_date"),)
+
+
+class CollaborationPartner(models.Model):
+    person = models.ForeignKey(
+        Person,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="collaboration_partners",
+    )
+    role_code = models.IntegerField(blank=True, null=True)
+    app_status = models.CharField(
+        max_length=20, blank=True, null=True, choices=Choices("Archived", "Released")
+    )
+    proposal = models.ForeignKey(
+        Proposal,
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="collaboration_partners",
+    )
+
+    class Meta:
+        db_table = "collaboration_partner"
+        unique_together = (("person", "proposal"),)

@@ -58,8 +58,9 @@ class PersonAdmin(admin.ModelAdmin):
         "friendly_name",
         "label_name",
     ]
-    autocomplete_fields = ["source"]
+    autocomplete_fields = ["country", "source"]
     exclude = ["email"]
+    readonly_fields = ["country_name"]
 
     class PersonEmailAddressInline(admin.StackedInline):
         model = models.PersonEmailAddress
