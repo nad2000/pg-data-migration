@@ -474,6 +474,52 @@ SET (
   EXCLUDED.contract_id, EXCLUDED.person_id);
 EOF
 
+if has_table teamsplit_merged ; then
+  psql -a << EOF
+ALTER TABLE "${SCHEMA}".teamsplit_merged
+  ADD COLUMN IF NOT EXISTS firstname varchar(255),
+  ADD COLUMN IF NOT EXISTS lastname varchar(255),
+  ADD COLUMN IF NOT EXISTS is_postdoc boolean,
+  ADD COLUMN IF NOT EXISTS name varchar(255);
+
+WITH pp AS (
+    SELECT
+      s.id,
+      replace(trim(investigator), '  ', ' ') AS name,
+      person AS code
+    FROM "${SCHEMA}".teamsplit_merged AS s LEFT JOIN person AS p ON p.code=person
+    WHERE (person IS NULL OR trim(person)='' OR p.id IS NULL) AND investigator IS NOT NULL
+), ppp AS (
+    SELECT
+      id, code, name,
+      CASE
+        WHEN count_substr(name, ',')>0 THEN trim(split_part(name,',',1))
+        ELSE trim(split_part(name,' ',-1))
+      END AS lastname,
+      CASE
+        WHEN count_substr(name, ',')>0 THEN trim(split_part(name,' ',-1))
+        ELSE trim(split_part(name,' ',-2))
+      END AS firstname
+    FROM pp)
+UPDATE "${SCHEMA}".teamsplit_merged AS tm
+SET (name, firstname, lastname, is_postdoc, person)
+= ROW (
+  ppp.name,
+  ppp.firstname,
+  ppp.lastname,
+  ppp.name ~* 'dr[\. ]',
+  CASE
+    WHEN ppp.code IS NULL THEN
+      person_code(ppp.firstname, ppp.lastname, ppp.firstname)
+    ELSE ppp.code
+  END)
+FROM ppp
+WHERE tm.id=ppp.id AND ppp.firstname IS NOT NULL AND ppp.firstname IS NOT NULL
+  AND trim(ppp.firstname)!='' AND trim(ppp.firstname)!='';
+EOF
+
+fi
+
 has_table contract_visits && psql <<EOF
 INSERT INTO contract_visit(
   contract_number, proposed_on, visited,

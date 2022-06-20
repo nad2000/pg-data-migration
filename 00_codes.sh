@@ -447,4 +447,44 @@ INSERT INTO country (code, code3, name, num, itu, fips, ioc, fifa, ds, wmo, gaul
   ('ZM', 'ZMB', 'Zambia', 894, 'ZMB', 'ZA', 'ZAM', 'ZAM', 'Z', 'ZB', 270, 'za', '260', 'Yes'),
   ('ZW', 'ZWE', 'Zimbabwe', 716, 'ZWE', 'ZI', 'ZIM', 'ZIM', 'ZW', 'ZW', 271, 'rh', '263', 'Yes')
 ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO contract_status (code, description) VALUES
+  ('CXL', NULL),
+  ('ASD', 'Awaiting start date'),
+  ('COM', 'Completed'),
+  ('CUR', 'Current '),
+  ('DCL', 'Declined'),
+  ('SUS', 'Suspended'),
+  ('TER', 'Terminated'),
+  ('TRN', 'Transferred'),
+  ('WTH', 'Withdrawn')
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO role_type(code, name, description) VALUES
+  ('AC', 'Added collaborator', 'For collaborators added during the course of the contract (not part of original proposal)'),
+  ('CC', 'Cost Chair', NULL),
+  ('CO', 'Collaborator', 'Collaborator which is part of original application'),
+  ('DE', 'Delegate', NULL),
+  ('NP', 'New Zealand PI', 'For New Zealand PI, if contract PI is an internation person'),
+  ('PD', 'Postdoc', NULL),
+  ('PG', 'Postgraduate Student', NULL),
+  ('PI', 'Principal Investigator', NULL),
+  ('SP', 'Sponsor', NULL),
+  ('SU', 'Supervisor', NULL),
+  ('WP', 'Workshop Participant', NULL),
+  ('AI', 'Associate investigator', NULL),
+  ('MT', 'Mentor', NULL),
+  ('OT', 'Other', NULL),
+  ('RA', 'Research assistant', NULL),
+  ('SC', 'Subcontractor', NULL)
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO vision_matauranga (code, framework, description) VALUES
+  ('ECS', 'Indigenous Innovation', 'Contributing to Economic Growth through Distinctive R&D.  New Zealand needs its businesses and for-profit enterprises to perform at an optimum level and contribute to economic growth. This theme concerns the development of distinctive products, processes, systems and services from Māori knowledge, resources and people. Of particular interest are products that may be distinctive in the international marketplace.'),
+  ('ENS', 'Taiao', 'Achieving Environmental Sustainability through Iwi and Hapū relationships with land and sea.  Like all communities, Māori communities aspire to live in sustainable communities dwelling in healthy environments. Much general environmental research is relevant to Māori. Distinctive environmental research arising in Māori communities relates to the expression of iwi and hapū knowledge, culture and experience – including Kaitiakitanga - in New Zealand land and seascapes.'),
+  ('HSW', 'Hauora/Oranga', 'Improving Māori Health and Social Well-being.  Distinctive challenges to Māori health and social well-being continue to arise within Māori communities disadvantaging them in relation to the general population. Research is needed to meet these ongoing needs.'),
+  ('INK', 'Mātauranga', 'Exploring Indigenous Knowledge and RS&T.  This exploratory theme aims to develop a body of knowledge, as a contribution to RS&T, at the interface between indigenous knowledge including mātauranga Māori – and research, science and technology.'),
+  ('NA', 'Not Applicable', NULL),
+  ('000', 'Did Not Answer', NULL)
+ON CONFLICT (code) DO NOTHING;
 EOF

@@ -31,7 +31,7 @@ class ReportType(models.Model):
 
 
 class RoleType(models.Model):
-    code = models.CharField(primary_key=True, max_length=10)
+    code = FixedCharField(primary_key=True, max_length=2)
     name = models.CharField(max_length=255, blank=True, null=True)
     description = models.CharField(max_length=255, blank=True, null=True)
 
@@ -274,7 +274,7 @@ class Person(models.Model):
     country_name = models.CharField(max_length=200, blank=True, null=True, editable=False)
     country = models.ForeignKey(
         Country,
-        db_column="country_code",
+        db_column="country",
         on_delete=models.CASCADE,
         blank=True,
         null=True,
@@ -944,7 +944,8 @@ class ContractTeam(models.Model):
     period = models.IntegerField(blank=True, null=True)
     contract_date = models.DateField(blank=True, null=True)
     code = models.IntegerField(blank=True, null=True)
-    # person_code = models.CharField(max_length=7, blank=True, null=True)
+    # person_code = models.CharField(max_length=7, blank=True, null=True, editable=False)
+    person_name = models.CharField(max_length=255, blank=True, null=True, editable=False)
     person = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
@@ -952,23 +953,27 @@ class ContractTeam(models.Model):
         blank=True,
         related_name="contract_teams",
     )
-    role = models.CharField(
-        max_length=2,
+    source = models.ForeignKey(
+        RoleType,
+        on_delete=models.CASCADE,
+        related_name="contract_teams",
+        null=True,
+        blank=True,
+        db_column="role",
+    )
+    institution = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    is_postdoc = models.BooleanField(blank=True, null=True)
+    fte = models.FloatField(blank=True, null=True, help_text="Full Time Equivalent")
+    country_name = models.CharField(max_length=200, blank=True, null=True, editable=False)
+    country = models.ForeignKey(
+        Country,
+        db_column="country",
+        on_delete=models.CASCADE,
         blank=True,
         null=True,
-        choices=Choices(
-            ("PG", "Postgraduate student"),
-            ("AI", "Associate investigator"),
-            ("PD", "Postdoc"),
-            ("MT", "Mentor"),
-            ("OT", "Other"),
-            ("SC", "Subcontractor"),
-            ("PI", "Principal investigator"),
-            ("RA", "Research assistant"),
-        ),
+        related_name="contract_teams",
     )
-    is_postdoc = models.BooleanField()
-    fte = models.FloatField(blank=True, null=True, help_text="Full Time Equivalent")
+    notes = models.TextField(null=True, blank=True)
 
     class Meta:
         db_table = "contract_team"
@@ -1276,7 +1281,7 @@ class CollaboratorCountry(models.Model):
     country_name = models.CharField(max_length=50, blank=True, null=True, editable=False)
     country = models.ForeignKey(
         Country,
-        db_column="country_code",
+        db_column="country",
         on_delete=models.CASCADE,
         blank=True,
         null=True,
@@ -1345,7 +1350,7 @@ class ProposalExchange(models.Model):
     country_name = models.CharField(max_length=255, blank=True, null=True, editable=False)
     country = models.ForeignKey(
         Country,
-        db_column="country_code",
+        db_column="country",
         on_delete=models.SET_NULL,
         blank=True,
         null=True,
@@ -1370,7 +1375,7 @@ class ContractExchange(models.Model):
     country_name = models.CharField(max_length=255, blank=True, null=True, editable=False)
     country = models.ForeignKey(
         Country,
-        db_column="country_code",
+        db_column="country",
         on_delete=models.SET_NULL,
         blank=True,
         null=True,
