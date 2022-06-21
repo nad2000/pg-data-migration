@@ -169,6 +169,15 @@ class ProposalAdmin(SimpleHistoryAdmin):
         "seo_keywords",
     ]
     search_fields = ["number", "project"]
+    readonly_fields = [
+        "portal_number",
+        "source_code",
+        "principal_code",
+        "coordinator_code",
+        "panel_list",
+        "keyword_list",
+        "seo_keyword_list",
+    ]
 
     class TeamInline(admin.StackedInline):
         model = models.ProposalTeam

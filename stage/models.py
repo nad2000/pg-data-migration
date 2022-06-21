@@ -564,7 +564,7 @@ class Proposal(ProposalMixin, models.Model):
     panels = models.ManyToManyField(
         Panel, blank=True, db_table="panel_proposal", related_name="proposals"
     )
-    panel_list = models.CharField(max_length=30, blank=True, null=True)
+    panel_list = models.CharField(max_length=30, blank=True, null=True, editable=False)
 
     funds_requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
     notation = models.TextField(blank=True, null=True)
@@ -577,8 +577,8 @@ class Proposal(ProposalMixin, models.Model):
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
     keywords = TaggableManager(verbose_name="Keywords", through=KeywordedItem, blank=True)
-    keyword_list = models.CharField(max_length=255, blank=True, null=True)
-    seo_keyword_list = models.CharField(max_length=800, blank=True, null=True)
+    keyword_list = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    seo_keyword_list = models.CharField(max_length=800, blank=True, null=True, editable=False)
     seo_keywords = models.ManyToManyField(
         Keyword, verbose_name="SEO Keywords", db_table="proposal_seo_keyword", related_name="+"
     )
@@ -836,13 +836,13 @@ class Contract(ContractMixin, models.Model):
     seos = models.ManyToManyField(
         Seo, blank=True, db_table="contract_seo", related_name="contracts"
     )
-    seo_list = models.CharField(max_length=255, blank=True, null=True)
+    seo_list = models.CharField(max_length=255, blank=True, null=True, editable=False)
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
-    keyword_list = models.CharField(max_length=255, blank=True, null=True)
+    keyword_list = models.CharField(max_length=255, blank=True, null=True, editable=False)
     keywords = TaggableManager(verbose_name="Keywords", through=KeywordedItem)
     # fund = models.CharField(max_length=4, blank=True, null=True)
-    seo_keyword_list = models.CharField(max_length=800, blank=True, null=True)
+    seo_keyword_list = models.CharField(max_length=800, blank=True, null=True, editable=False)
     seo_keywords = models.ManyToManyField(
         Keyword, verbose_name="SEO Keywords", db_table="contract_seo_keyword", related_name="+"
     )
