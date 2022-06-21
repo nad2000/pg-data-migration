@@ -51,6 +51,12 @@ SELECT
   END
 FROM parts;
 $\$ LANGUAGE SQL;
+
+CREATE OR REPLACE FUNCTION proposal_year(varchar) RETURNS varchar AS $\$
+  WITH yy AS (SELECT split_part(\$1, '-', 2) AS yy)
+  SELECT CASE WHEN yy ~ '[89][0-9]' THEN '19' ELSE '20' END || yy AS year
+  FROM yy LIMIT 1;
+$\$ LANGUAGE SQL;
 EOF
 
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='app_id' AND table_schema='${SCHEMA}'" | while read -r table
@@ -167,7 +173,7 @@ SELECT DISTINCT ON (s.proposal)
   p.id AS principal_id, s.principal,
   f.id AS fund_id,
   o.id,
-  COALESCE(app_year, m.year) AS year
+  COALESCE(app_year, m.year, proposal_year(s.proposal)) AS year
 FROM s
 LEFT JOIN person AS c ON c.code=s.coordinator
 LEFT JOIN person AS p ON p.code=s.principal
@@ -236,7 +242,7 @@ SELECT DISTINCT ON (s.proposal)
   p.id AS principal_id,
   f.id AS fund_id,
   o.id,
-  m.year
+  COALESCE(m.year, proposal_year(s.proposal))
 FROM proposals AS s
 JOIN person AS c ON c.code=s.coordinator
 JOIN person AS p ON p.code=s.principal
@@ -393,7 +399,7 @@ SELECT DISTINCT ON (s.proposal)
   s.principal AS principal_code,
   f.id AS fund_id,
   o.id,
-  COALESCE(m.year, s.year),
+  COALESCE(m.year, s.year, proposal_year(s.proposal))
   s.seo_keywords,
   s.fund_period,
   s.catalyst_stream,
