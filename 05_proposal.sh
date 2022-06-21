@@ -114,15 +114,15 @@ done
 has_column ar_proposal_full panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_full RENAME COLUMN  panel TO panels"
 has_column ar_proposal_preliminary panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_preliminary RENAME COLUMN  panel TO panels"
 
-has_table ar_proposal_full && has_table ar_proposal_preliminary && psql  <<EOF
+has_table ar_proposal_full && has_table ar_proposal_preliminary && psql <<EOF
 ALTER TABLE "${SCHEMA}".ar_proposal_preliminary
 ADD COLUMN IF NOT EXISTS app_year varchar(100),
 ADD COLUMN IF NOT EXISTS abstract varchar(100),
 ADD COLUMN IF NOT EXISTS "portal proposal id" varchar(100);
 
 ALTER TABLE "${SCHEMA}".ar_proposal_full
-ADD COLUMN IF NOT EXISTS abstract varchar(100),
-ADD COLUMN IF NOT EXISTS "portal proposal id" varchar(100);
+  ADD COLUMN IF NOT EXISTS abstract varchar(100),
+  ADD COLUMN IF NOT EXISTS "portal proposal id" varchar(100);
 
 WITH s AS (
   SELECT
@@ -174,7 +174,7 @@ LEFT JOIN ${PROPOSAL_MASTER} AS m ON m.proposal=s.proposal
 LEFT JOIN source AS o ON o.code=m.source
 LEFT JOIN fund AS f ON f.code=s.fund
 ORDER BY s.proposal -- , s.precenece DESC
-/*ON CONFLICT ("number") DO UPDATE
+ON CONFLICT ("number") DO UPDATE
 SET (
   state, "number", project, decision, active, panel_list,
   category, keyword_list, summary, abstract,
@@ -193,7 +193,7 @@ SET (
   EXCLUDED.principal_id,
   EXCLUDED.fund_id,
   EXCLUDED.source_id,
-  EXCLUDED.year);*/
+  EXCLUDED.year);
 EOF
 
 has_table proposal_full && has_table proposal_preliminary && psql  <<EOF

@@ -419,11 +419,13 @@ INSERT INTO contract_allocation(
   "period", rep_type, allocation, contract_yr, financial_yr,
   report_due, reported, reported_date, assessed, assessed_date,
   exported, exported_date, duration, contract_id, contract_number)
-SELECT "period", reptype, allocation, contractyr, financialyr,
+SELECT DISTINCT ON (s.contract, s."period", s.reptype)
+  "period", reptype, allocation, contractyr, financialyr,
   reportdue, reported, reporteddate, assessed, assesseddate,
   exported, exporteddate, s.duration, c.id, s.contract
 FROM "${SCHEMA}".contract_allocations AS s LEFT JOIN contract AS c
   ON c.number=s.contract
+ORDER BY s.contract, s."period", s.reptype, s.recno DESC
 ON CONFLICT (contract_id, contract_number, period, rep_type) DO UPDATE
 SET (allocation, contract_yr, financial_yr,
   report_due, reported, reported_date, assessed, assessed_date,
