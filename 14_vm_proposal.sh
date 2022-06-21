@@ -75,6 +75,12 @@ SET "share"=EXCLUDED."share";
 EOF
 
 has_table visionmatauranga && psql <<EOF
+ALTER TABLE  "${SCHEMA}".visionmatauranga ALTER COLUMN id TYPE varchar(40);
+
+UPDATE "${SCHEMA}".visionmatauranga
+SET id='${DEFAULT_FUND3}-'||id
+WHERE id ~ '^[0-9][0-9]';
+
 WITH s AS (
 SELECT id AS proposal, 'ENS' AS vmcode
         FROM "${SCHEMA}".visionmatauranga

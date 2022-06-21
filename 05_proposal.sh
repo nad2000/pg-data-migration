@@ -46,6 +46,7 @@ SELECT
         WHEN 'JST' THEN '-ST'
         ELSE ''
       END)
+    WHEN p4='' THEN '$DEFAULT_FUND3'||'-'||p1||'-'||p2||'-'||p3
     ELSE \$1
   END
 FROM parts;
@@ -92,7 +93,7 @@ done
 # Adjust the proposal number:
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='proposal' AND table_schema='${SCHEMA}'" | while read -r table
 do
-  [ -n "${table}" ] && ! has_column "${table}" app_id && psql <<EOF
+  [ -n "${table}" ] && ! has_column "${table}" app_id && psql -a <<EOF
 ALTER TABLE  "${SCHEMA}"."${table}"
 ALTER COLUMN proposal TYPE varchar(40);
 
