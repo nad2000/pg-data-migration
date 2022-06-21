@@ -19,6 +19,7 @@ class SourceAdmin(admin.ModelAdmin):
         "legal_name",
         "is_active",
     )
+    autocomplete_fields = ["coordinator"]
     search_fields = ["code", "legal_name"]
 
 

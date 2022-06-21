@@ -455,7 +455,7 @@ class ProposalVisionMatauranga(models.Model):
     proposal_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
     vision_matauranga = models.ForeignKey(
-        VisionMatauranga, on_delete=models.CASCADE, db_column="vision_matauranga_code"
+        VisionMatauranga, on_delete=models.CASCADE, db_column="vision_matauranga"
     )
     share = models.PositiveSmallIntegerField(default=100, null=True, blank=True)
 
@@ -1084,7 +1084,7 @@ class CoordinatorRole(models.Model):
     code = FixedCharField(max_length=3, primary_key=True)
     description = models.CharField(max_length=255, blank=True, null=True)
     funds = models.ManyToManyField(
-        Fund, blank=True, db_table="coordinator_role_fund", related_name="coordinator_roles"
+        Fund, blank=True, related_name="coordinator_roles", through="CoordinatorRoleFund"
     )
 
     def __str__(self):
@@ -1092,6 +1092,17 @@ class CoordinatorRole(models.Model):
 
     class Meta:
         db_table = "coordinator_role"
+
+
+class CoordinatorRoleFund(models.Model):
+    coordinator_role = models.ForeignKey(
+        CoordinatorRole, db_column="coordinator_role", on_delete=models.CASCADE
+    )
+    fund = models.ForeignKey(Fund, on_delete=models.CASCADE)
+
+    class Meta:
+        db_table = "coordinator_role_fund"
+        unique_together = (("coordinator_role", "fund"),)
 
 
 class Coordinator(models.Model):
@@ -1114,7 +1125,7 @@ class Coordinator(models.Model):
         null=True,
         blank=True,
         related_name="coordinators",
-        db_column="role_code",
+        db_column="role",
     )
     is_active = models.BooleanField(blank=True, null=True)
     comments = models.CharField(max_length=255, blank=True, null=True)
@@ -1306,7 +1317,7 @@ class ContractEvent(models.Model):
     event_name = models.CharField(max_length=255, blank=True, null=True)
     event_type = models.ForeignKey(
         EventType,
-        db_column="event_type_code",
+        db_column="event_type",
         on_delete=models.CASCADE,
         blank=True,
         null=True,
@@ -1316,7 +1327,7 @@ class ContractEvent(models.Model):
     from_country_code3 = models.CharField(max_length=255, blank=True, null=True, editable=False)
     from_country = models.ForeignKey(
         Country,
-        db_column="form_country_code",
+        db_column="form_country",
         on_delete=models.CASCADE,
         blank=True,
         null=True,
@@ -1325,7 +1336,7 @@ class ContractEvent(models.Model):
     to_country_code3 = models.CharField(max_length=255, blank=True, null=True, editable=False)
     to_country = models.ForeignKey(
         Country,
-        db_column="to_country_code",
+        db_column="to_country",
         on_delete=models.CASCADE,
         blank=True,
         null=True,

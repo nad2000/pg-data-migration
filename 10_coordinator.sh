@@ -14,13 +14,13 @@ SELECT CASE code
   WHEN 'MF' THEN 'MAR'
   WHEN 'RF' THEN 'RFT'
   WHEN 'RD' THEN 'RDF'
-  END AS coordinatorrole_id, id AS fund_id
+  END AS coordinator_role, id AS fund_id
 FROM fund)
-INSERT INTO coordinator_role_fund(coordinatorrole_id, fund_id)
-SELECT coordinatorrole_id, fund_id
+INSERT INTO coordinator_role_fund(coordinator_role, fund_id)
+SELECT coordinator_role, fund_id
 FROM r
-WHERE coordinatorrole_id IS NOT NULL
-ON CONFLICT (coordinatorrole_id, fund_id) DO NOTHING;
+WHERE coordinator_role IS NOT NULL
+ON CONFLICT (coordinator_role, fund_id) DO NOTHING;
 EOF
 
 psql <<EOF
@@ -29,19 +29,20 @@ WITH c AS (
     s.code AS source_code,
     true AS is_active,
     p.coordinator_id AS person_id,
-    crf.coordinatorrole_id AS role_code,
+    crf.coordinator_role AS role_code,
     p.source_id
   FROM proposal AS p
   JOIN "source" AS s ON s.id=p.source_id
   JOIN coordinator_role_fund AS crf ON crf.fund_id=p.fund_id
+  WHERE p.coordinator_id IS NOT NULL
   ORDER BY
     p.source_id, p.coordinator_id, p.fund_id, p.year DESC
 )
 INSERT INTO coordinator(
-  source_code, is_active, person_id, role_code, source_id)
+  source_code, is_active, person_id, role, source_id)
 SELECT source_code, is_active, person_id, role_code, source_id
 FROM c
-ON CONFLICT (role_code, person_id, source_id) DO NOTHING;
+ON CONFLICT (role, person_id, source_id) DO NOTHING;
 EOF
 
 has_table mwf_coordinators && psql <<EOF

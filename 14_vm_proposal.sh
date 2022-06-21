@@ -7,11 +7,11 @@ WITH s AS (
   SELECT vmcode, proposal, share FROM "${SCHEMA}".ar_vm_preliminary
 )
 INSERT INTO proposal_vm(
-  proposal_id, proposal_number, vision_matauranga_code, "share")
+  proposal_id, proposal_number, vision_matauranga, "share")
 SELECT p.id, s.proposal, vm.code, s.share::integer FROM s
 JOIN vision_matauranga AS vm ON vm.code=s.vmcode
 JOIN proposal AS p ON p."number"=s.proposal
-ON CONFLICT (proposal_id, vision_matauranga_code) DO NOTHING;
+ON CONFLICT (proposal_id, vision_matauranga) DO NOTHING;
 EOF
 
 # has_table ar_vm && psql <<EOF
@@ -38,11 +38,11 @@ WITH s AS (
   SELECT 'NA', proposal, 0 FROM "${SCHEMA}".ar_vm WHERE notapply
 )
 INSERT INTO proposal_vm(
-  proposal_id, proposal_number, vision_matauranga_code, "share")
+  proposal_id, proposal_number, vision_matauranga, "share")
 SELECT p.id, s.proposal, vm.code, s.share::integer FROM s
 JOIN vision_matauranga AS vm ON vm.code=s.vmcode
 JOIN proposal AS p ON p."number"=s.proposal
-ON CONFLICT (proposal_id, vision_matauranga_code) DO UPDATE
+ON CONFLICT (proposal_id, vision_matauranga) DO UPDATE
 SET "share"=EXCLUDED."share";
 EOF
 
@@ -66,11 +66,11 @@ WITH s AS (
   SELECT vmcode, proposal, NULL AS share FROM "${SCHEMA}".vm_preliminary
 )
 INSERT INTO proposal_vm(
-  proposal_id, proposal_number, vision_matauranga_code, "share")
+  proposal_id, proposal_number, vision_matauranga, "share")
 SELECT p.id, s.proposal, vm.code, s.share::integer FROM s
 JOIN vision_matauranga AS vm ON vm.code=s.vmcode
 JOIN proposal AS p ON p."number"=s.proposal
-ON CONFLICT (proposal_id, vision_matauranga_code) DO UPDATE
+ON CONFLICT (proposal_id, vision_matauranga) DO UPDATE
 SET "share"=EXCLUDED."share";
 EOF
 
@@ -99,10 +99,10 @@ SELECT id, 'ECS'
 	WHERE innovation
 )
 INSERT INTO proposal_vm(
-  proposal_id, proposal_number, vision_matauranga_code, "share")
+  proposal_id, proposal_number, vision_matauranga, "share")
 SELECT p.id, s.proposal, vm.code, NULL FROM s
 JOIN vision_matauranga AS vm ON vm.code=s.vmcode
 JOIN proposal AS p ON p."number"=s.proposal
-ON CONFLICT (proposal_id, vision_matauranga_code) DO UPDATE
+ON CONFLICT (proposal_id, vision_matauranga) DO UPDATE
 SET "share"=EXCLUDED."share";
 EOF
