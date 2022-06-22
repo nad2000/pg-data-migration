@@ -5,7 +5,7 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 has_table ar_exchanges && psql  <<EOF
 INSERT INTO proposal_exchange (
   id, proposal_number, traveller, country_name,
-  start_date, duration_days, country_code,
+  start_date, duration_days, country,
   proposal_id)
 SELECT s.recno, s.proposal, s.traveller, s.country,
   s.start_date, s.duration_days,
@@ -24,7 +24,7 @@ UPDATE "${SCHEMA}".exchanges SET start_date='13/11/2019' WHERE start_date='11/13
 INSERT INTO contract_exchange (
   id, contract_number, traveller, country_name, is_reported, notes,
   start_date_value,
-  start_date, duration_days, country_code,
+  start_date, duration_days, country,
   contract_id)
 SELECT s.id, s.contract, s.traveller, s.country, s.reported, s."reporting notes",
   s.start_date,

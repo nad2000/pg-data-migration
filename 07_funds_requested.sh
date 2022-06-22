@@ -5,7 +5,7 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 ### ARCHIVED:
 
 has_column ar_proposal funding1 && has_column ar_proposal funding2 && has_column ar_proposal funding3 && psql <<EOF
-WITH s (
+WITH s AS (
   SELECT 1 AS period, proposal, funding1 AS requested FROM "${SCHEMA}".ar_proposal WHERE funding1 IS NOT NULL AND funding1!=0
   UNION ALL
   SELECT 2, proposal, funding2 FROM "${SCHEMA}".ar_proposal WHERE funding2 IS NOT NULL AND funding2!=0

@@ -54,7 +54,7 @@ WITH s AS (
   WHERE s.proposal IS NULL AND s.refcode IS NOT NULL AND trim(s.refcode) != ''
 )
 INSERT INTO "${SCHEMA}".contract_refcode_proposal(refcode, proposal)
-SELECT s.refcode, s.proposal
+SELECT DISTINCT s.refcode, s.proposal
 FROM s
 LEFT JOIN fund AS f ON s.refcode IS NOT NULL AND trim(s.refcode) != ''
   AND (f.code=p4 OR f.code3=p4)
@@ -83,7 +83,7 @@ WITH s AS (
   WHERE s.proposal IS NULL AND s.refcode IS NOT NULL AND trim(s.refcode) != ''
 )
 INSERT INTO "${SCHEMA}".contract_refcode_proposal(refcode, proposal)
-SELECT s.refcode, s.proposal
+SELECT DISTINCT s.refcode, s.proposal
 FROM s
 LEFT JOIN fund AS f ON s.refcode IS NOT NULL AND trim(s.refcode) != ''
   AND (f.code=p4 OR f.code3=p4)

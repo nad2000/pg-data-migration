@@ -11,6 +11,7 @@ if [ ! -f /run/postgresql/.s.PGSQL.5432 ] ; then
 fi
 export PGDATABASE=${2:-rfda}
 export PGUSER=$DBUSER
+export PGOPTIONS='--client-min-messages=warning'
 
 
 MDB="${1:-TEST.mdb}"
