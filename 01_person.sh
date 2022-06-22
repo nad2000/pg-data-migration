@@ -246,7 +246,7 @@ SELECT
 FROM person AS p
   JOIN "${SCHEMA}"."people-ethnicity" AS s ON s.person=p.code
   -- JOIN ethnicity AS e ON e.code=s.ethnicity
-  LEFT JOIN person_ethnicity AS d ON d.person_id=p.id AND d.ethnicity_id=e.id
+  LEFT JOIN person_ethnicity AS d ON d.person_id=p.id AND d.ethnicity=s.ethnicity
 WHERE d.id IS NULL
 ORDER BY p.id, s.ethnicity;
 EOF

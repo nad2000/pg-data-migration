@@ -134,7 +134,7 @@ has_table ethnicity_master &&  psql <<EOF
 INSERT INTO ethnicity(code, "group")
 SELECT s.ethniccode, s.ethnicgroup
 FROM "${SCHEMA}".ethnicity_master AS s LEFT JOIN ethnicity AS d ON d.code=s.ethniccode
-WHERE d.id IS NULL;
+WHERE d.code IS NULL;
 EOF
 
 has_table iwi_master &&  psql <<EOF
