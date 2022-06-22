@@ -393,9 +393,9 @@ LEFT JOIN contract_history AS d ON
 WHERE d.history_id IS NULL;
 EOF
 
-# has_column contract_allocations id && psql <<EOF
-# ALTER TABLE "${SCHEMA}".contract_allocations RENAME COLUMN "id" TO "recno";
-# EOF
+has_column contract_allocations id && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract_allocations RENAME COLUMN "id" TO "recno";
+EOF
 
 has_column contract_allocations nzallocation && psql <<EOF
 ALTER TABLE "${SCHEMA}".contract_allocations RENAME COLUMN "nzallocation" TO "allocation";
@@ -460,7 +460,7 @@ INSERT INTO contract_team(
   contract_id, person_id)
 SELECT
   recno, s.contract, s.period, s.contractyr,
-  s.code, s."role", s.postdoc, s.fte,
+  s.code, upper(s."role"), s.postdoc, s.fte,
   c.id, p.id
 FROM "${SCHEMA}".contract_team AS s
 LEFT JOIN person AS p ON p.code=s.person
@@ -581,7 +581,10 @@ EOF
 has_table contract_reporting && psql <<EOF
 -- ALTER TABLE "${SCHEMA}".contract_reporting ADD COLUMN IF NOT EXISTS datefirstremind date;
 ALTER TABLE "${SCHEMA}".contract_reporting
+  ADD COLUMN IF NOT EXISTS datefirstremind date,
   ADD COLUMN IF NOT EXISTS reportid varchar(255),
+  ADD COLUMN IF NOT EXISTS assessor varchar(255),
+  ADD COLUMN IF NOT EXISTS notes text,
   ADD COLUMN IF NOT EXISTS notes2 text,
   ADD COLUMN IF NOT EXISTS "email acknowledgement" varchar(255),
   ADD COLUMN IF NOT EXISTS "exporteddate" date,

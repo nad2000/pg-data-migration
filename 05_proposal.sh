@@ -399,7 +399,7 @@ SELECT DISTINCT ON (s.proposal)
   s.principal AS principal_code,
   f.id AS fund_id,
   o.id,
-  COALESCE(m.year, s.year, proposal_year(s.proposal))
+  COALESCE(m.year, s.year, proposal_year(s.proposal)),
   s.seo_keywords,
   s.fund_period,
   s.catalyst_stream,
@@ -789,6 +789,8 @@ WHERE proposal."number"=s.app_id;
 EOF
 
 has_table ar_persons && psql <<EOF
+ALTER TABLE "${SCHEMA}".ar_persons ADD COLUMN IF NOT EXISTS portal_app_id varchar(255);
+
 INSERT INTO proposal_person(
   person_code, proposal_number, portal_app_id, role_code, person_title,
   first_name, initials, other_names, family_name, label_name, job_title,

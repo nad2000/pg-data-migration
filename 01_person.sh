@@ -165,7 +165,7 @@ SELECT DISTINCT ON (s.person_id)
   s.dobirth, s.work_phone, s.home_phone, s.mobile_phone,
   s.postal_address, s.city, s.postcode, s.country, c.code, s.home_address,
   CASE
-    WHEN s.phd_date IS NULL OR trim(s.phd_date)='' THEN NULL::date
+    WHEN s.phd_date IS NULL OR trim(s.phd_date::varchar)='' THEN NULL::date
     WHEN pg_typeof(s.phd_date)='character varying'::regtype THEN to_date(s.phd_date::varchar, 'DD/MM/YYYY')
     ELSE s.phd_date::date
   END AS phd_date,
@@ -202,6 +202,21 @@ SELECT p.id, s.email_address, true
 FROM "${SCHEMA}".ar_persons AS s JOIN person AS p ON p.code=s.person_id
 WHERE s.email_address IS NOT NULL AND s.email_address != ''
 ON CONFLICT (person_id, email) DO NOTHING;
+
+WITH s AS (
+  SELECT 1 AS rank, person_id, ethnicity1 AS ethnicity FROM mwf.ar_persons WHERE ethnicity1 IS NOT NULL AND ethnicity1 != 0
+  UNION
+  SELECT 2, person_id, ethnicity2 FROM mwf.ar_persons WHERE ethnicity2 IS NOT NULL AND ethnicity2 != 0
+  UNION
+  SELECT 3, person_id, ethnicity3 FROM mwf.ar_persons WHERE ethnicity3 IS NOT NULL AND ethnicity3 != 0
+)
+INSERT INTO person_ethnicity(
+  rank, ethnicity, person_id)
+SELECT
+  s.rank, s.ethnicity, p.id
+FROM person AS p
+  JOIN s ON s.person_id=p.code
+ON CONFLICT (person_id, ethnicity) DO NOTHING;
 EOF
 
 psql  <<EOF
@@ -225,15 +240,15 @@ EOF
 
 has_table people-ethnicity &&  psql <<EOF
 INSERT INTO person_ethnicity(
-  rank, last_change, who, ethnicity_id, person_id)
+  rank, last_change, who, ethnicity, person_id)
 SELECT
-  s.rank, s.date_lastchange, s.who, e.id, p.id
+  s.rank, s.date_lastchange, s.who, s.ethnicity, p.id
 FROM person AS p
   JOIN "${SCHEMA}"."people-ethnicity" AS s ON s.person=p.code
-  JOIN ethnicity AS e ON e.code=s.ethnicity
+  -- JOIN ethnicity AS e ON e.code=s.ethnicity
   LEFT JOIN person_ethnicity AS d ON d.person_id=p.id AND d.ethnicity_id=e.id
 WHERE d.id IS NULL
-ORDER BY p.id, e.id;
+ORDER BY p.id, s.ethnicity;
 EOF
 
 has_table people-iwi &&  psql <<EOF

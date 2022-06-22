@@ -108,6 +108,8 @@ zrccrefs"""
 # import data
 mdb-tables -1 "${MDB}" | while read T ; do
   if [[ "${T}" = "Copy Of *" ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
+  if [[ "${T}" = "~tmp*" ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
+  if [[ "${T}" = "~TMP*" ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
   # if [[ ${IGNORE} = *\n${T,,}* ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
   if grep -qE "^${T,,}$" <<<$IGNORE ; then echo "*** SKIPPING '${T}'"; continue; fi
   echo "*** '${T}'"
@@ -121,6 +123,13 @@ done
 
 while IFS= read -r T ; do
   if [ -z "${T}" ] ; then continue; fi
-  echo "*** ${T}"
+  # echo "*** ${T}"
   psql -U $DBUSER -c "DROP TABLE IF EXISTS \"${SCHEMA}\".\"${T}\";"
 done <<<"$IGNORE"
+
+psql -t0 -c "SELECT table_name FROM information_schema.tables WHERE table_name ~* '^~tmp' AND table_schema='${SCHEMA}'" | while read -r table
+do
+  [ -n "${table}" ] && psql -a <<EOF
+DROP TABLE IF EXISTS "${SCHEMA}"."${table}"
+EOF
+done

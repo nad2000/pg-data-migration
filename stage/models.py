@@ -163,13 +163,14 @@ class PersonRcc(models.Model):
 
 class PersonEthnicity(models.Model):
     person = models.ForeignKey("Person", on_delete=models.CASCADE)
-    ethnicity = models.ForeignKey("Ethnicity", on_delete=models.CASCADE)
+    ethnicity = models.ForeignKey("Ethnicity", on_delete=models.CASCADE, db_column="ethnicity")
     rank = models.IntegerField()
     last_change = models.DateTimeField(null=True, blank=True)
     who = models.CharField(max_length=255, blank=True, null=True)
 
     class Meta:
         db_table = "person_ethnicity"
+        unique_together = (("person", "ethnicity"),)
 
 
 class Source(models.Model):
@@ -186,7 +187,7 @@ class Source(models.Model):
         null=True,
         related_name="coordinator_for_sources",
     )
-    coordinator_code = models.CharField(max_length=7, blank=True, null=True, editable=False)
+    coordinator_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
     address = models.TextField(blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
     last_registration = models.IntegerField(blank=True, null=True)
@@ -216,8 +217,8 @@ class Affiliation(models.Model):
 
 
 class Person(models.Model):
-    # person = models.CharField(max_length=7 )
-    code = models.CharField(max_length=7, unique=True)
+    # person = models.CharField(max_length=8 )
+    code = models.CharField(max_length=8, unique=True)
     orcid = models.CharField(max_length=20, blank=True, null=True)
     activity = models.CharField(max_length=2, blank=True, null=True)
     title = models.CharField(max_length=35, blank=True, null=True)
@@ -302,7 +303,7 @@ class Person(models.Model):
 class Author(models.Model):
     #  recno = models.AutoField(primary_key=True)
     pid = models.IntegerField()
-    person_code = models.CharField(max_length=7, editable=False)
+    person_code = models.CharField(max_length=8, editable=False)
     person = models.ForeignKey(
         Person, blank=True, null=True, on_delete=models.CASCADE, related_name="authors"
     )
@@ -332,7 +333,7 @@ class PersonEmailAddress(models.Model):
 
 
 class Rcc(models.Model):
-    rcc = models.CharField(max_length=7)
+    rcc = models.CharField(max_length=8)
     description = models.CharField(max_length=80, blank=True, null=True)
     source = models.CharField(max_length=255, blank=True, null=True)
     code = models.CharField(max_length=255, blank=True, null=True)
@@ -345,8 +346,11 @@ class Rcc(models.Model):
 
 
 class Ethnicity(models.Model):
-    code = models.CharField(max_length=255)
+    code = FixedCharField(max_length=2, primary_key=True)
     group = models.CharField(max_length=50, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.code}: {self.group}"
 
     class Meta:
         db_table = "ethnicity"
@@ -380,7 +384,7 @@ class Fund(models.Model):
 class Panellist(models.Model):
     # panel = models.CharField(max_length=3, blank=True, null=True)
     panel = models.ForeignKey("Panel", on_delete=models.CASCADE, related_name="+")
-    # person = models.CharField(max_length=7, blank=True, null=True)
+    # person = models.CharField(max_length=8, blank=True, null=True)
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="+")
     role = models.CharField(
         max_length=20,
@@ -551,11 +555,11 @@ class Proposal(ProposalMixin, models.Model):
     principal = models.ForeignKey(
         Person, on_delete=models.CASCADE, null=True, blank=True, related_name="principal_for"
     )
-    principal_code = models.CharField(max_length=7, blank=True, null=True, editable=False)
+    principal_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
     coordinator = models.ForeignKey(
         Person, on_delete=models.CASCADE, null=True, blank=True, related_name="coordinator_for"
     )
-    coordinator_code = models.CharField(max_length=7, blank=True, null=True, editable=False)
+    coordinator_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
 
     project = models.TextField(blank=True, null=True)
 
@@ -641,11 +645,18 @@ simple_history.register(
 class ProposalTeam(models.Model):
     proposal_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
     proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, blank=True, null=True)
-    person_code = models.CharField(max_length=7, blank=True, null=True, editable=False)
+    person_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
     person = models.ForeignKey(Person, on_delete=models.CASCADE, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
     position = models.IntegerField(blank=True, null=True, help_text="Position in Team")
-    role = models.CharField(max_length=2, blank=True, null=True)
+    role = models.ForeignKey(
+        RoleType,
+        on_delete=models.CASCADE,
+        related_name="proposal_teams",
+        null=True,
+        blank=True,
+        db_column="role",
+    )
     is_postdoc = models.BooleanField(default=False, blank=True, null=True)
     fte = models.FloatField(blank=True, null=True, help_text="Full Time Equivalent")
 
@@ -694,7 +705,7 @@ simple_history.register(
 
 
 class Committee(models.Model):
-    # person = models.CharField(primary_key=True, max_length=7)
+    # person = models.CharField(primary_key=True, max_length=8)
     person = models.ForeignKey(Person, on_delete=models.CASCADE)
     role = models.CharField(
         max_length=20, blank=True, null=True, choices=Choices("Chair", "Deputy Chair", "Member")
@@ -794,7 +805,7 @@ class Contract(ContractMixin, models.Model):
         blank=True,
         related_name="contract_principal_for",
     )
-    principal_code = models.CharField(max_length=7, blank=True, null=True, editable=False)
+    principal_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
     coordinator = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
@@ -802,7 +813,7 @@ class Contract(ContractMixin, models.Model):
         blank=True,
         related_name="contract_coordinator_for",
     )
-    coordinator_code = models.CharField(max_length=7, blank=True, null=True, editable=False)
+    coordinator_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
     supervisor_code = models.CharField(max_length=255, blank=True, null=True, editable=False)
     supervisor = models.ForeignKey(
         Person,
@@ -944,7 +955,7 @@ class ContractTeam(models.Model):
     period = models.IntegerField(blank=True, null=True)
     contract_date = models.DateField(blank=True, null=True)
     code = models.IntegerField(blank=True, null=True)
-    # person_code = models.CharField(max_length=7, blank=True, null=True, editable=False)
+    # person_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
     person_name = models.CharField(max_length=255, blank=True, null=True, editable=False)
     person = models.ForeignKey(
         Person,
@@ -953,7 +964,7 @@ class ContractTeam(models.Model):
         blank=True,
         related_name="contract_teams",
     )
-    source = models.ForeignKey(
+    role = models.ForeignKey(
         RoleType,
         on_delete=models.CASCADE,
         related_name="contract_teams",
@@ -1152,7 +1163,7 @@ class Coordinator(models.Model):
 class Referee(models.Model):
     proposal_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
     proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, blank=True, null=True)
-    person_code = models.CharField(max_length=7, blank=True, null=True, editable=False)
+    person_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
     person = models.ForeignKey(
         Person, on_delete=models.CASCADE, null=True, blank=True, related_name="referees"
     )
@@ -1244,8 +1255,8 @@ class ContractReporting(models.Model):
     date_first_remind = models.DateField(blank=True, null=True)
     assessor = models.CharField(max_length=255, blank=True, null=True)
     email_acknowledgement = models.CharField(max_length=255, blank=True, null=True)
-    is_confidential = models.BooleanField(default=False)
-    is_highlighted = models.BooleanField(default=False)
+    is_confidential = models.BooleanField(default=False, blank=True, null=True)
+    is_highlighted = models.BooleanField(default=False, blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
     notes2 = models.TextField(blank=True, null=True)
 

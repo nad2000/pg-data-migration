@@ -133,5 +133,6 @@ has_table ar_persons && psql <<EOF
 INSERT INTO source(code, institution, is_active)
 SELECT DISTINCT left(institution, 3), institution, true FROM "${SCHEMA}".ar_persons
 WHERE institution IS NOT NULL AND trim(institution) != '' AND
-  institution NOT IN (SELECT institution FROM source);
+  institution NOT IN (SELECT institution FROM source)
+ON CONFLICT (code) DO NOTHING;
 EOF

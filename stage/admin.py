@@ -16,11 +16,11 @@ class CommitteeInline(admin.StackedInline):
 class SourceAdmin(admin.ModelAdmin):
     list_display = (
         "code",
-        "legal_name",
+        "institution",
         "is_active",
     )
     autocomplete_fields = ["coordinator"]
-    search_fields = ["code", "legal_name"]
+    search_fields = ["code", "institution", "legal_name"]
 
 
 @admin.register(models.Person)
@@ -51,7 +51,7 @@ class PersonAdmin(admin.ModelAdmin):
         "date_update_request",
     )
     search_fields = [
-        "person",
+        "code",
         "title",
         "firstname",
         "lastname",
@@ -59,16 +59,29 @@ class PersonAdmin(admin.ModelAdmin):
         "friendly_name",
         "label_name",
     ]
-    autocomplete_fields = ["country", "source"]
+    autocomplete_fields = ["country", "source", "rccs"]
     exclude = ["email"]
     readonly_fields = ["country_name"]
 
-    class PersonEmailAddressInline(admin.StackedInline):
+    class PersonEmailAddressInline(admin.TabularInline):
         model = models.PersonEmailAddress
         extra = 0
         view_on_site = False
 
-    inlines = [PersonEmailAddressInline, CommitteeInline]
+    class EthnicityInline(admin.TabularInline):
+        model = models.PersonEthnicity
+        fields = ["ethnicity", "rank", "who"]
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    class RccInline(admin.TabularInline):
+        model = models.PersonRcc
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    inlines = [PersonEmailAddressInline, RccInline, EthnicityInline, CommitteeInline]
 
 
 @admin.register(models.Rcc)
@@ -233,7 +246,7 @@ class ContractAdmin(SimpleHistoryAdmin):
         model = models.ContractTeam
         extra = 0
         view_on_site = False
-        autocomplete_fields = ["person"]
+        autocomplete_fields = ["person", "country"]
         classes = ["collapse"]
 
     class AllocationInline(admin.StackedInline):
