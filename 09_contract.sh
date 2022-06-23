@@ -191,8 +191,9 @@ ALTER TABLE "${SCHEMA}".contracts_withdrawn
 EOF
 
 psql <<EOF
-WITH contracts AS  (
+WITH s AS  (
   SELECT
+    -1 AS precedence,
     -- totalamount, currency, actualamount,
     contract, proposal, principal, coordinator,
     project, status, mfroundyr, duration, notation, year::varchar,
@@ -202,6 +203,7 @@ WITH contracts AS  (
     NULL AS "state" FROM "${SCHEMA}".contract_old AS c
   UNION ALL
   SELECT
+    1 AS precedence,
     -- totalamount, currency, actualamount,
     contract, proposal, principal, coordinator,
     project, status, mfroundyr, duration, notation, year::varchar,
@@ -211,6 +213,7 @@ WITH contracts AS  (
     NULL AS "state" FROM "${SCHEMA}".contract AS c
   UNION ALL
   SELECT
+    2 AS precedence,
     -- totalamount, currency, actualamount,
     contract, proposal, principal, coordinator,
     project, status, mfroundyr, duration, notation, year::varchar,
@@ -222,7 +225,7 @@ WITH contracts AS  (
 INSERT INTO contract(
   -- total_amount, currency, actual_amount,
   state, "number", status, proposal_number, project, mf_round_yr,
-  duration, notation, "year",
+  duration, notes, "year",
   start_date, end_date,
   completed, category,
   keyword_list,
@@ -231,7 +234,7 @@ INSERT INTO contract(
   fund_id, proposal_id,
   principal_code, coordinator_code, supervisor_code,
   principal_id, coordinator_id, source_id, supervisor_id)
-SELECT
+SELECT DISTINCT ON (s.contract)
   -- s.totalamount, s.currency, s.actualamount,
   s.state, contract, s.status, s.proposal, s.project,
   date_part('y', mfroundyr)::varchar,
@@ -244,7 +247,7 @@ SELECT
   f.id, p.id,
   s.principal, left(s.coordinator, 7) AS coordinator, s.supervisor,
   pr.id, co.id, o.id, su.id
-FROM contracts AS s
+FROM s
 LEFT JOIN proposal AS p ON p.number=s.proposal
 LEFT JOIN person AS pr ON pr.code=s.principal
 LEFT JOIN person AS co ON co.code=s.coordinator
@@ -252,11 +255,12 @@ LEFT JOIN person AS su ON su.code=s.supervisor
 LEFT JOIN fund AS f ON f.code=s.fund
 LEFT JOIN ${PROPOSAL_MASTER} AS m ON m.proposal=s.proposal
 LEFT JOIN source AS o ON o.code=COALESCE(m.source, SPLIT_PART(s.proposal, '-', 2))
+ORDER BY s.contract, s.precedence DESC
 ON CONFLICT ("number") DO UPDATE
 SET (
   -- total_amount, currency, actual_amount,
   state, proposal_number, status, project, mf_round_yr,
-  duration, notation, "year",
+  duration, notes, "year",
   start_date, end_date,
   completed, category,
   keyword_list,
@@ -268,7 +272,7 @@ SET (
 = ROW (
   -- EXCLUDED.total_amount, EXCLUDED.currency, EXCLUDED.actual_amount,
   EXCLUDED.state, EXCLUDED.proposal_number, EXCLUDED.status, EXCLUDED.project,
-  EXCLUDED.mf_round_yr, EXCLUDED.duration, EXCLUDED.notation,
+  EXCLUDED.mf_round_yr, EXCLUDED.duration, EXCLUDED.notes,
   EXCLUDED."year", EXCLUDED.completed,
   EXCLUDED.start_date, EXCLUDED.end_date,
   EXCLUDED.category, EXCLUDED.keyword_list, EXCLUDED.abstract, EXCLUDED.url,
@@ -281,7 +285,7 @@ SET (
 );
 EOF
 
-has_column contract refcode && psql -a <<EOF
+has_column contract refcode && psql <<EOF
 UPDATE contract SET refcode=s.refcode
 FROM "${SCHEMA}".contract AS s
 WHERE contract.refcode IS NULL
@@ -289,7 +293,7 @@ WHERE contract.refcode IS NULL
   AND s.refcode IS NOT NULL;
 EOF
 
-has_column contract_old refcode && psql -a <<EOF
+has_column contract_old refcode && psql <<EOF
 UPDATE contract SET refcode=s.refcode
 FROM "${SCHEMA}".contract_old AS s
 WHERE contract.refcode IS NULL
@@ -350,19 +354,19 @@ EOF
 
 psql <<EOF
 INSERT INTO contract_history(
-	id, state, "number", proposal_number, project, mf_round_yr,
-	duration, notation, year, completed, category,
-	keyword_list, abstract, url, fin_received,
-	fin_supp, code, coordinator_id, fund_id, principal_id, proposal_id, source_id,
-	--
-	history_date, history_type)
+  id, state, "number", proposal_number, project, mf_round_yr,
+  duration, notes, year, completed, category,
+  keyword_list, abstract, url, fin_received,
+  fin_supp, code, coordinator_id, fund_id, principal_id, proposal_id, source_id,
+  --
+  history_date, history_type)
 SELECT
   s.id, s.state, s."number", s.proposal_number, s.project, s.mf_round_yr,
-  s.duration, s.notation, s.year, s.completed, s.category,
+  s.duration, s.notes, s.year, s.completed, s.category,
   s.keyword_list, s.abstract, s.url, s.fin_received,
   s.fin_supp, s.code, s.coordinator_id, s.fund_id, s.principal_id, s.proposal_id, s.source_id,
   -- s.*,
-  (coalesce(s.year, s.mf_round_yr)||'-01-01')::timestamp, '+'
+  coalesce(s.start_date, (coalesce(s.year, s.mf_round_yr)||'-01-01')::date, s.end_date), '+'
 FROM contract AS s LEFT JOIN contract_history AS d ON d.id=s.id AND d.history_type='+'
 WHERE d.history_id IS NULL;
 EOF
@@ -370,19 +374,19 @@ EOF
 psql <<EOF
 INSERT INTO contract_history(
 	id, state, "number", proposal_number, project, mf_round_yr,
-	duration, notation, year, completed, category,
+	duration, notes, year, completed, category,
 	keyword_list, abstract, url, fin_received,
 	fin_supp, code, coordinator_id, fund_id, principal_id, proposal_id, source_id,
 	--
 	history_change_reason, history_date, history_type)
 SELECT
   s.id, s.state, s."number", s.proposal_number, s.project, s.mf_round_yr,
-  s.duration, s.notation, s.year, s.completed, s.category,
+  s.duration, s.notes, s.year, s.completed, s.category,
   s.keyword_list, s.abstract, s.url, s.fin_received,
   s.fin_supp, s.code, s.coordinator_id, s.fund_id, s.principal_id, s.proposal_id, s.source_id,
   -- s.*,
   cl.lognote,
-coalesce(cl.logdate, (coalesce(s.year, s.mf_round_yr)||'-01-01')::timestamp)
+  coalesce(cl.logdate, (coalesce(s.year, s.mf_round_yr)||'-01-01')::timestamp)
 , '~'
 FROM "${SCHEMA}".contract_logs AS cl
 JOIN contract AS s ON s.number=cl.contract
@@ -477,7 +481,7 @@ SET (
 EOF
 
 if has_table teamsplit_merged ; then
-  psql -a << EOF
+  psql << EOF
 ALTER TABLE "${SCHEMA}".teamsplit_merged
   ADD COLUMN IF NOT EXISTS firstname varchar(255),
   ADD COLUMN IF NOT EXISTS lastname varchar(255),
@@ -498,9 +502,18 @@ WITH pp AS (
         WHEN count_substr(name, ',')>0 THEN trim(split_part(name,',',1))
         ELSE trim(split_part(name,' ',-1))
       END AS lastname,
+
       CASE
-        WHEN count_substr(name, ',')>0 THEN trim(split_part(name,' ',-1))
-        ELSE trim(split_part(name,' ',-2))
+        WHEN count_substr(name, ',')>0 THEN
+            CASE
+                WHEN count_substr(name,' ')>2 THEN trim(split_part(name,' ',-2))
+                ELSE trim(split_part(name,' ',-1))
+            END
+        ELSE
+            CASE
+                WHEN count_substr(name,' ')>2 THEN trim(split_part(name,' ',-3))
+                ELSE trim(split_part(name,' ',-2))
+            END
       END AS firstname
     FROM pp)
 UPDATE "${SCHEMA}".teamsplit_merged AS tm
@@ -518,6 +531,9 @@ SET (name, firstname, lastname, is_postdoc, person)
 FROM ppp
 WHERE tm.id=ppp.id AND ppp.firstname IS NOT NULL AND ppp.firstname IS NOT NULL
   AND trim(ppp.firstname)!='' AND trim(ppp.firstname)!='';
+
+
+
 EOF
 
 fi
@@ -574,6 +590,10 @@ has_column contract_reporting repdue && psql <<EOF
 ALTER TABLE "${SCHEMA}".contract_reporting RENAME COLUMN repdue TO reportdue;
 EOF
 
+has_column contract_reporting recno && psql <<EOF
+ALTER TABLE "${SCHEMA}".contract_reporting RENAME COLUMN recno TO "id";
+EOF
+
 has_column contract_reporting "requestinfodate" && psql <<EOF
 ALTER TABLE "${SCHEMA}".contract_reporting RENAME COLUMN requestinfodate TO datefirstremind;
 EOF
@@ -601,15 +621,17 @@ INSERT INTO contract_reporting(
   assessor, email_acknowledgement, notes, notes2,
   is_confidential, is_highlighted,
   contract_id)
-SELECT contract, reportid,
+SELECT DISTINCT ON (c.id, s.contract, s.period, s.reptype, s.reportdue)
+  contract, reportid,
   period, reptype, reportdue, reported,
   reporteddate, assessed, assesseddate,
   exported, exporteddate, datefirstremind,
-  assessor, "email acknowledgement", notes, notes2,
+  assessor, "email acknowledgement", s.notes, s.notes2,
   confidential, highlight,
   c.id
 FROM "${SCHEMA}".contract_reporting AS s LEFT JOIN contract AS c ON c."number"=s.contract
-ON CONFLICT (contract_id, contract_number, period, rep_type) DO UPDATE
+ORDER BY c.id, s.contract, s.period, s.reptype, s.reportdue, s.id DESC
+ON CONFLICT (contract_id, contract_number, period, rep_type, report_due) DO UPDATE
 SET (report_id,
   period, report_due, reported,
   reported_date, assessed, assessed_date,
@@ -643,7 +665,7 @@ INSERT INTO contract_event(
   id, contract_number, event_no, event_name, city,
   from_country_code3, to_country_code3, start_date, end_date,
   predicted_amount, currency, note,
-  contract_id, event_type_code, form_country_code, to_country_code)
+  contract_id, event_type, from_country, to_country)
 SELECT s.id, contract, event_no, "event name", city,
   fromcountry, tocountry, "start date", "end date",
   predictedamount, s.currency, lognote,
@@ -657,11 +679,11 @@ ON CONFLICT (id) DO UPDATE
 SET (contract_number, event_no, event_name, city,
   from_country_code3, to_country_code3, start_date, end_date,
   predicted_amount, currency, note,
-  contract_id, event_type_code, form_country_code, to_country_code)
+  contract_id, event_type, from_country, to_country)
 = ROW (
   EXCLUDED.contract_number, EXCLUDED.event_no, EXCLUDED.event_name, EXCLUDED.city,
   EXCLUDED.from_country_code3, EXCLUDED.to_country_code3, EXCLUDED.start_date, EXCLUDED.end_date,
   EXCLUDED.predicted_amount, EXCLUDED.currency, EXCLUDED.note,
-  EXCLUDED.contract_id, EXCLUDED.event_type_code, EXCLUDED.form_country_code, EXCLUDED.to_country_code
+  EXCLUDED.contract_id, EXCLUDED.event_type, EXCLUDED.from_country, EXCLUDED.to_country
 );
 EOF

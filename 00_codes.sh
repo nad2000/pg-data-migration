@@ -487,4 +487,12 @@ INSERT INTO vision_matauranga (code, framework, description) VALUES
   ('NA', 'Not Applicable', NULL),
   ('000', 'Did Not Answer', NULL)
 ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO category (code, description) VALUES
+  ('M&R', 'Manufacturing and Resources'),
+  ('BIO', 'Biological Industries'),
+  ('E&S', 'Environment and Society'),
+  ('HEA', 'Health'),
+  ('OTH', 'Other')
+ON CONFLICT (code) DO NOTHING;
 EOF

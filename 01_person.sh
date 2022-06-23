@@ -50,7 +50,7 @@ has_table people && psql <<EOF
 INSERT INTO person(
   code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
   label_name, source_code, "position", address, delivery, pocode, city, country_name, country, phone, extension,
-  fax, phone_pvt, email, institution, department, active, notation, publish, rcc_comment,
+  fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
   url, date_added, date_changed, "ref_update_request", "date_update_request")
 SELECT
@@ -64,7 +64,7 @@ LEFT JOIN country AS c ON upper(c.name)=upper(s.country)
 ON CONFLICT (code) DO UPDATE
 SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
   label_name, source_code, "position", address, delivery, pocode, city, country_name, country, phone, extension,
-  fax, phone_pvt, email, institution, department, active, notation, publish, rcc_comment,
+  fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
   url, date_added, date_changed, "ref_update_request", "date_update_request")
 = ROW (
@@ -74,7 +74,7 @@ SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly
   EXCLUDED.delivery, EXCLUDED.pocode, EXCLUDED.city, EXCLUDED.country_name, EXCLUDED.country,
   EXCLUDED.phone, EXCLUDED.extension,
   EXCLUDED.fax, EXCLUDED.phone_pvt, EXCLUDED.email, EXCLUDED.institution, EXCLUDED.department,
-  EXCLUDED.active, EXCLUDED.notation, EXCLUDED.publish, EXCLUDED.rcc_comment,
+  EXCLUDED.active, EXCLUDED.notes, EXCLUDED.publish, EXCLUDED.rcc_comment,
   EXCLUDED.gender, EXCLUDED.maori_descent, EXCLUDED.year_hipd, EXCLUDED.year_hipd_since,
   EXCLUDED.marsden_newsletter, EXCLUDED.year_added, EXCLUDED.use_when,
   EXCLUDED.url, EXCLUDED.date_added, EXCLUDED.date_changed, EXCLUDED."ref_update_request",
@@ -85,7 +85,7 @@ has_table ar_people &&  psql <<EOF
 INSERT INTO person(
   code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
   label_name, source_code, "position", address, delivery, pocode, city, country_name, country, phone, extension,
-  fax, phone_pvt, email, institution, department, active, notation, publish, rcc_comment,
+  fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
   url, date_added, date_changed, "ref_update_request", "date_update_request")
 SELECT
@@ -101,7 +101,7 @@ ON CONFLICT (code) DO UPDATE
 SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
   label_name, source_code, "position", address, delivery, pocode, city,
   country_name, country, phone, extension,
-  fax, phone_pvt, email, institution, department, active, notation, publish, rcc_comment,
+  fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
   url, date_added, date_changed, "ref_update_request", "date_update_request")
 = ROW (
@@ -111,7 +111,7 @@ SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly
   EXCLUDED.delivery, EXCLUDED.pocode, EXCLUDED.city,
   EXCLUDED.country_name, EXCLUDED.country, EXCLUDED.phone, EXCLUDED.extension,
   EXCLUDED.fax, EXCLUDED.phone_pvt, EXCLUDED.email, EXCLUDED.institution, EXCLUDED.department,
-  EXCLUDED.active, EXCLUDED.notation, EXCLUDED.publish, EXCLUDED.rcc_comment,
+  EXCLUDED.active, EXCLUDED.notes, EXCLUDED.publish, EXCLUDED.rcc_comment,
   EXCLUDED.gender, EXCLUDED.maori_descent, EXCLUDED.year_hipd, EXCLUDED.year_hipd_since,
   EXCLUDED.marsden_newsletter, EXCLUDED.year_added, EXCLUDED.use_when,
   EXCLUDED.url, EXCLUDED.date_added, EXCLUDED.date_changed, EXCLUDED."ref_update_request",

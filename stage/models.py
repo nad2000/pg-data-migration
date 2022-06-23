@@ -248,7 +248,7 @@ class Person(models.Model):
     institution = models.CharField(max_length=120, blank=True, null=True)
     department = models.CharField(max_length=120, blank=True, null=True)
     active = models.BooleanField()
-    notation = models.TextField(blank=True, null=True)
+    notes = models.TextField(blank=True, null=True)
     publish = models.BooleanField()
     rcc_comment = models.TextField(blank=True, null=True)
     gender = models.CharField(max_length=1, blank=True, null=True)
@@ -261,7 +261,7 @@ class Person(models.Model):
     use_when = models.CharField(max_length=20, blank=True, null=True)
     url = models.CharField(max_length=150, blank=True, null=True)
     date_added = models.DateField(blank=True, null=True)
-    date_changed = models.DateTimeField(blank=True, null=True)
+    date_changed = models.DateField(blank=True, null=True)
     ref_update_request = models.BooleanField(null=True, blank=True)
     date_update_request = models.DateField(blank=True, null=True)
     rccs = models.ManyToManyField("Rcc", through=PersonRcc)
@@ -571,7 +571,7 @@ class Proposal(ProposalMixin, models.Model):
     panel_list = models.CharField(max_length=30, blank=True, null=True, editable=False)
 
     funds_requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
-    notation = models.TextField(blank=True, null=True)
+    notes = models.TextField(blank=True, null=True)
     # rcc = models.FloatField(blank=True, null=True)
     rccs = models.ManyToManyField(Rcc, blank=True, through=ProposalRcc, related_name="proposals")
     seos = models.ManyToManyField(Seo, blank=True, through=ProposalSeo, related_name="proposals")
@@ -839,8 +839,8 @@ class Contract(ContractMixin, models.Model):
     end_date = models.DateField(blank=True, null=True)
 
     duration = models.IntegerField(blank=True, null=True)
-    notation = models.TextField(blank=True, null=True)
-    completed = models.DateTimeField(blank=True, null=True)
+    notes = models.TextField(blank=True, null=True)
+    completed = models.DateField(blank=True, null=True)
     rccs = models.ManyToManyField(
         Rcc, blank=True, db_table="contract_rcc", related_name="contracts"
     )
@@ -1017,7 +1017,7 @@ class ContractVisit(models.Model):
     contract_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
     proposed_on = models.DateField(blank=True, null=True)
     visited = models.BooleanField()
-    visited_on = models.DateTimeField(blank=True, null=True)
+    visited_on = models.DateField(blank=True, null=True)
     visit_type = models.CharField(max_length=1, blank=True, null=True, choices=Choices("M", "F"))
     is_completed = models.BooleanField()
 
@@ -1262,7 +1262,7 @@ class ContractReporting(models.Model):
 
     class Meta:
         db_table = "contract_reporting"
-        unique_together = (("contract", "contract_number", "period", "rep_type"),)
+        unique_together = (("contract", "contract_number", "period", "rep_type", "report_due"),)
 
 
 class ReportContent(models.Model):
@@ -1338,7 +1338,7 @@ class ContractEvent(models.Model):
     from_country_code3 = models.CharField(max_length=255, blank=True, null=True, editable=False)
     from_country = models.ForeignKey(
         Country,
-        db_column="form_country",
+        db_column="from_country",
         on_delete=models.CASCADE,
         blank=True,
         null=True,

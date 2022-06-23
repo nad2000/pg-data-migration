@@ -157,7 +157,7 @@ WITH s AS (
 INSERT INTO proposal(
   state, "number", project, decision, active, panel_list,
   category, keyword_list, summary, abstract,
-  funds_requested, notation, quartile,
+  funds_requested, notes, quartile,
   coordinator_id,
   coordinator_code,
   principal_id,
@@ -185,7 +185,7 @@ ON CONFLICT ("number") DO UPDATE
 SET (
   state, "number", project, decision, active, panel_list,
   category, keyword_list, summary, abstract,
-  funds_requested, notation, quartile,
+  funds_requested, notes, quartile,
   coordinator_id,
   principal_id,
   fund_id,
@@ -195,7 +195,7 @@ SET (
   EXCLUDED.state, EXCLUDED."number", EXCLUDED.project, EXCLUDED.decision,
   EXCLUDED.active, EXCLUDED.panel_list,
   EXCLUDED.category, EXCLUDED.keyword_list, EXCLUDED.summary, EXCLUDED.abstract,
-  EXCLUDED.funds_requested, EXCLUDED.notation, EXCLUDED.quartile,
+  EXCLUDED.funds_requested, EXCLUDED.notes, EXCLUDED.quartile,
   EXCLUDED.coordinator_id,
   EXCLUDED.principal_id,
   EXCLUDED.fund_id,
@@ -228,7 +228,7 @@ WITH proposals AS (
 INSERT INTO proposal(
   state, "number", project, decision, active, panel_list,
   category, keyword_list, summary, abstract,
-  funds_requested, notation, quartile,
+  funds_requested, notes, quartile,
   coordinator_id,
   principal_id,
   fund_id,
@@ -254,7 +254,7 @@ ON CONFLICT ("number") DO UPDATE
 SET (
   state, "number", project, decision, active, panel_list,
   category, keyword_list, summary, abstract,
-  funds_requested, notation, quartile,
+  funds_requested, notes, quartile,
   coordinator_id,
   principal_id,
   fund_id,
@@ -264,7 +264,7 @@ SET (
   EXCLUDED.state, EXCLUDED."number", EXCLUDED.project, EXCLUDED.decision,
   EXCLUDED.active, EXCLUDED.panel_list,
   EXCLUDED.category, EXCLUDED.keyword_list, EXCLUDED.summary, EXCLUDED.abstract,
-  EXCLUDED.funds_requested, EXCLUDED.notation, EXCLUDED.quartile,
+  EXCLUDED.funds_requested, EXCLUDED.notes, EXCLUDED.quartile,
   EXCLUDED.coordinator_id,
   EXCLUDED.principal_id,
   EXCLUDED.fund_id,
@@ -367,7 +367,7 @@ INSERT INTO proposal(
   summary,
   abstract,
   -- funds_requested,
-  notation,
+  notes,
   -- quartile,
   -- coordinator_id,
   principal_id,
@@ -425,7 +425,7 @@ SET (
   summary,
   abstract,
   -- funds_requested,
-  notation,
+  notes,
   -- quartile,
   -- coordinator_id,
   principal_id,
@@ -450,7 +450,7 @@ SET (
   EXCLUDED.summary,
   EXCLUDED.abstract,
   -- funds_requested,
-  EXCLUDED.notation,
+  EXCLUDED.notes,
   -- quartile,
   -- coordinator_id,
   EXCLUDED.principal_id,
@@ -472,7 +472,7 @@ fi
 psql  <<EOF
 INSERT INTO proposal_history(
   id, state, "number", project, decision, active, panel_list,
-  funds_requested, notation,
+  funds_requested, notes,
   abstract,
   coordinator_id, coordinator_code,
   fund_id,
@@ -483,7 +483,7 @@ INSERT INTO proposal_history(
   history_change_reason)
 SELECT
   id, state, "number", project, decision, active, panel_list,
-  funds_requested, notation,
+  funds_requested, notes,
   abstract,
   coordinator_id, coordinator_code,
   fund_id,
@@ -521,7 +521,7 @@ EOF
 # psql  <<EOF
 # INSERT INTO proposal_history(
 #   id, state, "number", project, decision, active, panel_list,
-#   funds_requested, notation,
+#   funds_requested, notes,
 #   category, keyword_list, summary,
 #   abstract,
 #   coordinator_id,
@@ -533,7 +533,7 @@ EOF
 #   history_change_reason)
 # SELECT
 #   id, state, "number", project, decision, active, panel_list,
-#   funds_requested, notation,
+#   funds_requested, notes,
 #   category, keyword_list, summary,
 #   abstract,
 #   coordinator_id,
@@ -588,7 +588,7 @@ EOF
 psql  <<EOF
 INSERT INTO proposal_history(
   id, state, "number", project, decision, active, panel_list,
-  funds_requested, notation,
+  funds_requested, notes,
   category, keyword_list, summary,
   abstract,
   coordinator_id, coordinator_code,
@@ -600,7 +600,7 @@ INSERT INTO proposal_history(
   history_change_reason)
 SELECT
   id, state, "number", project, decision, active, panel_list,
-  funds_requested, notation,
+  funds_requested, notes,
   category, keyword_list, summary,
   abstract,
   coordinator_id,
@@ -634,7 +634,7 @@ EOF
 psql  <<EOF
 INSERT INTO proposal_history(
   id, state, "number", project, decision, active, panel_list,
-  funds_requested, notation,
+  funds_requested, notes,
   category, keyword_list, summary,
   abstract,
   coordinator_id,
@@ -646,7 +646,7 @@ INSERT INTO proposal_history(
   history_change_reason)
 SELECT
   id, state, "number", project, decision, active, panel_list,
-  funds_requested, notation,
+  funds_requested, notes,
   category, keyword_list, summary,
   abstract,
   coordinator_id,

@@ -13,8 +13,8 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
         ("contenttypes", "0002_remove_content_type_name"),
+        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
@@ -97,8 +97,8 @@ class Migration(migrations.Migration):
                 ("start_date", models.DateField(blank=True, null=True)),
                 ("end_date", models.DateField(blank=True, null=True)),
                 ("duration", models.IntegerField(blank=True, null=True)),
-                ("notation", models.TextField(blank=True, null=True)),
-                ("completed", models.DateTimeField(blank=True, null=True)),
+                ("notes", models.TextField(blank=True, null=True)),
+                ("completed", models.DateField(blank=True, null=True)),
                 (
                     "seo_list",
                     models.CharField(blank=True, editable=False, max_length=255, null=True),
@@ -397,7 +397,7 @@ class Migration(migrations.Migration):
                 ("institution", models.CharField(blank=True, max_length=120, null=True)),
                 ("department", models.CharField(blank=True, max_length=120, null=True)),
                 ("active", models.BooleanField()),
-                ("notation", models.TextField(blank=True, null=True)),
+                ("notes", models.TextField(blank=True, null=True)),
                 ("publish", models.BooleanField()),
                 ("rcc_comment", models.TextField(blank=True, null=True)),
                 ("gender", models.CharField(blank=True, max_length=1, null=True)),
@@ -410,7 +410,7 @@ class Migration(migrations.Migration):
                 ("use_when", models.CharField(blank=True, max_length=20, null=True)),
                 ("url", models.CharField(blank=True, max_length=150, null=True)),
                 ("date_added", models.DateField(blank=True, null=True)),
-                ("date_changed", models.DateTimeField(blank=True, null=True)),
+                ("date_changed", models.DateField(blank=True, null=True)),
                 ("ref_update_request", models.BooleanField(blank=True, null=True)),
                 ("date_update_request", models.DateField(blank=True, null=True)),
                 ("postal_address", models.TextField(blank=True, null=True)),
@@ -540,7 +540,7 @@ class Migration(migrations.Migration):
                     "funds_requested",
                     models.DecimalField(blank=True, decimal_places=2, max_digits=15, null=True),
                 ),
-                ("notation", models.TextField(blank=True, null=True)),
+                ("notes", models.TextField(blank=True, null=True)),
                 ("category", models.CharField(blank=True, max_length=2, null=True)),
                 (
                     "keyword_list",
@@ -1645,7 +1645,7 @@ class Migration(migrations.Migration):
                     "funds_requested",
                     models.DecimalField(blank=True, decimal_places=2, max_digits=15, null=True),
                 ),
-                ("notation", models.TextField(blank=True, null=True)),
+                ("notes", models.TextField(blank=True, null=True)),
                 ("category", models.CharField(blank=True, max_length=2, null=True)),
                 (
                     "keyword_list",
@@ -1900,8 +1900,8 @@ class Migration(migrations.Migration):
                 ("start_date", models.DateField(blank=True, null=True)),
                 ("end_date", models.DateField(blank=True, null=True)),
                 ("duration", models.IntegerField(blank=True, null=True)),
-                ("notation", models.TextField(blank=True, null=True)),
-                ("completed", models.DateTimeField(blank=True, null=True)),
+                ("notes", models.TextField(blank=True, null=True)),
+                ("completed", models.DateField(blank=True, null=True)),
                 (
                     "seo_list",
                     models.CharField(blank=True, editable=False, max_length=255, null=True),
@@ -2096,7 +2096,7 @@ class Migration(migrations.Migration):
                 ),
                 ("proposed_on", models.DateField(blank=True, null=True)),
                 ("visited", models.BooleanField()),
-                ("visited_on", models.DateTimeField(blank=True, null=True)),
+                ("visited_on", models.DateField(blank=True, null=True)),
                 (
                     "visit_type",
                     models.CharField(
@@ -2353,7 +2353,7 @@ class Migration(migrations.Migration):
                     "from_country",
                     models.ForeignKey(
                         blank=True,
-                        db_column="form_country",
+                        db_column="from_country",
                         null=True,
                         on_delete=django.db.models.deletion.CASCADE,
                         related_name="+",
@@ -2956,7 +2956,9 @@ class Migration(migrations.Migration):
             ],
             options={
                 "db_table": "contract_reporting",
-                "unique_together": {("contract", "contract_number", "period", "rep_type")},
+                "unique_together": {
+                    ("contract", "contract_number", "period", "rep_type", "report_due")
+                },
             },
         ),
         migrations.CreateModel(
