@@ -7,7 +7,8 @@ import environ
 
 ROOT_DIR = Path(__file__).resolve(strict=True).parent.parent.parent
 # rfda/
-APPS_DIR = ROOT_DIR / "rfda"
+# APPS_DIR = ROOT_DIR / "rfda"
+APPS_DIR = ROOT_DIR
 env = environ.Env()
 
 READ_DOT_ENV_FILE = env.bool("DJANGO_READ_DOT_ENV_FILE", default=False)
@@ -86,6 +87,7 @@ DJANGO_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     # "django.contrib.humanize", # Handy template tags
+    # "admin_volt.apps.AdminVoltConfig",
     "django.contrib.admin",
     "django.forms",
 ]

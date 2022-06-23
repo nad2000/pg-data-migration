@@ -126,8 +126,8 @@ class ArRccPreliminary(models.Model):
 class Committee(models.Model):
     person = models.CharField(primary_key=True, max_length=7)
     role = models.CharField(max_length=20, blank=True, null=True)
-    elected = models.DateTimeField()
-    expires = models.DateTimeField(blank=True, null=True)
+    elected = models.DateField()
+    expires = models.DateField(blank=True, null=True)
     active = models.BooleanField()
     fund = models.CharField(max_length=2, blank=True, null=True)
 

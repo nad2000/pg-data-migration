@@ -8,7 +8,7 @@ class CommitteeInline(admin.StackedInline):
     extra = 0
     model = models.Committee
     view_on_site = False
-    autocomplete_fields = ["person"]
+    autocomplete_fields = ["person", "fund"]
     classes = ["collapse"]
 
 
@@ -69,6 +69,9 @@ class PersonAdmin(admin.ModelAdmin):
         view_on_site = False
 
     class EthnicityInline(admin.TabularInline):
+        # def __init__(self, *args, **kwargs):
+        #     super().__init__(*args, **kwargs)
+
         model = models.PersonEthnicity
         fields = ["ethnicity", "rank", "who"]
         extra = 0
