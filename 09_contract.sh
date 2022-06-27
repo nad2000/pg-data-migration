@@ -45,6 +45,9 @@ has_column contract refcode && psql  <<EOF
 CREATE TABLE IF NOT EXISTS "${SCHEMA}".contract_refcode_proposal(
   refcode varchar(40) PRIMARY KEY, proposal varchar(40));
 
+ALTER TABLE "${SCHEMA}".contract
+  ADD COLUMN IF NOT EXISTS proposal varchar(40) default NULL;
+
 WITH s AS (
   SELECT
     refcode,
@@ -59,9 +62,6 @@ FROM s
 LEFT JOIN fund AS f ON s.refcode IS NOT NULL AND trim(s.refcode) != ''
   AND (f.code=p4 OR f.code3=p4)
 WHERE f.id IS NOT NULL OR p4 IN ('JPF' ,'JST');
-
-ALTER TABLE "${SCHEMA}".contract
-  ADD COLUMN IF NOT EXISTS proposal varchar(40) default NULL;
 
 UPDATE "${SCHEMA}".contract
 SET proposal=crp.proposal

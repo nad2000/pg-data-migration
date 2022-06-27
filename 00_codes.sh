@@ -61,7 +61,7 @@ EOF
 
 has_table role_type && psql <<EOF
 INSERT INTO role_type(code, name, description)
-SELECT code, "role", description
+SELECT CASE code WHEN 'NZPI' THEN 'NP' ELSE code END AS code, "role", description
 FROM "${SCHEMA}".role_type
 ON CONFLICT (code) DO UPDATE
 SET (name, description)=ROW (EXCLUDED.name, EXCLUDED.description);
