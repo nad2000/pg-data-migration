@@ -174,9 +174,9 @@ class PersonEthnicity(models.Model):
 
 
 class Source(models.Model):
-    code = models.CharField(unique=True, max_length=3)
+    code = models.CharField(unique=True, max_length=15)
     is_active = models.BooleanField()
-    institution = models.CharField(max_length=60, blank=True, null=True)
+    institution = models.CharField(max_length=255, blank=True, null=True)
     legal_name = models.CharField(max_length=255, blank=True, null=True)
     alt_name = models.CharField(max_length=100, blank=True, null=True)
     grid = models.CharField(max_length=15, blank=True, null=True)
@@ -988,6 +988,7 @@ class ContractTeam(models.Model):
 
     class Meta:
         db_table = "contract_team"
+        unique_together = (("contract", "contract_number", "person", "person_name"),)
 
 
 class ContractHost(models.Model):

@@ -194,7 +194,7 @@ psql <<EOF
 WITH s AS  (
   SELECT
     -1 AS precedence,
-    -- totalamount, currency, actualamount,
+    totalamount, currency, actualamount,
     contract, proposal, principal, coordinator,
     project, status, mfroundyr, duration, notation, year::varchar,
     startdate, finishdate, completed, category, keywords,
@@ -204,7 +204,7 @@ WITH s AS  (
   UNION ALL
   SELECT
     1 AS precedence,
-    -- totalamount, currency, actualamount,
+    totalamount, currency, actualamount,
     contract, proposal, principal, coordinator,
     project, status, mfroundyr, duration, notation, year::varchar,
     startdate, finishdate, completed, category, keywords,
@@ -214,7 +214,7 @@ WITH s AS  (
   UNION ALL
   SELECT
     2 AS precedence,
-    -- totalamount, currency, actualamount,
+    totalamount, currency, actualamount,
     contract, proposal, principal, coordinator,
     project, status, mfroundyr, duration, notation, year::varchar,
     startdate, finishdate, completed, category, keywords,
@@ -223,7 +223,7 @@ WITH s AS  (
     'withdrawn' AS "state" FROM "${SCHEMA}".contracts_withdrawn AS c
 )
 INSERT INTO contract(
-  -- total_amount, currency, actual_amount,
+  total_amount, currency, actual_amount,
   state, "number", status, proposal_number, project, mf_round_yr,
   duration, notes, "year",
   start_date, end_date,
@@ -235,7 +235,7 @@ INSERT INTO contract(
   principal_code, coordinator_code, supervisor_code,
   principal_id, coordinator_id, source_id, supervisor_id)
 SELECT DISTINCT ON (s.contract)
-  -- s.totalamount, s.currency, s.actualamount,
+  s.totalamount, s.currency, s.actualamount,
   s.state, contract, s.status, s.proposal, s.project,
   date_part('y', mfroundyr)::varchar,
   s.duration, s.notation, s."year",
@@ -258,7 +258,7 @@ LEFT JOIN source AS o ON o.code=COALESCE(m.source, SPLIT_PART(s.proposal, '-', 2
 ORDER BY s.contract, s.precedence DESC
 ON CONFLICT ("number") DO UPDATE
 SET (
-  -- total_amount, currency, actual_amount,
+  total_amount, currency, actual_amount,
   state, proposal_number, status, project, mf_round_yr,
   duration, notes, "year",
   start_date, end_date,
@@ -270,7 +270,7 @@ SET (
   principal_code, coordinator_code, supervisor_code,
   proposal_id, principal_id, coordinator_id, source_id)
 = ROW (
-  -- EXCLUDED.total_amount, EXCLUDED.currency, EXCLUDED.actual_amount,
+  EXCLUDED.total_amount, EXCLUDED.currency, EXCLUDED.actual_amount,
   EXCLUDED.state, EXCLUDED.proposal_number, EXCLUDED.status, EXCLUDED.project,
   EXCLUDED.mf_round_yr, EXCLUDED.duration, EXCLUDED.notes,
   EXCLUDED."year", EXCLUDED.completed,
@@ -301,14 +301,35 @@ WHERE contract.refcode IS NULL
   AND s.refcode IS NOT NULL;
 EOF
 
-# has_column contract amountyear1 && has_column contract amountyear2 && has_column contract "amountyear 3" && has_column contract amountyear4 && has_column contract amountyear5 && psql <<EOF
-# INSERT INTO contract_rcc(contract_id, rcc_id)
-# SELECT DISTINCT c.id, r.id
-# FROM "${SCHEMA}".rcc_contract AS s
-# JOIN rcc AS r ON r.code=s.rcc
-# JOIN contract AS c ON c.number=s.contract
-# ON CONFLICT (contract_id, rcc_id) DO NOTHING;
-# EOF
+has_column contract amountyear1 && has_column contract amountyear2 && has_column contract "amountyear 3" && has_column contract amountyear4 && has_column contract amountyear5 && psql <<EOF
+WITH s AS (
+  SELECT contract, year, amountyear1 AS amount
+  FROM "${SCHEMA}".contract
+  WHERE amountyear1 IS NOT NULL
+  UNION
+  SELECT contract, year+1, amountyear2 AS amount
+  FROM "${SCHEMA}".contract
+  WHERE amountyear2 IS NOT NULL
+  UNION
+  SELECT contract, year+2, "amountyear 3" AS amount
+  FROM "${SCHEMA}".contract
+  WHERE "amountyear 3" IS NOT NULL
+  UNION
+  SELECT contract, year+3, amountyear4 AS amount
+  FROM "${SCHEMA}".contract
+  WHERE amountyear4 IS NOT NULL
+  UNION
+  SELECT contract, year+4, amountyear5 AS amount
+  FROM "${SCHEMA}".contract
+  WHERE amountyear5 IS NOT NULL
+)
+INSERT INTO contract_amount(contract_id, year, amount)
+SELECT c.id, s.year, s.amount
+FROM s LEFT JOIN contract AS c
+  ON c."number"=s.contract
+ON CONFLICT (contract_id, year) DO UPDATE
+SET amount=EXCLUDED.amount;
+EOF
 
 psql <<EOF
 CREATE TABLE IF NOT EXISTS contract_keyword(
@@ -459,25 +480,24 @@ EOF
 
 has_table contract_team && psql <<EOF
 INSERT INTO contract_team(
-  id, contract_number, period, contract_date,
+  contract_number, period, contract_date,
   code, "role", is_postdoc, fte,
   contract_id, person_id)
 SELECT
-  recno, s.contract, s.period, s.contractyr,
+  s.contract, s.period, s.contractyr,
   s.code, upper(s."role"), s.postdoc, s.fte,
   c.id, p.id
 FROM "${SCHEMA}".contract_team AS s
 LEFT JOIN person AS p ON p.code=s.person
 LEFT JOIN contract AS c ON c.number=s.contract
-ON CONFLICT (id) DO UPDATE
+ON CONFLICT ("contract_id", "contract_number", "person_id", "person_name")
+DO UPDATE
 SET (
-  contract_number, period, contract_date,
-  code, "role", is_postdoc, fte,
-  contract_id, person_id)
+  period, contract_date,
+  code, "role", is_postdoc, fte)
 = ROW (
-  EXCLUDED.contract_number, EXCLUDED.period, EXCLUDED.contract_date,
-  EXCLUDED.code, EXCLUDED."role", EXCLUDED.is_postdoc, EXCLUDED.fte,
-  EXCLUDED.contract_id, EXCLUDED.person_id);
+  EXCLUDED.period, EXCLUDED.contract_date,
+  EXCLUDED.code, EXCLUDED."role", EXCLUDED.is_postdoc, EXCLUDED.fte);
 EOF
 
 if has_table teamsplit_merged ; then
@@ -532,8 +552,48 @@ FROM ppp
 WHERE tm.id=ppp.id AND ppp.firstname IS NOT NULL AND ppp.firstname IS NOT NULL
   AND trim(ppp.firstname)!='' AND trim(ppp.firstname)!='';
 
+UPDATE "${SCHEMA}".teamsplit_merged
+SET "role"='NP'
+WHERE "role"='NZPI';
 
+INSERT INTO source(code, institution, is_active)
+SELECT source, institution, false
+FROM "${SCHEMA}".teamsplit_merged
+WHERE source IS NOT NULL AND trim(source)!=''
+ON CONFLICT DO NOTHING;
 
+INSERT INTO contract_team(
+  contract_number,
+  person_name, institution, is_postdoc,
+  country_name, notes,
+  contract_id, country, person_id, role)
+SELECT
+  contract,
+  investigator, s.institution, s.is_postdoc,
+  s.country, s.notes,
+  c.id, ctry.code, p.id, r."code"
+FROM "${SCHEMA}".teamsplit_merged AS s
+LEFT JOIN contract AS c ON c."number"=s.contract
+LEFT JOIN country AS ctry ON s.country IS NOT NULL AND upper(trim(ctry.name))=upper(trim(s.country))
+LEFT JOIN role_type AS r ON r.code=s."role"
+LEFT JOIN person AS p ON p.code=s.person
+ON CONFLICT ("contract_id", "contract_number", "person_id", "person_name")
+DO NOTHING;
+
+UPDATE contract AS c
+SET notes=CASE
+  WHEN c.notes IS NULL OR trim(c.notes)=''
+  THEN s.notes
+  ELSE c.notes ||'
+
+============================================
+
+'|| s.notes
+END
+FROM "${SCHEMA}".teamsplit_merged AS s
+WHERE s.contract=c.number AND s.notes IS NOT NULL
+  AND trim(s.notes)!=''
+  AND c.notes NOT LIKE '%'||s.notes||'%';
 EOF
 
 fi

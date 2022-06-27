@@ -13,8 +13,8 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("contenttypes", "0002_remove_content_type_name"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
+        ("contenttypes", "0002_remove_content_type_name"),
     ]
 
     operations = [
@@ -801,9 +801,9 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                ("code", models.CharField(max_length=3, unique=True)),
+                ("code", models.CharField(max_length=15, unique=True)),
                 ("is_active", models.BooleanField()),
-                ("institution", models.CharField(blank=True, max_length=60, null=True)),
+                ("institution", models.CharField(blank=True, max_length=255, null=True)),
                 ("legal_name", models.CharField(blank=True, max_length=255, null=True)),
                 ("alt_name", models.CharField(blank=True, max_length=100, null=True)),
                 ("grid", models.CharField(blank=True, max_length=15, null=True)),
@@ -2119,86 +2119,6 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name="ContractTeam",
-            fields=[
-                (
-                    "id",
-                    models.AutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
-                    ),
-                ),
-                (
-                    "contract_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
-                ("period", models.IntegerField(blank=True, null=True)),
-                ("contract_date", models.DateField(blank=True, null=True)),
-                ("code", models.IntegerField(blank=True, null=True)),
-                (
-                    "person_name",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                (
-                    "institution",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                ("is_postdoc", models.BooleanField(blank=True, null=True)),
-                (
-                    "fte",
-                    models.FloatField(blank=True, help_text="Full Time Equivalent", null=True),
-                ),
-                (
-                    "country_name",
-                    models.CharField(blank=True, editable=False, max_length=200, null=True),
-                ),
-                ("notes", models.TextField(blank=True, null=True)),
-                (
-                    "contract",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.CASCADE,
-                        to="stage.contract",
-                    ),
-                ),
-                (
-                    "country",
-                    models.ForeignKey(
-                        blank=True,
-                        db_column="country",
-                        null=True,
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="contract_teams",
-                        to="stage.country",
-                    ),
-                ),
-                (
-                    "person",
-                    models.ForeignKey(
-                        blank=True,
-                        null=True,
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="contract_teams",
-                        to="stage.person",
-                    ),
-                ),
-                (
-                    "role",
-                    models.ForeignKey(
-                        blank=True,
-                        db_column="role",
-                        null=True,
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="contract_teams",
-                        to="stage.roletype",
-                    ),
-                ),
-            ],
-            options={
-                "db_table": "contract_team",
-            },
-        ),
-        migrations.CreateModel(
             name="ContractPanelAllocation",
             fields=[
                 (
@@ -2895,6 +2815,87 @@ class Migration(migrations.Migration):
             options={
                 "db_table": "coordinator",
                 "unique_together": {("role", "person", "source")},
+            },
+        ),
+        migrations.CreateModel(
+            name="ContractTeam",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                (
+                    "contract_number",
+                    models.CharField(blank=True, editable=False, max_length=40, null=True),
+                ),
+                ("period", models.IntegerField(blank=True, null=True)),
+                ("contract_date", models.DateField(blank=True, null=True)),
+                ("code", models.IntegerField(blank=True, null=True)),
+                (
+                    "person_name",
+                    models.CharField(blank=True, editable=False, max_length=255, null=True),
+                ),
+                (
+                    "institution",
+                    models.CharField(blank=True, editable=False, max_length=255, null=True),
+                ),
+                ("is_postdoc", models.BooleanField(blank=True, null=True)),
+                (
+                    "fte",
+                    models.FloatField(blank=True, help_text="Full Time Equivalent", null=True),
+                ),
+                (
+                    "country_name",
+                    models.CharField(blank=True, editable=False, max_length=200, null=True),
+                ),
+                ("notes", models.TextField(blank=True, null=True)),
+                (
+                    "contract",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.contract",
+                    ),
+                ),
+                (
+                    "country",
+                    models.ForeignKey(
+                        blank=True,
+                        db_column="country",
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="contract_teams",
+                        to="stage.country",
+                    ),
+                ),
+                (
+                    "person",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="contract_teams",
+                        to="stage.person",
+                    ),
+                ),
+                (
+                    "role",
+                    models.ForeignKey(
+                        blank=True,
+                        db_column="role",
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="contract_teams",
+                        to="stage.roletype",
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "contract_team",
+                "unique_together": {("contract", "contract_number", "person", "person_name")},
             },
         ),
         migrations.CreateModel(
