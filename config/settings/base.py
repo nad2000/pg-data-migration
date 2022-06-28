@@ -103,12 +103,13 @@ THIRD_PARTY_APPS = [
     "drf_spectacular",
     "taggit",
     "simple_history",
+    "explorer",
 ]
 
 LOCAL_APPS = [
     "rfda.users",
     "stage",
-    "source",
+    # "source",
     # Your stuff: custom apps go here
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
@@ -336,3 +337,6 @@ SPECTACULAR_SETTINGS = {
 }
 # Your stuff...
 # ------------------------------------------------------------------------------
+
+EXPLORER_CONNECTIONS = {"Default": "default"}
+EXPLORER_DEFAULT_CONNECTION = "default"

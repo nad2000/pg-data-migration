@@ -28,7 +28,6 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 # );
 
 psql <<EOF
-
 CREATE OR REPLACE TEMPORARY VIEW proposal_counts AS
 SELECT 'jcf' AS table_schema, 'ar_proposal' AS table_name, count(*) AS c FROM "jcf"."ar_proposal"
 UNION ALL
@@ -67,6 +66,9 @@ SELECT
   i.t AS "Total Count of Imported Proposals",
   s.t-i.t AS "Difference"
 FROM i, s;
+
+SELECT table_schema, sum(c) AS c FROM proposal_counts GROUP BY table_schema;
+
 EOF
 
 
