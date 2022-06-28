@@ -330,6 +330,7 @@ SPECTACULAR_SETTINGS = {
     "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAdminUser"],
     "SERVERS": [
         {"url": "http://127.0.0.1:8000", "description": "Local Development server"},
+        {"url": "https://rfda.prodata.nz", "description": "Testing server"},
         {"url": "https://royalsociety.org.nz", "description": "Production server"},
     ],
 }
