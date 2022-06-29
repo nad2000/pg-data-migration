@@ -144,11 +144,12 @@ class Iwi(models.Model):
 class PersonIwi(models.Model):
     person = models.ForeignKey("Person", on_delete=models.CASCADE)
     iwi = models.ForeignKey(Iwi, on_delete=models.CASCADE)
-    rank = models.IntegerField()
-    last_change = models.DateTimeField(null=True, blank=True)
-    who = models.CharField(max_length=255, blank=True, null=True)
+    rank = models.IntegerField(null=True, blank=True, default=True)
+    last_change = models.DateTimeField(null=True, blank=True, default=True)
+    who = models.CharField(max_length=255, blank=True, null=True, default=True)
 
     class Meta:
+        auto_created = True
         db_table = "person_iwi"
 
 
@@ -157,6 +158,7 @@ class PersonRcc(models.Model):
     rcc = models.ForeignKey("Rcc", on_delete=models.CASCADE)
 
     class Meta:
+        auto_created = True
         db_table = "person_rcc"
         unique_together = (("person", "rcc"),)
 
@@ -164,11 +166,12 @@ class PersonRcc(models.Model):
 class PersonEthnicity(models.Model):
     person = models.ForeignKey("Person", on_delete=models.CASCADE)
     ethnicity = models.ForeignKey("Ethnicity", on_delete=models.CASCADE, db_column="ethnicity")
-    rank = models.IntegerField()
-    last_change = models.DateTimeField(null=True, blank=True)
-    who = models.CharField(max_length=255, blank=True, null=True)
+    rank = models.IntegerField(null=True, blank=True, default=None)
+    last_change = models.DateTimeField(null=True, blank=True, default=None)
+    who = models.CharField(max_length=255, blank=True, null=True, default=None)
 
     class Meta:
+        auto_created = True
         db_table = "person_ethnicity"
         unique_together = (("person", "ethnicity"),)
 
@@ -467,6 +470,7 @@ class ProposalVisionMatauranga(models.Model):
         # verbose_name = ""
         # verbose_name_plural = ""
         db_table = "proposal_vm"
+        auto_created = True
         unique_together = (("proposal", "vision_matauranga"),)
 
 
@@ -509,9 +513,10 @@ class ProposalRcc(models.Model):
 
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
     rcc = models.ForeignKey(Rcc, on_delete=models.CASCADE)
-    share = models.IntegerField(null=True, blank=True)
+    share = models.IntegerField(null=True, blank=True, default=None)
 
     class Meta:
+        auto_created = True
         db_table = "proposal_rcc"
         unique_together = (("proposal", "rcc"),)
 
@@ -520,9 +525,10 @@ class ProposalToa(models.Model):
 
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
     toa = models.ForeignKey(TypeOfActivity, on_delete=models.CASCADE)
-    share = models.IntegerField(null=True, blank=True)
+    share = models.IntegerField(null=True, blank=True, default=None)
 
     class Meta:
+        auto_created = True
         db_table = "proposal_toa"
         unique_together = (("proposal", "toa"),)
 
@@ -531,9 +537,10 @@ class ProposalSeo(models.Model):
 
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
     seo = models.ForeignKey(Seo, on_delete=models.CASCADE)
-    share = models.IntegerField(null=True, blank=True)
+    share = models.IntegerField(null=True, blank=True, default=None)
 
     class Meta:
+        auto_created = True
         db_table = "proposal_seo"
         unique_together = (("proposal", "seo"),)
 
@@ -1113,6 +1120,7 @@ class CoordinatorRoleFund(models.Model):
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE)
 
     class Meta:
+        auto_created = True
         db_table = "coordinator_role_fund"
         unique_together = (("coordinator_role", "fund"),)
 

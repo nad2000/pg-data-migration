@@ -4,6 +4,12 @@ from simple_history.admin import SimpleHistoryAdmin
 from . import models
 
 
+@admin.register(models.Iwi)
+class IwiAdmin(admin.ModelAdmin):
+    search_fields = ("code", "description")
+    list_display = ("code", "description")
+
+
 class CommitteeInline(admin.StackedInline):
     extra = 0
     model = models.Committee
@@ -25,6 +31,81 @@ class SourceAdmin(admin.ModelAdmin):
 
 @admin.register(models.Person)
 class PersonAdmin(admin.ModelAdmin):
+    fieldsets = (
+        (
+            None,
+            {
+                "fields": (
+                    (
+                        "code",
+                        "orcid",
+                        "activity",
+                    ),
+                    ("title", "firstname", "initials", "lastname"),
+                    "salutation",
+                    (
+                        "friendly_name",
+                        "label_name",
+                        "other_names",
+                    ),
+                    ("source", "source_code"),
+                    "department",
+                    "position",
+                    "address",
+                    "delivery",
+                    "pocode",
+                    "postal_address",
+                    "city",
+                    "postcode",
+                    "country",
+                    "country_name",
+                    "home_address",
+                    (
+                        "phone",
+                        "extension",
+                        "fax",
+                        "phone_pvt",
+                        "work_phone",
+                        "home_phone",
+                        "mobile_phone",
+                    ),
+                    "gender",
+                )
+            },
+        ),
+        (
+            "Addition information",
+            {
+                "classes": ("collapse",),
+                "fields": (
+                    # "email",
+                    "institution",
+                    "notes",
+                    "publish",
+                    "rcc_comment",
+                    "date_of_birth",
+                    "maori_descent",
+                    "year_hipd",
+                    "year_hipd_since",
+                    "marsden_newsletter",
+                    "year_added",
+                    "use_when",
+                    "url",
+                    ("date_added", "date_changed"),
+                    "ref_update_request",
+                    "date_update_request",
+                    "degree_year",
+                    "phd_date",
+                    "phd_years_since",
+                    "phd_exemption_requested",
+                    "phd_exemption_granted",
+                    "phd_exemption_reason",
+                    "residency_status",
+                    "residency_years",
+                )
+            },
+        ),
+    )
     list_display = (
         "code",
         "orcid",
@@ -58,10 +139,13 @@ class PersonAdmin(admin.ModelAdmin):
         "salutation",
         "friendly_name",
         "label_name",
+        "institution",
+        "date_added",
+        "date_changed",
     ]
-    autocomplete_fields = ["country", "source", "rccs"]
+    autocomplete_fields = ["country", "source", "rccs", "iwies", "ethnicities"]
     exclude = ["email"]
-    readonly_fields = ["country_name"]
+    readonly_fields = ["country_name", "source_code"]
 
     class PersonEmailAddressInline(admin.TabularInline):
         model = models.PersonEmailAddress
@@ -102,6 +186,7 @@ class SeoAdmin(admin.ModelAdmin):
 @admin.register(models.Ethnicity)
 class EthnicityAdmin(admin.ModelAdmin):
     list_display = ("code", "group")
+    search_fields = ("code", "group")
 
 
 @admin.register(models.Fund)
