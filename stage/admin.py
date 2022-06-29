@@ -354,7 +354,7 @@ class ContractAdmin(SimpleHistoryAdmin):
             },
         ),
         (
-            "Addi",
+            "Additional Information",
             {
                 "classes": ("collapse",),
                 "fields": [
