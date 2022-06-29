@@ -21,6 +21,7 @@ urlpatterns = [
     path("users/", include("rfda.users.urls", namespace="users")),
     path("accounts/", include("allauth.urls")),
     # Your stuff: custom urls includes go here
+    path("pages/", include("django.contrib.flatpages.urls")),
     path(
         "password_reset/",
         auth_views.PasswordResetView.as_view(),

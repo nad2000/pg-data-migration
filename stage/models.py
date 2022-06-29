@@ -187,7 +187,7 @@ class Source(models.Model):
         null=True,
         related_name="coordinator_for_sources",
     )
-    coordinator_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
+    coordinator_code = models.CharField(max_length=8, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
     last_registration = models.IntegerField(blank=True, null=True)
@@ -232,7 +232,7 @@ class Person(models.Model):
     source = models.ForeignKey(
         Source, on_delete=models.SET_NULL, blank=True, null=True, related_name="people"
     )
-    source_code = models.CharField(max_length=3, blank=True, null=True, editable=False)
+    source_code = models.CharField(max_length=3, blank=True, null=True)
     position = models.CharField(max_length=80, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
     delivery = models.TextField(blank=True, null=True)
@@ -272,7 +272,7 @@ class Person(models.Model):
     city = models.CharField(max_length=100, blank=True, null=True)
     postcode = models.CharField(max_length=40, blank=True, null=True)
     # country = models.CharField(max_length=200, blank=True, null=True)
-    country_name = models.CharField(max_length=200, blank=True, null=True, editable=False)
+    country_name = models.CharField(max_length=200, blank=True, null=True)
     country = models.ForeignKey(
         Country,
         db_column="country",
@@ -303,7 +303,7 @@ class Person(models.Model):
 class Author(models.Model):
     #  recno = models.AutoField(primary_key=True)
     pid = models.IntegerField()
-    person_code = models.CharField(max_length=8, editable=False)
+    person_code = models.CharField(max_length=8)
     person = models.ForeignKey(
         Person, blank=True, null=True, on_delete=models.CASCADE, related_name="authors"
     )
@@ -456,7 +456,7 @@ class KeywordedItem(GenericTaggedItemBase, TaggedItemBase):
 
 class ProposalVisionMatauranga(models.Model):
 
-    proposal_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
     vision_matauranga = models.ForeignKey(
         VisionMatauranga, on_delete=models.CASCADE, db_column="vision_matauranga"
@@ -472,7 +472,7 @@ class ProposalVisionMatauranga(models.Model):
 
 class ProposalVisionMataurangaNotes(models.Model):
 
-    proposal_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
     proposal = models.OneToOneField("Proposal", on_delete=models.CASCADE, blank=True, null=True)
     notes = models.TextField(null=True, blank=True)
 
@@ -544,22 +544,22 @@ class Proposal(ProposalMixin, models.Model):
 
     number = models.CharField(unique=True, max_length=40)
     portal_number = models.CharField(
-        max_length=10, blank=True, null=True, verbose_name="Portal proposal ID", editable=False
+        max_length=10, blank=True, null=True, verbose_name="Portal proposal ID"
     )
     source = models.ForeignKey(
         Source, on_delete=models.CASCADE, related_name="proposals", null=True, blank=True
     )
-    source_code = models.CharField(max_length=3, blank=True, null=True, editable=False)
+    source_code = models.CharField(max_length=3, blank=True, null=True)
     year = models.CharField(max_length=4)
 
     principal = models.ForeignKey(
         Person, on_delete=models.CASCADE, null=True, blank=True, related_name="principal_for"
     )
-    principal_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
+    principal_code = models.CharField(max_length=8, blank=True, null=True)
     coordinator = models.ForeignKey(
         Person, on_delete=models.CASCADE, null=True, blank=True, related_name="coordinator_for"
     )
-    coordinator_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
+    coordinator_code = models.CharField(max_length=8, blank=True, null=True)
 
     project = models.TextField(blank=True, null=True)
 
@@ -568,7 +568,7 @@ class Proposal(ProposalMixin, models.Model):
     panels = models.ManyToManyField(
         Panel, blank=True, db_table="panel_proposal", related_name="proposals"
     )
-    panel_list = models.CharField(max_length=30, blank=True, null=True, editable=False)
+    panel_list = models.CharField(max_length=30, blank=True, null=True)
 
     funds_requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
@@ -581,8 +581,8 @@ class Proposal(ProposalMixin, models.Model):
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
     keywords = TaggableManager(verbose_name="Keywords", through=KeywordedItem, blank=True)
-    keyword_list = models.CharField(max_length=255, blank=True, null=True, editable=False)
-    seo_keyword_list = models.CharField(max_length=800, blank=True, null=True, editable=False)
+    keyword_list = models.CharField(max_length=255, blank=True, null=True)
+    seo_keyword_list = models.CharField(max_length=800, blank=True, null=True)
     seo_keywords = models.ManyToManyField(
         Keyword, verbose_name="SEO Keywords", db_table="proposal_seo_keyword", related_name="+"
     )
@@ -620,7 +620,7 @@ class Proposal(ProposalMixin, models.Model):
     fund_type = models.CharField(max_length=10, null=True, blank=True)
 
     def __str__(self):
-        return f"{self.number}: {self.project}"
+        return f"{self.number}: {self.title or self.project}"
 
     class Meta:
         db_table = "proposal"
@@ -643,9 +643,9 @@ simple_history.register(
 
 
 class ProposalTeam(models.Model):
-    proposal_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
     proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, blank=True, null=True)
-    person_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
+    person_code = models.CharField(max_length=8, blank=True, null=True)
     person = models.ForeignKey(Person, on_delete=models.CASCADE, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
     position = models.IntegerField(blank=True, null=True, help_text="Position in Team")
@@ -722,11 +722,11 @@ class Committee(models.Model):
 
 
 class ProposalPerson(models.Model):
-    person_code = models.CharField(max_length=28, blank=True, null=True, editable=False)
+    person_code = models.CharField(max_length=28, blank=True, null=True)
     person = models.ForeignKey(
         Person, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
     )
-    proposal_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
     proposal = models.ForeignKey(
         Proposal, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
     )
@@ -792,12 +792,12 @@ class Contract(ContractMixin, models.Model):
         null=True, blank=True, max_length=40, help_text="IE-Contracts REFCODE"
     )
     year = models.CharField(max_length=4, blank=True, null=True)
-    source_code = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    source_code = models.CharField(max_length=255, blank=True, null=True)
     source = models.ForeignKey(
         Source, on_delete=models.CASCADE, related_name="contracts", null=True, blank=True
     )
     proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, blank=True, null=True)
-    proposal_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
     principal = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
@@ -805,7 +805,7 @@ class Contract(ContractMixin, models.Model):
         blank=True,
         related_name="contract_principal_for",
     )
-    principal_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
+    principal_code = models.CharField(max_length=8, blank=True, null=True)
     coordinator = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
@@ -813,8 +813,8 @@ class Contract(ContractMixin, models.Model):
         blank=True,
         related_name="contract_coordinator_for",
     )
-    coordinator_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
-    supervisor_code = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    coordinator_code = models.CharField(max_length=8, blank=True, null=True)
+    supervisor_code = models.CharField(max_length=255, blank=True, null=True)
     supervisor = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
@@ -847,24 +847,24 @@ class Contract(ContractMixin, models.Model):
     seos = models.ManyToManyField(
         Seo, blank=True, db_table="contract_seo", related_name="contracts"
     )
-    seo_list = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    seo_list = models.CharField(max_length=255, blank=True, null=True)
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
-    keyword_list = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    keyword_list = models.CharField(max_length=255, blank=True, null=True)
     keywords = TaggableManager(verbose_name="Keywords", through=KeywordedItem)
     # fund = models.CharField(max_length=4, blank=True, null=True)
-    seo_keyword_list = models.CharField(max_length=800, blank=True, null=True, editable=False)
+    seo_keyword_list = models.CharField(max_length=800, blank=True, null=True)
     seo_keywords = models.ManyToManyField(
         Keyword, verbose_name="SEO Keywords", db_table="contract_seo_keyword", related_name="+"
     )
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
-    fund_code = models.CharField(max_length=4, blank=True, null=True, editable=False)
+    fund_code = models.CharField(max_length=4, blank=True, null=True)
     abstract = models.TextField(blank=True, null=True)
     url = models.CharField(max_length=120, blank=True, null=True)
     fin_received = models.BooleanField(blank=True, null=True)
     fin_supp = models.BooleanField(blank=True, null=True)
     code = models.CharField(max_length=3, blank=True, null=True)
-    panel_code = models.CharField(max_length=3, blank=True, null=True, editable=False)
+    panel_code = models.CharField(max_length=3, blank=True, null=True)
     panels = models.ManyToManyField(
         Panel, blank=True, db_table="panel_contract", related_name="contracts"
     )
@@ -905,7 +905,7 @@ class ContractAmount(models.Model):
 class ContractAllocation(models.Model):
     # contract = models.CharField(max_length=14, blank=True, null=True)
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
-    contract_number = models.CharField(max_length=14, blank=True, null=True, editable=False)
+    contract_number = models.CharField(max_length=14, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
     rep_type = models.CharField(
         max_length=1,
@@ -939,11 +939,11 @@ class ContractAllocation(models.Model):
 
 class ContractPanelAllocation(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
-    contract_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    contract_number = models.CharField(max_length=40, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
     allocation = models.IntegerField(blank=True, null=True)
     panel = models.ForeignKey(Panel, on_delete=models.CASCADE, blank=True, null=True)
-    panel_code = models.CharField(max_length=3, blank=True, null=True, editable=False)
+    panel_code = models.CharField(max_length=3, blank=True, null=True)
 
     class Meta:
         db_table = "contract_panel_allocation"
@@ -951,12 +951,12 @@ class ContractPanelAllocation(models.Model):
 
 class ContractTeam(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
-    contract_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    contract_number = models.CharField(max_length=40, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
     contract_date = models.DateField(blank=True, null=True)
     code = models.IntegerField(blank=True, null=True)
     # person_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
-    person_name = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    person_name = models.CharField(max_length=255, blank=True, null=True)
     person = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
@@ -972,10 +972,10 @@ class ContractTeam(models.Model):
         blank=True,
         db_column="role",
     )
-    institution = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    institution = models.CharField(max_length=255, blank=True, null=True)
     is_postdoc = models.BooleanField(blank=True, null=True)
     fte = models.FloatField(blank=True, null=True, help_text="Full Time Equivalent")
-    country_name = models.CharField(max_length=200, blank=True, null=True, editable=False)
+    country_name = models.CharField(max_length=200, blank=True, null=True)
     country = models.ForeignKey(
         Country,
         db_column="country",
@@ -995,7 +995,7 @@ class ContractHost(models.Model):
     source = models.ForeignKey(
         Source, on_delete=models.CASCADE, related_name="hosts", null=True, blank=True
     )
-    source_code = models.CharField(max_length=3, blank=True, null=True, editable=False)
+    source_code = models.CharField(max_length=3, blank=True, null=True)
     coordinator = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
@@ -1003,7 +1003,7 @@ class ContractHost(models.Model):
         blank=True,
         related_name="contract_hosts",
     )
-    coordinator_code = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    coordinator_code = models.CharField(max_length=255, blank=True, null=True)
     grant_type = models.CharField(
         max_length=2, blank=True, null=True, choices=Choices("FF", "PF", "DF", "IP")
     )
@@ -1015,7 +1015,7 @@ class ContractHost(models.Model):
 
 class ContractVisit(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
-    contract_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    contract_number = models.CharField(max_length=40, blank=True, null=True)
     proposed_on = models.DateField(blank=True, null=True)
     visited = models.BooleanField()
     visited_on = models.DateField(blank=True, null=True)
@@ -1055,7 +1055,7 @@ class Publication(models.Model):
     # pid = models.IntegerField(primary_key=True)
     rsnz_ref = models.IntegerField(blank=True, null=True)
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
-    contract_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    contract_number = models.CharField(max_length=40, blank=True, null=True)
     # pstatus = models.CharField(max_length=3, blank=True, null=True)
     # ptype = models.CharField(max_length=2, blank=True, null=True)
     type = models.ForeignKey(PublicationType, on_delete=models.DO_NOTHING, blank=True, null=True)
@@ -1118,11 +1118,11 @@ class CoordinatorRoleFund(models.Model):
 
 
 class Coordinator(models.Model):
-    source_code = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    source_code = models.CharField(max_length=255, blank=True, null=True)
     source = models.ForeignKey(
         Source, on_delete=models.SET_NULL, blank=True, null=True, related_name="coordinators"
     )
-    person_code = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    person_code = models.CharField(max_length=255, blank=True, null=True)
     person = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
@@ -1162,9 +1162,9 @@ class Coordinator(models.Model):
 
 
 class Referee(models.Model):
-    proposal_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
     proposal = models.ForeignKey(Proposal, on_delete=models.CASCADE, blank=True, null=True)
-    person_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
+    person_code = models.CharField(max_length=8, blank=True, null=True)
     person = models.ForeignKey(
         Person, on_delete=models.CASCADE, null=True, blank=True, related_name="referees"
     )
@@ -1229,7 +1229,7 @@ class Referee(models.Model):
 
 class ContractReporting(models.Model):
     # recno = models.AutoField(primary_key=True)
-    contract_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    contract_number = models.CharField(max_length=40, blank=True, null=True)
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
     report_id = models.CharField(unique=True, max_length=255, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
@@ -1297,11 +1297,11 @@ class RftContrib(models.Model):
 
 
 class CollaboratorCountry(models.Model):
-    proposal_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
     proposal = models.ForeignKey(
         Proposal, on_delete=models.CASCADE, blank=True, null=True, related_name="+"
     )
-    country_name = models.CharField(max_length=50, blank=True, null=True, editable=False)
+    country_name = models.CharField(max_length=50, blank=True, null=True)
     country = models.ForeignKey(
         Country,
         db_column="country",
@@ -1312,7 +1312,7 @@ class CollaboratorCountry(models.Model):
     )
     role_code = models.IntegerField(blank=True, null=True)
     app_status = models.CharField(max_length=20, blank=True, null=True)
-    source_code = models.CharField(max_length=3, blank=True, null=True, editable=False)
+    source_code = models.CharField(max_length=3, blank=True, null=True)
     source = models.ForeignKey(
         Source, on_delete=models.SET_NULL, blank=True, null=True, related_name="+"
     )
@@ -1324,7 +1324,7 @@ class CollaboratorCountry(models.Model):
 
 class ContractEvent(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
-    contract_number = models.CharField(max_length=20, blank=True, null=True, editable=False)
+    contract_number = models.CharField(max_length=20, blank=True, null=True)
     event_no = models.IntegerField(blank=True, null=True)
     event_name = models.CharField(max_length=255, blank=True, null=True)
     event_type = models.ForeignKey(
@@ -1336,7 +1336,7 @@ class ContractEvent(models.Model):
         related_name="contract_events",
     )
     city = models.CharField(max_length=255, blank=True, null=True)
-    from_country_code3 = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    from_country_code3 = models.CharField(max_length=255, blank=True, null=True)
     from_country = models.ForeignKey(
         Country,
         db_column="from_country",
@@ -1345,7 +1345,7 @@ class ContractEvent(models.Model):
         null=True,
         related_name="+",
     )
-    to_country_code3 = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    to_country_code3 = models.CharField(max_length=255, blank=True, null=True)
     to_country = models.ForeignKey(
         Country,
         db_column="to_country",
@@ -1365,12 +1365,12 @@ class ContractEvent(models.Model):
 
 
 class ProposalExchange(models.Model):
-    proposal_number = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    proposal_number = models.CharField(max_length=40, blank=True, null=True)
     proposal = models.ForeignKey(
         Proposal, on_delete=models.CASCADE, blank=True, null=True, related_name="exchanges"
     )
     traveller = models.CharField(max_length=255, blank=True, null=True)
-    country_name = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    country_name = models.CharField(max_length=255, blank=True, null=True)
     country = models.ForeignKey(
         Country,
         db_column="country",
@@ -1391,11 +1391,11 @@ class ContractExchange(models.Model):
     contract = models.ForeignKey(
         Contract, on_delete=models.CASCADE, blank=True, null=True, related_name="exchanges"
     )
-    contract_number = models.CharField(max_length=20, blank=True, null=True, editable=False)
+    contract_number = models.CharField(max_length=20, blank=True, null=True)
     duration_days = models.CharField(max_length=255, blank=True, null=True)
-    start_date_value = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    start_date_value = models.CharField(max_length=255, blank=True, null=True)
     start_date = models.DateField(blank=True, null=True)
-    country_name = models.CharField(max_length=255, blank=True, null=True, editable=False)
+    country_name = models.CharField(max_length=255, blank=True, null=True)
     country = models.ForeignKey(
         Country,
         db_column="country",

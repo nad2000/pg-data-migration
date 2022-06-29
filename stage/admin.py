@@ -194,6 +194,58 @@ class ProposalAdmin(SimpleHistoryAdmin):
         "keyword_list",
         "seo_keyword_list",
     ]
+    fieldsets = (
+        (
+            None,
+            {
+                "fields": (
+                    (
+                        "number",
+                        "state",
+                        "portal_number",
+                    ),
+                    "year",
+                    "start_date",
+                    "active",
+                    "title",
+                    "decision",
+                    ("source", "source_code"),
+                    ("principal", "principal_code"),
+                    ("coordinator", "coordinator_code"),
+                    ("panels", "panel_list"),
+                    "project",
+                    "category",
+                    ("fund_type", "fund"),
+                    "abstract",
+                    "summary",
+                    "quartile",
+                    "part_time",
+                    "return_to_nz",
+                    "is_employed",
+                    "long_list",
+                    "is_phd_exempt",
+                    "duration",
+                )
+            },
+        ),
+        (
+            "Additional Information",
+            {
+                "classes": ("collapse",),
+                "fields": (
+                    "fund_period",
+                    "funds_requested",
+                    "catalyst_stream",
+                    "notes",
+                    "interview_list",
+                    "fellows_list",
+                    "pi_title",
+                    "keyword_list",
+                    "seo_keyword_list",
+                ),
+            },
+        ),
+    )
 
     class TeamInline(admin.StackedInline):
         model = models.ProposalTeam
@@ -208,6 +260,10 @@ class ProposalAdmin(SimpleHistoryAdmin):
         exclude = ["state"]
 
     inlines = [TeamInline, FundsRequestedInline]
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.select_related("fund")
 
 
 @admin.register(models.Keyword)
@@ -244,6 +300,93 @@ class ContractAdmin(SimpleHistoryAdmin):
         "seos",
         "seo_keywords",
     ]
+    # fields = [
+    #     (
+    #         "state",
+    #         "status",
+    #         "completed",
+    #     ),
+    #     "project",
+    #     ("number", "refcode", "year"),
+    #     ("source", "source_code"),
+    #     ("proposal", "proposal_number"),
+    #     ("principal", "principal_code"),
+    #     ("coordinator", "coordinator_code"),
+    #     ("supervisor", "supervisor_code"),
+    #     ("start_date", "end_date", "duration"),
+    #     "category",
+    #     ("fund", "fund_code"),
+    #     ("fin_received", "fin_supp"),
+    #     "code",
+    #     "panel_code",
+    #     ("total_amount", "actual_amount", "currency"),
+    #     "url",
+    #     "abstract",
+    #     "notes",
+    #     "mf_round_yr",
+    #     "seo_list",
+    #     "keyword_list",
+    #     "seo_keyword_list",
+    # ]
+    fieldsets = [
+        (
+            None,
+            {
+                "fields": [
+                    (
+                        "state",
+                        "status",
+                        "completed",
+                    ),
+                    ("number", "refcode", "year"),
+                    "project",
+                    ("source", "source_code"),
+                    ("proposal", "proposal_number"),
+                    ("principal", "principal_code"),
+                    ("coordinator", "coordinator_code"),
+                    ("supervisor", "supervisor_code"),
+                    ("start_date", "end_date", "duration"),
+                    "category",
+                    ("fund", "fund_code"),
+                    ("fin_received", "fin_supp"),
+                    "code",
+                ],
+            },
+        ),
+        (
+            "Addi",
+            {
+                "classes": ("collapse",),
+                "fields": [
+                    "panel_code",
+                    ("total_amount", "actual_amount", "currency"),
+                    "url",
+                    "abstract",
+                    "notes",
+                    "mf_round_yr",
+                    "seo_list",
+                    "keyword_list",
+                    "seo_keyword_list",
+                ],
+            },
+        ),
+    ]
+    readonly_fields = [
+        "source_code",
+        "proposal_number",
+        "principal_code",
+        "coordinator_code",
+        "supervisor_code",
+        "seo_list",
+        "keyword_list",
+        "seo_keyword_list",
+        "fund_code",
+        "panel_code",
+    ]
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.select_related("fund")
 
     class TeamInline(admin.StackedInline):
         model = models.ContractTeam
@@ -309,6 +452,10 @@ class CoordinatorAdmin(admin.ModelAdmin):
     list_filter = ("role",)
     search_fields = ["soure__institution", "person__code", "person__firstname", "person__lastname"]
     autocomplete_fields = ["source", "person"]
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.select_related("person", "source", "role")
 
 
 @admin.register(models.PublicationType)
