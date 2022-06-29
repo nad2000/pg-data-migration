@@ -11,9 +11,10 @@ from .base import env
 # GENERAL
 # ------------------------------------------------------------------------------
 # https://docs.djangoproject.com/en/dev/ref/settings/#secret-key
-SECRET_KEY = env("DJANGO_SECRET_KEY")
+SECRET_KEY = env("DJANGO_SECRET_KEY", default="=== DEFAULT ===")
+
 # https://docs.djangoproject.com/en/dev/ref/settings/#allowed-hosts
-ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["rfda.prodata.nz"])
+ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=["rfda.prodata.nz", "127.0.0.1"])
 
 # DATABASES
 # ------------------------------------------------------------------------------
@@ -29,6 +30,51 @@ DATABASES = {
         "NAME": "fm",
         "USER": "rfda",
     },
+    "fm": {
+        "ENGINE": "django.db.backends.postgresql_psycopg2",
+        "NAME": "rfda",
+        "USER": "rfda",
+        "OPTIONS": {"options": "-c search_path=fm"},
+    },
+    "rdf": {
+        "ENGINE": "django.db.backends.postgresql_psycopg2",
+        "NAME": "rfda",
+        "USER": "rfda",
+        "OPTIONS": {"options": "-c search_path=rdf"},
+    },
+    "iecontracts": {
+        "ENGINE": "django.db.backends.postgresql_psycopg2",
+        "NAME": "rfda",
+        "USER": "rfda",
+        "OPTIONS": {"options": "-c search_path=ie-contracts"},
+    },
+    "jcf": {
+        "ENGINE": "django.db.backends.postgresql_psycopg2",
+        "NAME": "rfda",
+        "USER": "rfda",
+        "OPTIONS": {"options": "-c search_path=jcf"},
+    },
+    "rf": {
+        "ENGINE": "django.db.backends.postgresql_psycopg2",
+        "NAME": "rfda",
+        "USER": "rfda",
+        "OPTIONS": {"options": "-c search_path=rf"},
+    },
+    "mwf": {
+        "ENGINE": "django.db.backends.postgresql_psycopg2",
+        "NAME": "rfda",
+        "USER": "rfda",
+        "OPTIONS": {"options": "-c search_path=mwf"},
+    },
+}
+EXPLORER_CONNECTIONS = {
+    "Default": "default",
+    "FM": "fm",
+    "RDF": "rdf",
+    "RF": "rf",
+    "MWF": "mwf",
+    "JCF": "jcf",
+    "IE-Contracts": "iecontracts",
 }
 DATABASES["default"]["ATOMIC_REQUESTS"] = True  # noqa F405
 DATABASES["default"]["CONN_MAX_AGE"] = env.int("CONN_MAX_AGE", default=60)  # noqa F405
@@ -169,6 +215,7 @@ LOGGING = {
 
 # Sentry
 # ------------------------------------------------------------------------------
+# SENTRY_DSN = env("SENTRY_DSN", default="https:// === DEFAULT === .ingest.sentry.io/6227965")
 SENTRY_DSN = env("SENTRY_DSN")
 SENTRY_LOG_LEVEL = env.int("DJANGO_SENTRY_LOG_LEVEL", logging.INFO)
 
