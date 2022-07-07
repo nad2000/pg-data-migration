@@ -4,6 +4,6 @@
 {% block submit-row %}
   {{ block.super }}
   {% if not show_close and adminform.model_admin.show_close_button %}
-    <a href="{% url opts|admin_urlname:'changelist' %}" class="closelink" data-toggle="tooltip" title="Cancel and close" >{% translate 'Close' %}</a>
+  <a href="{% if request.META.HTTP_REFERER %}{{ request.META.HTTP_REFERER }}{% else %}{% url opts|admin_urlname:'changelist' %}{% endif %}" class="closelink" data-toggle="tooltip" title="Cancel and close" >{% translate 'Close' %}</a>
   {% endif %}
 {% endblock %}
