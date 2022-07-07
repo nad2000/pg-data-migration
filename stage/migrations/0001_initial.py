@@ -67,26 +67,11 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("year", models.CharField(blank=True, max_length=4, null=True)),
-                (
-                    "source_code",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                (
-                    "proposal_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
-                (
-                    "principal_code",
-                    models.CharField(blank=True, editable=False, max_length=8, null=True),
-                ),
-                (
-                    "coordinator_code",
-                    models.CharField(blank=True, editable=False, max_length=8, null=True),
-                ),
-                (
-                    "supervisor_code",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
+                ("source_code", models.CharField(blank=True, max_length=255, null=True)),
+                ("proposal_number", models.CharField(blank=True, max_length=40, null=True)),
+                ("principal_code", models.CharField(blank=True, max_length=8, null=True)),
+                ("coordinator_code", models.CharField(blank=True, max_length=8, null=True)),
+                ("supervisor_code", models.CharField(blank=True, max_length=255, null=True)),
                 ("project", models.TextField(blank=True, null=True)),
                 (
                     "mf_round_yr",
@@ -99,32 +84,17 @@ class Migration(migrations.Migration):
                 ("duration", models.IntegerField(blank=True, null=True)),
                 ("notes", models.TextField(blank=True, null=True)),
                 ("completed", models.DateField(blank=True, null=True)),
-                (
-                    "seo_list",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
+                ("seo_list", models.CharField(blank=True, max_length=255, null=True)),
                 ("category", models.CharField(blank=True, max_length=2, null=True)),
-                (
-                    "keyword_list",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                (
-                    "seo_keyword_list",
-                    models.CharField(blank=True, editable=False, max_length=800, null=True),
-                ),
-                (
-                    "fund_code",
-                    models.CharField(blank=True, editable=False, max_length=4, null=True),
-                ),
+                ("keyword_list", models.CharField(blank=True, max_length=255, null=True)),
+                ("seo_keyword_list", models.CharField(blank=True, max_length=800, null=True)),
+                ("fund_code", models.CharField(blank=True, max_length=4, null=True)),
                 ("abstract", models.TextField(blank=True, null=True)),
                 ("url", models.CharField(blank=True, max_length=120, null=True)),
                 ("fin_received", models.BooleanField(blank=True, null=True)),
                 ("fin_supp", models.BooleanField(blank=True, null=True)),
                 ("code", models.CharField(blank=True, max_length=3, null=True)),
-                (
-                    "panel_code",
-                    models.CharField(blank=True, editable=False, max_length=3, null=True),
-                ),
+                ("panel_code", models.CharField(blank=True, max_length=3, null=True)),
                 ("total_amount", models.IntegerField(blank=True, null=True)),
                 ("actual_amount", models.IntegerField(blank=True, null=True)),
                 ("currency", models.IntegerField(blank=True, null=True)),
@@ -145,19 +115,6 @@ class Migration(migrations.Migration):
             ],
             options={
                 "db_table": "contract_status",
-            },
-        ),
-        migrations.CreateModel(
-            name="CoordinatorRole",
-            fields=[
-                (
-                    "code",
-                    stage.models.FixedCharField(max_length=3, primary_key=True, serialize=False),
-                ),
-                ("description", models.CharField(blank=True, max_length=255, null=True)),
-            ],
-            options={
-                "db_table": "coordinator_role",
             },
         ),
         migrations.CreateModel(
@@ -231,22 +188,6 @@ class Migration(migrations.Migration):
             ],
             options={
                 "db_table": "fund",
-            },
-        ),
-        migrations.CreateModel(
-            name="FundType",
-            fields=[
-                (
-                    "id",
-                    models.AutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
-                    ),
-                ),
-                ("category", models.CharField(blank=True, max_length=2, null=True)),
-                ("grant", models.CharField(blank=True, max_length=255, null=True)),
-            ],
-            options={
-                "db_table": "fund_type",
             },
         ),
         migrations.CreateModel(
@@ -378,14 +319,17 @@ class Migration(migrations.Migration):
                 ("other_names", models.CharField(blank=True, max_length=200, null=True)),
                 ("friendly_name", models.CharField(blank=True, max_length=50, null=True)),
                 ("label_name", models.CharField(blank=True, max_length=120, null=True)),
-                (
-                    "source_code",
-                    models.CharField(blank=True, editable=False, max_length=3, null=True),
-                ),
+                ("source_code", models.CharField(blank=True, max_length=3, null=True)),
+                ("institution", models.CharField(blank=True, max_length=120, null=True)),
+                ("department", models.CharField(blank=True, max_length=120, null=True)),
                 ("position", models.CharField(blank=True, max_length=80, null=True)),
                 ("address", models.TextField(blank=True, null=True)),
                 ("delivery", models.TextField(blank=True, null=True)),
-                ("pocode", models.CharField(blank=True, max_length=8, null=True)),
+                ("postal_address", models.TextField(blank=True, null=True)),
+                ("home_address", models.TextField(blank=True, null=True)),
+                ("city", models.CharField(blank=True, max_length=100, null=True)),
+                ("country_name", models.CharField(blank=True, max_length=200, null=True)),
+                ("postcode", models.CharField(blank=True, max_length=40, null=True)),
                 ("phone", models.CharField(blank=True, max_length=20, null=True)),
                 ("extension", models.CharField(blank=True, max_length=5, null=True)),
                 ("fax", models.CharField(blank=True, max_length=20, null=True)),
@@ -394,8 +338,6 @@ class Migration(migrations.Migration):
                 ("home_phone", models.CharField(blank=True, max_length=80, null=True)),
                 ("mobile_phone", models.CharField(blank=True, max_length=80, null=True)),
                 ("email", models.CharField(blank=True, max_length=60, null=True)),
-                ("institution", models.CharField(blank=True, max_length=120, null=True)),
-                ("department", models.CharField(blank=True, max_length=120, null=True)),
                 ("active", models.BooleanField()),
                 ("notes", models.TextField(blank=True, null=True)),
                 ("publish", models.BooleanField()),
@@ -413,14 +355,6 @@ class Migration(migrations.Migration):
                 ("date_changed", models.DateField(blank=True, null=True)),
                 ("ref_update_request", models.BooleanField(blank=True, null=True)),
                 ("date_update_request", models.DateField(blank=True, null=True)),
-                ("postal_address", models.TextField(blank=True, null=True)),
-                ("city", models.CharField(blank=True, max_length=100, null=True)),
-                ("postcode", models.CharField(blank=True, max_length=40, null=True)),
-                (
-                    "country_name",
-                    models.CharField(blank=True, editable=False, max_length=200, null=True),
-                ),
-                ("home_address", models.TextField(blank=True, null=True)),
                 ("phd_date", models.DateField(blank=True, null=True)),
                 ("phd_years_since", models.IntegerField(blank=True, null=True)),
                 (
@@ -446,6 +380,8 @@ class Migration(migrations.Migration):
                         to="stage.country",
                     ),
                 ),
+                ("ethnicities", models.ManyToManyField(to="stage.ethnicity")),
+                ("iwies", models.ManyToManyField(to="stage.iwi")),
             ],
             options={
                 "db_table": "person",
@@ -481,26 +417,13 @@ class Migration(migrations.Migration):
                 (
                     "portal_number",
                     models.CharField(
-                        blank=True,
-                        editable=False,
-                        max_length=10,
-                        null=True,
-                        verbose_name="Portal proposal ID",
+                        blank=True, max_length=10, null=True, verbose_name="Portal proposal ID"
                     ),
                 ),
-                (
-                    "source_code",
-                    models.CharField(blank=True, editable=False, max_length=3, null=True),
-                ),
+                ("source_code", models.CharField(blank=True, max_length=3, null=True)),
                 ("year", models.CharField(max_length=4)),
-                (
-                    "principal_code",
-                    models.CharField(blank=True, editable=False, max_length=8, null=True),
-                ),
-                (
-                    "coordinator_code",
-                    models.CharField(blank=True, editable=False, max_length=8, null=True),
-                ),
+                ("principal_code", models.CharField(blank=True, max_length=8, null=True)),
+                ("coordinator_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("project", models.TextField(blank=True, null=True)),
                 (
                     "decision",
@@ -532,24 +455,15 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("active", models.BooleanField()),
-                (
-                    "panel_list",
-                    models.CharField(blank=True, editable=False, max_length=30, null=True),
-                ),
+                ("panel_list", models.CharField(blank=True, max_length=30, null=True)),
                 (
                     "funds_requested",
                     models.DecimalField(blank=True, decimal_places=2, max_digits=15, null=True),
                 ),
                 ("notes", models.TextField(blank=True, null=True)),
                 ("category", models.CharField(blank=True, max_length=2, null=True)),
-                (
-                    "keyword_list",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                (
-                    "seo_keyword_list",
-                    models.CharField(blank=True, editable=False, max_length=800, null=True),
-                ),
+                ("keyword_list", models.CharField(blank=True, max_length=255, null=True)),
+                ("seo_keyword_list", models.CharField(blank=True, max_length=800, null=True)),
                 ("summary", models.TextField(blank=True, null=True)),
                 ("abstract", models.TextField(blank=True, null=True)),
                 ("quartile", models.CharField(blank=True, max_length=50, null=True)),
@@ -807,10 +721,7 @@ class Migration(migrations.Migration):
                 ("legal_name", models.CharField(blank=True, max_length=255, null=True)),
                 ("alt_name", models.CharField(blank=True, max_length=100, null=True)),
                 ("grid", models.CharField(blank=True, max_length=15, null=True)),
-                (
-                    "coordinator_code",
-                    models.CharField(blank=True, editable=False, max_length=8, null=True),
-                ),
+                ("coordinator_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("address", models.TextField(blank=True, null=True)),
                 ("notes", models.TextField(blank=True, null=True)),
                 ("last_registration", models.IntegerField(blank=True, null=True)),
@@ -868,10 +779,7 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("rsnz_ref", models.IntegerField(blank=True, null=True)),
-                (
-                    "contract_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
+                ("contract_number", models.CharField(blank=True, max_length=40, null=True)),
                 ("status_date", models.DateField(blank=True, null=True)),
                 ("title", models.CharField(blank=True, max_length=255, null=True)),
                 ("title2", models.CharField(blank=True, max_length=100, null=True)),
@@ -935,10 +843,7 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "proposal_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
+                ("proposal_number", models.CharField(blank=True, max_length=40, null=True)),
                 ("notes", models.TextField(blank=True, null=True)),
                 (
                     "proposal",
@@ -955,120 +860,6 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name="ProposalVisionMatauranga",
-            fields=[
-                (
-                    "id",
-                    models.AutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
-                    ),
-                ),
-                (
-                    "proposal_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
-                ("share", models.PositiveSmallIntegerField(blank=True, default=100, null=True)),
-                (
-                    "proposal",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, to="stage.proposal"
-                    ),
-                ),
-                (
-                    "vision_matauranga",
-                    models.ForeignKey(
-                        db_column="vision_matauranga",
-                        on_delete=django.db.models.deletion.CASCADE,
-                        to="stage.visionmatauranga",
-                    ),
-                ),
-            ],
-            options={
-                "db_table": "proposal_vm",
-                "unique_together": {("proposal", "vision_matauranga")},
-            },
-        ),
-        migrations.CreateModel(
-            name="ProposalToa",
-            fields=[
-                (
-                    "id",
-                    models.AutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
-                    ),
-                ),
-                ("share", models.IntegerField(blank=True, null=True)),
-                (
-                    "proposal",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, to="stage.proposal"
-                    ),
-                ),
-                (
-                    "toa",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, to="stage.typeofactivity"
-                    ),
-                ),
-            ],
-            options={
-                "db_table": "proposal_toa",
-                "unique_together": {("proposal", "toa")},
-            },
-        ),
-        migrations.CreateModel(
-            name="ProposalSeo",
-            fields=[
-                (
-                    "id",
-                    models.AutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
-                    ),
-                ),
-                ("share", models.IntegerField(blank=True, null=True)),
-                (
-                    "proposal",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, to="stage.proposal"
-                    ),
-                ),
-                (
-                    "seo",
-                    models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="stage.seo"),
-                ),
-            ],
-            options={
-                "db_table": "proposal_seo",
-                "unique_together": {("proposal", "seo")},
-            },
-        ),
-        migrations.CreateModel(
-            name="ProposalRcc",
-            fields=[
-                (
-                    "id",
-                    models.AutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
-                    ),
-                ),
-                ("share", models.IntegerField(blank=True, null=True)),
-                (
-                    "proposal",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, to="stage.proposal"
-                    ),
-                ),
-                (
-                    "rcc",
-                    models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="stage.rcc"),
-                ),
-            ],
-            options={
-                "db_table": "proposal_rcc",
-                "unique_together": {("proposal", "rcc")},
-            },
-        ),
-        migrations.CreateModel(
             name="ProposalExchange",
             fields=[
                 (
@@ -1077,15 +868,9 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "proposal_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
+                ("proposal_number", models.CharField(blank=True, max_length=40, null=True)),
                 ("traveller", models.CharField(blank=True, max_length=255, null=True)),
-                (
-                    "country_name",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
+                ("country_name", models.CharField(blank=True, max_length=255, null=True)),
                 ("start_date", models.DateField(blank=True, null=True)),
                 ("duration_days", models.PositiveSmallIntegerField(blank=True, null=True)),
                 (
@@ -1117,9 +902,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="proposal",
             name="rccs",
-            field=models.ManyToManyField(
-                blank=True, related_name="proposals", through="stage.ProposalRcc", to="stage.rcc"
-            ),
+            field=models.ManyToManyField(blank=True, related_name="proposals", to="stage.rcc"),
         ),
         migrations.AddField(
             model_name="proposal",
@@ -1134,9 +917,7 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="proposal",
             name="seos",
-            field=models.ManyToManyField(
-                blank=True, related_name="proposals", through="stage.ProposalSeo", to="stage.seo"
-            ),
+            field=models.ManyToManyField(blank=True, related_name="proposals", to="stage.seo"),
         ),
         migrations.AddField(
             model_name="proposal",
@@ -1153,120 +934,20 @@ class Migration(migrations.Migration):
             model_name="proposal",
             name="toas",
             field=models.ManyToManyField(
-                blank=True,
-                related_name="proposals",
-                through="stage.ProposalToa",
-                to="stage.typeofactivity",
+                blank=True, related_name="proposals", to="stage.typeofactivity"
             ),
         ),
         migrations.AddField(
             model_name="proposal",
             name="vms",
             field=models.ManyToManyField(
-                blank=True,
-                related_name="proposals",
-                through="stage.ProposalVisionMatauranga",
-                to="stage.visionmatauranga",
+                blank=True, related_name="proposals", to="stage.visionmatauranga"
             ),
-        ),
-        migrations.CreateModel(
-            name="PersonRcc",
-            fields=[
-                (
-                    "id",
-                    models.AutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
-                    ),
-                ),
-                (
-                    "person",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, to="stage.person"
-                    ),
-                ),
-                (
-                    "rcc",
-                    models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="stage.rcc"),
-                ),
-            ],
-            options={
-                "db_table": "person_rcc",
-                "unique_together": {("person", "rcc")},
-            },
-        ),
-        migrations.CreateModel(
-            name="PersonIwi",
-            fields=[
-                (
-                    "id",
-                    models.AutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
-                    ),
-                ),
-                ("rank", models.IntegerField()),
-                ("last_change", models.DateTimeField(blank=True, null=True)),
-                ("who", models.CharField(blank=True, max_length=255, null=True)),
-                (
-                    "iwi",
-                    models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="stage.iwi"),
-                ),
-                (
-                    "person",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, to="stage.person"
-                    ),
-                ),
-            ],
-            options={
-                "db_table": "person_iwi",
-            },
-        ),
-        migrations.CreateModel(
-            name="PersonEthnicity",
-            fields=[
-                (
-                    "id",
-                    models.AutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
-                    ),
-                ),
-                ("rank", models.IntegerField()),
-                ("last_change", models.DateTimeField(blank=True, null=True)),
-                ("who", models.CharField(blank=True, max_length=255, null=True)),
-                (
-                    "ethnicity",
-                    models.ForeignKey(
-                        db_column="ethnicity",
-                        on_delete=django.db.models.deletion.CASCADE,
-                        to="stage.ethnicity",
-                    ),
-                ),
-                (
-                    "person",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, to="stage.person"
-                    ),
-                ),
-            ],
-            options={
-                "db_table": "person_ethnicity",
-                "unique_together": {("person", "ethnicity")},
-            },
-        ),
-        migrations.AddField(
-            model_name="person",
-            name="ethnicities",
-            field=models.ManyToManyField(through="stage.PersonEthnicity", to="stage.ethnicity"),
-        ),
-        migrations.AddField(
-            model_name="person",
-            name="iwies",
-            field=models.ManyToManyField(through="stage.PersonIwi", to="stage.iwi"),
         ),
         migrations.AddField(
             model_name="person",
             name="rccs",
-            field=models.ManyToManyField(through="stage.PersonRcc", to="stage.rcc"),
+            field=models.ManyToManyField(to="stage.rcc"),
         ),
         migrations.AddField(
             model_name="person",
@@ -1355,14 +1036,8 @@ class Migration(migrations.Migration):
                         auto_created=True, blank=True, db_index=True, verbose_name="ID"
                     ),
                 ),
-                (
-                    "proposal_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
-                (
-                    "person_code",
-                    models.CharField(blank=True, editable=False, max_length=8, null=True),
-                ),
+                ("proposal_number", models.CharField(blank=True, max_length=40, null=True)),
+                ("person_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("period", models.IntegerField(blank=True, null=True)),
                 (
                     "position",
@@ -1444,7 +1119,7 @@ class Migration(migrations.Migration):
                         auto_created=True, blank=True, db_index=True, verbose_name="ID"
                     ),
                 ),
-                ("share", models.IntegerField(blank=True, null=True)),
+                ("share", models.IntegerField(blank=True, default=None, null=True)),
                 ("history_id", models.AutoField(primary_key=True, serialize=False)),
                 ("history_date", models.DateTimeField()),
                 ("history_change_reason", models.CharField(max_length=100, null=True)),
@@ -1586,26 +1261,13 @@ class Migration(migrations.Migration):
                 (
                     "portal_number",
                     models.CharField(
-                        blank=True,
-                        editable=False,
-                        max_length=10,
-                        null=True,
-                        verbose_name="Portal proposal ID",
+                        blank=True, max_length=10, null=True, verbose_name="Portal proposal ID"
                     ),
                 ),
-                (
-                    "source_code",
-                    models.CharField(blank=True, editable=False, max_length=3, null=True),
-                ),
+                ("source_code", models.CharField(blank=True, max_length=3, null=True)),
                 ("year", models.CharField(max_length=4)),
-                (
-                    "principal_code",
-                    models.CharField(blank=True, editable=False, max_length=8, null=True),
-                ),
-                (
-                    "coordinator_code",
-                    models.CharField(blank=True, editable=False, max_length=8, null=True),
-                ),
+                ("principal_code", models.CharField(blank=True, max_length=8, null=True)),
+                ("coordinator_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("project", models.TextField(blank=True, null=True)),
                 (
                     "decision",
@@ -1637,24 +1299,15 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("active", models.BooleanField()),
-                (
-                    "panel_list",
-                    models.CharField(blank=True, editable=False, max_length=30, null=True),
-                ),
+                ("panel_list", models.CharField(blank=True, max_length=30, null=True)),
                 (
                     "funds_requested",
                     models.DecimalField(blank=True, decimal_places=2, max_digits=15, null=True),
                 ),
                 ("notes", models.TextField(blank=True, null=True)),
                 ("category", models.CharField(blank=True, max_length=2, null=True)),
-                (
-                    "keyword_list",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                (
-                    "seo_keyword_list",
-                    models.CharField(blank=True, editable=False, max_length=800, null=True),
-                ),
+                ("keyword_list", models.CharField(blank=True, max_length=255, null=True)),
+                ("seo_keyword_list", models.CharField(blank=True, max_length=800, null=True)),
                 ("summary", models.TextField(blank=True, null=True)),
                 ("abstract", models.TextField(blank=True, null=True)),
                 ("quartile", models.CharField(blank=True, max_length=50, null=True)),
@@ -1870,26 +1523,11 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("year", models.CharField(blank=True, max_length=4, null=True)),
-                (
-                    "source_code",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                (
-                    "proposal_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
-                (
-                    "principal_code",
-                    models.CharField(blank=True, editable=False, max_length=8, null=True),
-                ),
-                (
-                    "coordinator_code",
-                    models.CharField(blank=True, editable=False, max_length=8, null=True),
-                ),
-                (
-                    "supervisor_code",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
+                ("source_code", models.CharField(blank=True, max_length=255, null=True)),
+                ("proposal_number", models.CharField(blank=True, max_length=40, null=True)),
+                ("principal_code", models.CharField(blank=True, max_length=8, null=True)),
+                ("coordinator_code", models.CharField(blank=True, max_length=8, null=True)),
+                ("supervisor_code", models.CharField(blank=True, max_length=255, null=True)),
                 ("project", models.TextField(blank=True, null=True)),
                 (
                     "mf_round_yr",
@@ -1902,32 +1540,17 @@ class Migration(migrations.Migration):
                 ("duration", models.IntegerField(blank=True, null=True)),
                 ("notes", models.TextField(blank=True, null=True)),
                 ("completed", models.DateField(blank=True, null=True)),
-                (
-                    "seo_list",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
+                ("seo_list", models.CharField(blank=True, max_length=255, null=True)),
                 ("category", models.CharField(blank=True, max_length=2, null=True)),
-                (
-                    "keyword_list",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                (
-                    "seo_keyword_list",
-                    models.CharField(blank=True, editable=False, max_length=800, null=True),
-                ),
-                (
-                    "fund_code",
-                    models.CharField(blank=True, editable=False, max_length=4, null=True),
-                ),
+                ("keyword_list", models.CharField(blank=True, max_length=255, null=True)),
+                ("seo_keyword_list", models.CharField(blank=True, max_length=800, null=True)),
+                ("fund_code", models.CharField(blank=True, max_length=4, null=True)),
                 ("abstract", models.TextField(blank=True, null=True)),
                 ("url", models.CharField(blank=True, max_length=120, null=True)),
                 ("fin_received", models.BooleanField(blank=True, null=True)),
                 ("fin_supp", models.BooleanField(blank=True, null=True)),
                 ("code", models.CharField(blank=True, max_length=3, null=True)),
-                (
-                    "panel_code",
-                    models.CharField(blank=True, editable=False, max_length=3, null=True),
-                ),
+                ("panel_code", models.CharField(blank=True, max_length=3, null=True)),
                 ("total_amount", models.IntegerField(blank=True, null=True)),
                 ("actual_amount", models.IntegerField(blank=True, null=True)),
                 ("currency", models.IntegerField(blank=True, null=True)),
@@ -2043,7 +1666,7 @@ class Migration(migrations.Migration):
             ),
         ),
         migrations.CreateModel(
-            name="CoordinatorRoleFund",
+            name="FundType",
             fields=[
                 (
                     "id",
@@ -2051,35 +1674,32 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
+                ("category", models.CharField(blank=True, max_length=2, null=True)),
+                ("grant", models.CharField(blank=True, max_length=255, null=True)),
+            ],
+            options={
+                "db_table": "fund_type",
+                "unique_together": {("category", "grant")},
+            },
+        ),
+        migrations.CreateModel(
+            name="CoordinatorRole",
+            fields=[
                 (
-                    "coordinator_role",
-                    models.ForeignKey(
-                        db_column="coordinator_role",
-                        on_delete=django.db.models.deletion.CASCADE,
-                        to="stage.coordinatorrole",
-                    ),
+                    "code",
+                    stage.models.FixedCharField(max_length=3, primary_key=True, serialize=False),
                 ),
+                ("description", models.CharField(blank=True, max_length=255, null=True)),
                 (
-                    "fund",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, to="stage.fund"
+                    "funds",
+                    models.ManyToManyField(
+                        blank=True, related_name="coordinator_roles", to="stage.fund"
                     ),
                 ),
             ],
             options={
-                "db_table": "coordinator_role_fund",
-                "unique_together": {("coordinator_role", "fund")},
+                "db_table": "coordinator_role",
             },
-        ),
-        migrations.AddField(
-            model_name="coordinatorrole",
-            name="funds",
-            field=models.ManyToManyField(
-                blank=True,
-                related_name="coordinator_roles",
-                through="stage.CoordinatorRoleFund",
-                to="stage.fund",
-            ),
         ),
         migrations.CreateModel(
             name="ContractVisit",
@@ -2090,10 +1710,7 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "contract_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
+                ("contract_number", models.CharField(blank=True, max_length=40, null=True)),
                 ("proposed_on", models.DateField(blank=True, null=True)),
                 ("visited", models.BooleanField()),
                 ("visited_on", models.DateField(blank=True, null=True)),
@@ -2127,16 +1744,10 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "contract_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
+                ("contract_number", models.CharField(blank=True, max_length=40, null=True)),
                 ("period", models.IntegerField(blank=True, null=True)),
                 ("allocation", models.IntegerField(blank=True, null=True)),
-                (
-                    "panel_code",
-                    models.CharField(blank=True, editable=False, max_length=3, null=True),
-                ),
+                ("panel_code", models.CharField(blank=True, max_length=3, null=True)),
                 (
                     "contract",
                     models.ForeignKey(
@@ -2169,20 +1780,11 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "contract_number",
-                    models.CharField(blank=True, editable=False, max_length=20, null=True),
-                ),
+                ("contract_number", models.CharField(blank=True, max_length=20, null=True)),
                 ("duration_days", models.CharField(blank=True, max_length=255, null=True)),
-                (
-                    "start_date_value",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
+                ("start_date_value", models.CharField(blank=True, max_length=255, null=True)),
                 ("start_date", models.DateField(blank=True, null=True)),
-                (
-                    "country_name",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
+                ("country_name", models.CharField(blank=True, max_length=255, null=True)),
                 ("traveller", models.CharField(blank=True, max_length=255, null=True)),
                 ("is_reported", models.BooleanField()),
                 (
@@ -2226,21 +1828,12 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "contract_number",
-                    models.CharField(blank=True, editable=False, max_length=20, null=True),
-                ),
+                ("contract_number", models.CharField(blank=True, max_length=20, null=True)),
                 ("event_no", models.IntegerField(blank=True, null=True)),
                 ("event_name", models.CharField(blank=True, max_length=255, null=True)),
                 ("city", models.CharField(blank=True, max_length=255, null=True)),
-                (
-                    "from_country_code3",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                (
-                    "to_country_code3",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
+                ("from_country_code3", models.CharField(blank=True, max_length=255, null=True)),
+                ("to_country_code3", models.CharField(blank=True, max_length=255, null=True)),
                 ("start_date", models.DateField(blank=True, null=True)),
                 ("end_date", models.DateField(blank=True, null=True)),
                 (
@@ -2421,7 +2014,7 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("pid", models.IntegerField()),
-                ("person_code", models.CharField(editable=False, max_length=8)),
+                ("person_code", models.CharField(max_length=8)),
                 ("seq", models.IntegerField(blank=True, null=True)),
                 ("name", models.CharField(blank=True, max_length=50, null=True)),
                 ("lastname", models.CharField(blank=True, max_length=40, null=True)),
@@ -2485,14 +2078,8 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "proposal_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
-                (
-                    "person_code",
-                    models.CharField(blank=True, editable=False, max_length=8, null=True),
-                ),
+                ("proposal_number", models.CharField(blank=True, max_length=40, null=True)),
+                ("person_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("document_date", models.DateField(blank=True, null=True)),
                 ("code", models.IntegerField(blank=True, null=True)),
                 ("response", models.CharField(blank=True, max_length=12, null=True)),
@@ -2546,14 +2133,8 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "proposal_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
-                (
-                    "person_code",
-                    models.CharField(blank=True, editable=False, max_length=8, null=True),
-                ),
+                ("proposal_number", models.CharField(blank=True, max_length=40, null=True)),
+                ("person_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("period", models.IntegerField(blank=True, null=True)),
                 (
                     "position",
@@ -2608,14 +2189,8 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "person_code",
-                    models.CharField(blank=True, editable=False, max_length=28, null=True),
-                ),
-                (
-                    "proposal_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
+                ("person_code", models.CharField(blank=True, max_length=28, null=True)),
+                ("proposal_number", models.CharField(blank=True, max_length=40, null=True)),
                 ("portal_app_id", models.CharField(blank=True, max_length=40, null=True)),
                 ("role_code", models.IntegerField(blank=True, null=True)),
                 ("person_title", models.CharField(blank=True, max_length=140, null=True)),
@@ -2770,14 +2345,8 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "source_code",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                (
-                    "person_code",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
+                ("source_code", models.CharField(blank=True, max_length=255, null=True)),
+                ("person_code", models.CharField(blank=True, max_length=255, null=True)),
                 ("is_active", models.BooleanField(blank=True, null=True)),
                 ("comments", models.CharField(blank=True, max_length=255, null=True)),
                 (
@@ -2826,30 +2395,18 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "contract_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
+                ("contract_number", models.CharField(blank=True, max_length=40, null=True)),
                 ("period", models.IntegerField(blank=True, null=True)),
                 ("contract_date", models.DateField(blank=True, null=True)),
                 ("code", models.IntegerField(blank=True, null=True)),
-                (
-                    "person_name",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
-                (
-                    "institution",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
+                ("person_name", models.CharField(blank=True, max_length=255, null=True)),
+                ("institution", models.CharField(blank=True, max_length=255, null=True)),
                 ("is_postdoc", models.BooleanField(blank=True, null=True)),
                 (
                     "fte",
                     models.FloatField(blank=True, help_text="Full Time Equivalent", null=True),
                 ),
-                (
-                    "country_name",
-                    models.CharField(blank=True, editable=False, max_length=200, null=True),
-                ),
+                ("country_name", models.CharField(blank=True, max_length=200, null=True)),
                 ("notes", models.TextField(blank=True, null=True)),
                 (
                     "contract",
@@ -2907,10 +2464,7 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "contract_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
+                ("contract_number", models.CharField(blank=True, max_length=40, null=True)),
                 (
                     "report_id",
                     models.CharField(blank=True, max_length=255, null=True, unique=True),
@@ -2971,14 +2525,8 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "source_code",
-                    models.CharField(blank=True, editable=False, max_length=3, null=True),
-                ),
-                (
-                    "coordinator_code",
-                    models.CharField(blank=True, editable=False, max_length=255, null=True),
-                ),
+                ("source_code", models.CharField(blank=True, max_length=3, null=True)),
+                ("coordinator_code", models.CharField(blank=True, max_length=255, null=True)),
                 (
                     "grant_type",
                     models.CharField(
@@ -3050,10 +2598,7 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "contract_number",
-                    models.CharField(blank=True, editable=False, max_length=14, null=True),
-                ),
+                ("contract_number", models.CharField(blank=True, max_length=14, null=True)),
                 ("period", models.IntegerField(blank=True, null=True)),
                 (
                     "rep_type",
@@ -3155,20 +2700,11 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "proposal_number",
-                    models.CharField(blank=True, editable=False, max_length=40, null=True),
-                ),
-                (
-                    "country_name",
-                    models.CharField(blank=True, editable=False, max_length=50, null=True),
-                ),
+                ("proposal_number", models.CharField(blank=True, max_length=40, null=True)),
+                ("country_name", models.CharField(blank=True, max_length=50, null=True)),
                 ("role_code", models.IntegerField(blank=True, null=True)),
                 ("app_status", models.CharField(blank=True, max_length=20, null=True)),
-                (
-                    "source_code",
-                    models.CharField(blank=True, editable=False, max_length=3, null=True),
-                ),
+                ("source_code", models.CharField(blank=True, max_length=3, null=True)),
                 (
                     "country",
                     models.ForeignKey(

@@ -26,6 +26,10 @@ BEGIN
     END IF;
   END LOOP;
 END;\$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION new_postcode(pc1 varchar, pc2 varchar) RETURNS varchar AS \$$
+SELECT COALESCE(NULLIF(TRIM(pc1), ''), NULLIF(TRIM(pc2), ''));
+\$$ LANGUAGE sql;
 EOF
 
 has_table ar_collaborationpartners &&  psql <<EOF
@@ -49,7 +53,7 @@ EOF
 has_table people && psql <<EOF
 INSERT INTO person(
   code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
-  label_name, source_code, "position", address, delivery, pocode, city, country_name, country, phone, extension,
+  label_name, source_code, "position", address, delivery, postcode, city, country_name, country, phone, extension,
   fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
   url, date_added, date_changed, "ref_update_request", "date_update_request")
@@ -63,7 +67,7 @@ FROM "${SCHEMA}".people AS s
 LEFT JOIN country AS c ON upper(c.name)=upper(s.country)
 ON CONFLICT (code) DO UPDATE
 SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
-  label_name, source_code, "position", address, delivery, pocode, city, country_name, country, phone, extension,
+  label_name, source_code, "position", address, delivery, postcode, city, country_name, country, phone, extension,
   fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
   url, date_added, date_changed, "ref_update_request", "date_update_request")
@@ -71,7 +75,7 @@ SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly
   EXCLUDED.orcid, EXCLUDED.activity, EXCLUDED.title, EXCLUDED.initials,
   EXCLUDED.firstname, EXCLUDED.lastname, EXCLUDED.salutation, EXCLUDED.friendly_name,
   EXCLUDED.label_name, EXCLUDED.source_code, EXCLUDED."position", EXCLUDED.address,
-  EXCLUDED.delivery, EXCLUDED.pocode, EXCLUDED.city, EXCLUDED.country_name, EXCLUDED.country,
+  EXCLUDED.delivery, new_postcode(person.postcode, EXCLUDED.postcode), EXCLUDED.city, EXCLUDED.country_name, EXCLUDED.country,
   EXCLUDED.phone, EXCLUDED.extension,
   EXCLUDED.fax, EXCLUDED.phone_pvt, EXCLUDED.email, EXCLUDED.institution, EXCLUDED.department,
   EXCLUDED.active, EXCLUDED.notes, EXCLUDED.publish, EXCLUDED.rcc_comment,
@@ -84,7 +88,7 @@ EOF
 has_table ar_people &&  psql <<EOF
 INSERT INTO person(
   code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
-  label_name, source_code, "position", address, delivery, pocode, city, country_name, country, phone, extension,
+  label_name, source_code, "position", address, delivery, postcode, city, country_name, country, phone, extension,
   fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
   url, date_added, date_changed, "ref_update_request", "date_update_request")
@@ -99,7 +103,7 @@ LEFT JOIN country AS c ON upper(c.name)=upper(s.country)
 LEFT JOIN person AS d ON d.code=s.person AND d.date_changed>s.date_changed
 ON CONFLICT (code) DO UPDATE
 SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
-  label_name, source_code, "position", address, delivery, pocode, city,
+  label_name, source_code, "position", address, delivery, postcode, city,
   country_name, country, phone, extension,
   fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
@@ -108,7 +112,7 @@ SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly
   EXCLUDED.orcid, EXCLUDED.activity, EXCLUDED.title, EXCLUDED.initials,
   EXCLUDED.firstname, EXCLUDED.lastname, EXCLUDED.salutation, EXCLUDED.friendly_name,
   EXCLUDED.label_name, EXCLUDED.source_code, EXCLUDED."position", EXCLUDED.address,
-  EXCLUDED.delivery, EXCLUDED.pocode, EXCLUDED.city,
+  EXCLUDED.delivery, new_postcode(person.postcode, EXCLUDED.postcode), EXCLUDED.city,
   EXCLUDED.country_name, EXCLUDED.country, EXCLUDED.phone, EXCLUDED.extension,
   EXCLUDED.fax, EXCLUDED.phone_pvt, EXCLUDED.email, EXCLUDED.institution, EXCLUDED.department,
   EXCLUDED.active, EXCLUDED.notes, EXCLUDED.publish, EXCLUDED.rcc_comment,
@@ -191,7 +195,7 @@ SET (
   EXCLUDED.label_name, EXCLUDED.gender, EXCLUDED.maori_descent,
   EXCLUDED.date_of_birth,
   EXCLUDED.work_phone, EXCLUDED.home_phone, EXCLUDED.mobile_phone,
-  EXCLUDED.postal_address, EXCLUDED.city, EXCLUDED.postcode,
+  EXCLUDED.postal_address, EXCLUDED.city, new_postcode(person.postcode, EXCLUDED.postcode),
   EXCLUDED.country_name, EXCLUDED.country, EXCLUDED.home_address,
   EXCLUDED.phd_date, EXCLUDED.phd_years_since, EXCLUDED.phd_exemption_requested, EXCLUDED.phd_exemption_granted, EXCLUDED.phd_exemption_reason,
   EXCLUDED.residency_status, EXCLUDED.residency_years, EXCLUDED.degree_year

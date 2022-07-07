@@ -232,14 +232,30 @@ class Person(models.Model):
     other_names = models.CharField(max_length=200, blank=True, null=True)
     friendly_name = models.CharField(max_length=50, blank=True, null=True)
     label_name = models.CharField(max_length=120, blank=True, null=True)
+
     source = models.ForeignKey(
         Source, on_delete=models.SET_NULL, blank=True, null=True, related_name="people"
     )
     source_code = models.CharField(max_length=3, blank=True, null=True)
+    institution = models.CharField(max_length=120, blank=True, null=True)
+    department = models.CharField(max_length=120, blank=True, null=True)
     position = models.CharField(max_length=80, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
     delivery = models.TextField(blank=True, null=True)
-    pocode = models.CharField(max_length=8, blank=True, null=True)
+    postal_address = models.TextField(blank=True, null=True)
+    home_address = models.TextField(blank=True, null=True)
+    city = models.CharField(max_length=100, blank=True, null=True)
+    country_name = models.CharField(max_length=200, blank=True, null=True)
+    country = models.ForeignKey(
+        Country,
+        db_column="country",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="+",
+    )
+    postcode = models.CharField(max_length=40, blank=True, null=True)
+
     phone = models.CharField(max_length=20, blank=True, null=True)
     extension = models.CharField(max_length=5, blank=True, null=True)
     fax = models.CharField(max_length=20, blank=True, null=True)
@@ -248,12 +264,11 @@ class Person(models.Model):
     home_phone = models.CharField(max_length=80, blank=True, null=True)
     mobile_phone = models.CharField(max_length=80, blank=True, null=True)
     email = models.CharField(max_length=60, blank=True, null=True)
-    institution = models.CharField(max_length=120, blank=True, null=True)
-    department = models.CharField(max_length=120, blank=True, null=True)
     active = models.BooleanField()
     notes = models.TextField(blank=True, null=True)
     publish = models.BooleanField()
     rcc_comment = models.TextField(blank=True, null=True)
+
     gender = models.CharField(max_length=1, blank=True, null=True)
     date_of_birth = models.DateField(null=True, blank=True)
     maori_descent = models.BooleanField(null=True, blank=True)
@@ -270,21 +285,6 @@ class Person(models.Model):
     rccs = models.ManyToManyField("Rcc", through=PersonRcc)
     ethnicities = models.ManyToManyField("Ethnicity", through=PersonEthnicity)
     iwies = models.ManyToManyField(Iwi, through=PersonIwi)
-
-    postal_address = models.TextField(blank=True, null=True)
-    city = models.CharField(max_length=100, blank=True, null=True)
-    postcode = models.CharField(max_length=40, blank=True, null=True)
-    # country = models.CharField(max_length=200, blank=True, null=True)
-    country_name = models.CharField(max_length=200, blank=True, null=True)
-    country = models.ForeignKey(
-        Country,
-        db_column="country",
-        on_delete=models.CASCADE,
-        blank=True,
-        null=True,
-        related_name="+",
-    )
-    home_address = models.TextField(blank=True, null=True)
 
     phd_date = models.DateField(blank=True, null=True)
     phd_years_since = models.IntegerField(blank=True, null=True)
@@ -367,6 +367,7 @@ class FundType(models.Model):
         return f"{self.code}: {self.description}"
 
     class Meta:
+        unique_together = (("category", "grant"),)
         db_table = "fund_type"
 
 

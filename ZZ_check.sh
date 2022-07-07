@@ -59,8 +59,8 @@ SELECT 'fm' AS table_schema, 'proposal_full' AS table_name, count(*) AS c FROM "
 
 
 WITH
-i AS (SELECT count(*) AS t FROM proposal),
-s AS (SELECT sum(c) AS t FROM proposal_counts)
+  i AS (SELECT count(*) AS t FROM proposal),
+  s AS (SELECT sum(c) AS t FROM proposal_counts)
 SELECT
   s.t AS "Total Count of Proposals",
   i.t AS "Total Count of Imported Proposals",
