@@ -53,7 +53,6 @@ class PersonAdmin(admin.ModelAdmin):
                     "position",
                     "address",
                     "delivery",
-                    "pocode",
                     "postal_address",
                     "city",
                     "postcode",
