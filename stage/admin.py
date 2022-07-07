@@ -6,6 +6,7 @@ from . import models
 
 @admin.register(models.Iwi)
 class IwiAdmin(admin.ModelAdmin):
+    show_close_button = True
     search_fields = ("code", "description")
     list_display = ("code", "description")
 
@@ -20,6 +21,7 @@ class CommitteeInline(admin.StackedInline):
 
 @admin.register(models.Source)
 class SourceAdmin(admin.ModelAdmin):
+    show_close_button = True
     list_display = (
         "code",
         "institution",
@@ -31,6 +33,7 @@ class SourceAdmin(admin.ModelAdmin):
 
 @admin.register(models.Person)
 class PersonAdmin(admin.ModelAdmin):
+    show_close_button = True
     fieldsets = (
         (
             None,
@@ -172,24 +175,28 @@ class PersonAdmin(admin.ModelAdmin):
 
 @admin.register(models.Rcc)
 class RccAdmin(admin.ModelAdmin):
+    show_close_button = True
     list_display = ("rcc", "description", "source", "code")
     search_fields = ["code", "description", "rcc"]
 
 
 @admin.register(models.Seo)
 class SeoAdmin(admin.ModelAdmin):
+    show_close_button = True
     list_display = ("code", "description", "source")
     search_fields = ["code", "description"]
 
 
 @admin.register(models.Ethnicity)
 class EthnicityAdmin(admin.ModelAdmin):
+    show_close_button = True
     list_display = ("code", "group")
     search_fields = ("code", "group")
 
 
 @admin.register(models.Fund)
 class FundAdmin(admin.ModelAdmin):
+    show_close_button = True
     class PanelInline(admin.StackedInline):
         extra = 0
         model = models.Panel
@@ -223,6 +230,7 @@ class FundAdmin(admin.ModelAdmin):
 
 @admin.register(models.Panel)
 class PanelAdmin(admin.ModelAdmin):
+    show_close_button = True
     list_display = ("code", "state", "description", "active", "fund")
     list_filter = ("active",)
     search_fields = ["code", "description"]
@@ -246,6 +254,7 @@ class PanelAdmin(admin.ModelAdmin):
 
 @admin.register(models.Proposal)
 class ProposalAdmin(SimpleHistoryAdmin):
+    show_close_button = True
     list_display = (
         "number",
         "state",
@@ -352,6 +361,7 @@ class ProposalAdmin(SimpleHistoryAdmin):
 
 @admin.register(models.Keyword)
 class KeywordedItemAdmin(admin.ModelAdmin):
+    show_close_button = True
     class KeywordedItemInline(admin.StackedInline):
         model = models.KeywordedItem
 
@@ -364,6 +374,7 @@ class KeywordedItemAdmin(admin.ModelAdmin):
 
 @admin.register(models.Contract)
 class ContractAdmin(SimpleHistoryAdmin):
+    show_close_button = True
     list_display = (
         "number",
         "category",
@@ -519,6 +530,7 @@ class ContractAdmin(SimpleHistoryAdmin):
 
 @admin.register(models.CoordinatorRole)
 class CoordinatorRoleAdmin(admin.ModelAdmin):
+    show_close_button = True
     list_display = (
         "code",
         "description",
@@ -529,6 +541,7 @@ class CoordinatorRoleAdmin(admin.ModelAdmin):
 
 @admin.register(models.Coordinator)
 class CoordinatorAdmin(admin.ModelAdmin):
+    show_close_button = True
     list_display = (
         "person",
         "role",
@@ -544,12 +557,14 @@ class CoordinatorAdmin(admin.ModelAdmin):
 
 @admin.register(models.PublicationType)
 class PublicationTypeAdmin(admin.ModelAdmin):
+    show_close_button = True
     list_display = ("code", "description")
     search_fields = ("code", "description")
 
 
 @admin.register(models.PublicationStatus)
 class PublicationStatusAdmin(admin.ModelAdmin):
+    show_close_button = True
     list_display = ("code", "description")
     list_filter = ("type",)
     autocomplete_fields = ["type"]
@@ -558,6 +573,7 @@ class PublicationStatusAdmin(admin.ModelAdmin):
 
 @admin.register(models.Publication)
 class PublicationAdmin(admin.ModelAdmin):
+    show_close_button = True
     list_display = (
         "contract_number",
         "status_date",
@@ -572,6 +588,7 @@ class PublicationAdmin(admin.ModelAdmin):
 
 @admin.register(models.Category)
 class CategoryAdmin(admin.ModelAdmin):
+    show_close_button = True
     list_display = (
         "code",
         "description",
@@ -584,5 +601,6 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(models.Country)
 class CountryAdmin(admin.ModelAdmin):
+    show_close_button = True
     list_display = ["code", "code3", "name"]
     search_fields = ["name", "code", "code3"]
