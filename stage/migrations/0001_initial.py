@@ -13,8 +13,8 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
         ("contenttypes", "0002_remove_content_type_name"),
+        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
@@ -115,6 +115,19 @@ class Migration(migrations.Migration):
             ],
             options={
                 "db_table": "contract_status",
+            },
+        ),
+        migrations.CreateModel(
+            name="CoordinatorRole",
+            fields=[
+                (
+                    "code",
+                    stage.models.FixedCharField(max_length=3, primary_key=True, serialize=False),
+                ),
+                ("description", models.CharField(blank=True, max_length=255, null=True)),
+            ],
+            options={
+                "db_table": "coordinator_role",
             },
         ),
         migrations.CreateModel(
@@ -380,8 +393,6 @@ class Migration(migrations.Migration):
                         to="stage.country",
                     ),
                 ),
-                ("ethnicities", models.ManyToManyField(to="stage.ethnicity")),
-                ("iwies", models.ManyToManyField(to="stage.iwi")),
             ],
             options={
                 "db_table": "person",
@@ -860,6 +871,117 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
+            name="ProposalVisionMatauranga",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("proposal_number", models.CharField(blank=True, max_length=40, null=True)),
+                ("share", models.PositiveSmallIntegerField(blank=True, default=100, null=True)),
+                (
+                    "proposal",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="stage.proposal"
+                    ),
+                ),
+                (
+                    "vision_matauranga",
+                    models.ForeignKey(
+                        db_column="vision_matauranga",
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.visionmatauranga",
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "proposal_vm",
+                "unique_together": {("proposal", "vision_matauranga")},
+            },
+        ),
+        migrations.CreateModel(
+            name="ProposalToa",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("share", models.IntegerField(blank=True, default=None, null=True)),
+                (
+                    "proposal",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="stage.proposal"
+                    ),
+                ),
+                (
+                    "toa",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="stage.typeofactivity"
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "proposal_toa",
+                "unique_together": {("proposal", "toa")},
+            },
+        ),
+        migrations.CreateModel(
+            name="ProposalSeo",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("share", models.IntegerField(blank=True, default=None, null=True)),
+                (
+                    "proposal",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="stage.proposal"
+                    ),
+                ),
+                (
+                    "seo",
+                    models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="stage.seo"),
+                ),
+            ],
+            options={
+                "db_table": "proposal_seo",
+                "unique_together": {("proposal", "seo")},
+            },
+        ),
+        migrations.CreateModel(
+            name="ProposalRcc",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("share", models.IntegerField(blank=True, default=None, null=True)),
+                (
+                    "proposal",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="stage.proposal"
+                    ),
+                ),
+                (
+                    "rcc",
+                    models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="stage.rcc"),
+                ),
+            ],
+            options={
+                "db_table": "proposal_rcc",
+                "unique_together": {("proposal", "rcc")},
+            },
+        ),
+        migrations.CreateModel(
             name="ProposalExchange",
             fields=[
                 (
@@ -902,7 +1024,9 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="proposal",
             name="rccs",
-            field=models.ManyToManyField(blank=True, related_name="proposals", to="stage.rcc"),
+            field=models.ManyToManyField(
+                blank=True, related_name="proposals", through="stage.ProposalRcc", to="stage.rcc"
+            ),
         ),
         migrations.AddField(
             model_name="proposal",
@@ -917,7 +1041,9 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="proposal",
             name="seos",
-            field=models.ManyToManyField(blank=True, related_name="proposals", to="stage.seo"),
+            field=models.ManyToManyField(
+                blank=True, related_name="proposals", through="stage.ProposalSeo", to="stage.seo"
+            ),
         ),
         migrations.AddField(
             model_name="proposal",
@@ -934,20 +1060,120 @@ class Migration(migrations.Migration):
             model_name="proposal",
             name="toas",
             field=models.ManyToManyField(
-                blank=True, related_name="proposals", to="stage.typeofactivity"
+                blank=True,
+                related_name="proposals",
+                through="stage.ProposalToa",
+                to="stage.typeofactivity",
             ),
         ),
         migrations.AddField(
             model_name="proposal",
             name="vms",
             field=models.ManyToManyField(
-                blank=True, related_name="proposals", to="stage.visionmatauranga"
+                blank=True,
+                related_name="proposals",
+                through="stage.ProposalVisionMatauranga",
+                to="stage.visionmatauranga",
             ),
+        ),
+        migrations.CreateModel(
+            name="PersonRcc",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                (
+                    "person",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="stage.person"
+                    ),
+                ),
+                (
+                    "rcc",
+                    models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="stage.rcc"),
+                ),
+            ],
+            options={
+                "db_table": "person_rcc",
+                "unique_together": {("person", "rcc")},
+            },
+        ),
+        migrations.CreateModel(
+            name="PersonIwi",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("rank", models.IntegerField(blank=True, default=True, null=True)),
+                ("last_change", models.DateTimeField(blank=True, default=True, null=True)),
+                ("who", models.CharField(blank=True, default=True, max_length=255, null=True)),
+                (
+                    "iwi",
+                    models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="stage.iwi"),
+                ),
+                (
+                    "person",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="stage.person"
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "person_iwi",
+            },
+        ),
+        migrations.CreateModel(
+            name="PersonEthnicity",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("rank", models.IntegerField(blank=True, default=None, null=True)),
+                ("last_change", models.DateTimeField(blank=True, default=None, null=True)),
+                ("who", models.CharField(blank=True, default=None, max_length=255, null=True)),
+                (
+                    "ethnicity",
+                    models.ForeignKey(
+                        db_column="ethnicity",
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.ethnicity",
+                    ),
+                ),
+                (
+                    "person",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="stage.person"
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "person_ethnicity",
+                "unique_together": {("person", "ethnicity")},
+            },
+        ),
+        migrations.AddField(
+            model_name="person",
+            name="ethnicities",
+            field=models.ManyToManyField(through="stage.PersonEthnicity", to="stage.ethnicity"),
+        ),
+        migrations.AddField(
+            model_name="person",
+            name="iwies",
+            field=models.ManyToManyField(through="stage.PersonIwi", to="stage.iwi"),
         ),
         migrations.AddField(
             model_name="person",
             name="rccs",
-            field=models.ManyToManyField(to="stage.rcc"),
+            field=models.ManyToManyField(through="stage.PersonRcc", to="stage.rcc"),
         ),
         migrations.AddField(
             model_name="person",
@@ -1683,23 +1909,43 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name="CoordinatorRole",
+            name="CoordinatorRoleFund",
             fields=[
                 (
-                    "code",
-                    stage.models.FixedCharField(max_length=3, primary_key=True, serialize=False),
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
                 ),
-                ("description", models.CharField(blank=True, max_length=255, null=True)),
                 (
-                    "funds",
-                    models.ManyToManyField(
-                        blank=True, related_name="coordinator_roles", to="stage.fund"
+                    "coordinator_role",
+                    models.ForeignKey(
+                        db_column="coordinator_role",
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.coordinatorrole",
+                    ),
+                ),
+                (
+                    "fund",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="stage.fund"
                     ),
                 ),
             ],
             options={
-                "db_table": "coordinator_role",
+                "db_table": "coordinator_role_fund",
+                "unique_together": {("coordinator_role", "fund")},
             },
+        ),
+        migrations.AddField(
+            model_name="coordinatorrole",
+            name="funds",
+            field=models.ManyToManyField(
+                blank=True,
+                related_name="coordinator_roles",
+                through="stage.CoordinatorRoleFund",
+                to="stage.fund",
+            ),
         ),
         migrations.CreateModel(
             name="ContractVisit",

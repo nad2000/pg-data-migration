@@ -149,7 +149,7 @@ class PersonIwi(models.Model):
     who = models.CharField(max_length=255, blank=True, null=True, default=True)
 
     class Meta:
-        auto_created = True
+        # auto_created = True
         db_table = "person_iwi"
 
 
@@ -158,7 +158,7 @@ class PersonRcc(models.Model):
     rcc = models.ForeignKey("Rcc", on_delete=models.CASCADE)
 
     class Meta:
-        auto_created = True
+        # auto_created = True
         db_table = "person_rcc"
         unique_together = (("person", "rcc"),)
 
@@ -171,7 +171,7 @@ class PersonEthnicity(models.Model):
     who = models.CharField(max_length=255, blank=True, null=True, default=None)
 
     class Meta:
-        auto_created = True
+        # auto_created = True
         db_table = "person_ethnicity"
         unique_together = (("person", "ethnicity"),)
 
@@ -283,7 +283,9 @@ class Person(models.Model):
     ref_update_request = models.BooleanField(null=True, blank=True)
     date_update_request = models.DateField(blank=True, null=True)
     rccs = models.ManyToManyField("Rcc", through=PersonRcc)
-    ethnicities = models.ManyToManyField("Ethnicity", through=PersonEthnicity)
+    ethnicities = models.ManyToManyField(
+        "Ethnicity", through=PersonEthnicity
+    )
     iwies = models.ManyToManyField(Iwi, through=PersonIwi)
 
     phd_date = models.DateField(blank=True, null=True)
@@ -422,7 +424,9 @@ class Panel(models.Model):
     description = models.CharField(max_length=255, blank=True, null=True)
     active = models.BooleanField()
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
-    panellista = models.ManyToManyField(Person, through=Panellist, related_name="panels")
+    panellista = models.ManyToManyField(
+        Person, through=Panellist, related_name="panels"
+    )
 
     def __str__(self):
         return f"{self.code}: {self.description}"
@@ -471,7 +475,7 @@ class ProposalVisionMatauranga(models.Model):
         # verbose_name = ""
         # verbose_name_plural = ""
         db_table = "proposal_vm"
-        auto_created = True
+        # auto_created = True
         unique_together = (("proposal", "vision_matauranga"),)
 
 
@@ -517,7 +521,7 @@ class ProposalRcc(models.Model):
     share = models.IntegerField(null=True, blank=True, default=None)
 
     class Meta:
-        auto_created = True
+        # auto_created = True
         db_table = "proposal_rcc"
         unique_together = (("proposal", "rcc"),)
 
@@ -529,7 +533,7 @@ class ProposalToa(models.Model):
     share = models.IntegerField(null=True, blank=True, default=None)
 
     class Meta:
-        auto_created = True
+        # auto_created = True
         db_table = "proposal_toa"
         unique_together = (("proposal", "toa"),)
 
@@ -541,7 +545,7 @@ class ProposalSeo(models.Model):
     share = models.IntegerField(null=True, blank=True, default=None)
 
     class Meta:
-        auto_created = True
+        # auto_created = True
         db_table = "proposal_seo"
         unique_together = (("proposal", "seo"),)
 
@@ -581,10 +585,17 @@ class Proposal(ProposalMixin, models.Model):
     funds_requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
     # rcc = models.FloatField(blank=True, null=True)
-    rccs = models.ManyToManyField(Rcc, blank=True, through=ProposalRcc, related_name="proposals")
-    seos = models.ManyToManyField(Seo, blank=True, through=ProposalSeo, related_name="proposals")
+    rccs = models.ManyToManyField(
+        Rcc, blank=True, through=ProposalRcc, related_name="proposals"
+    )
+    seos = models.ManyToManyField(
+        Seo, blank=True, through=ProposalSeo, related_name="proposals"
+    )
     toas = models.ManyToManyField(
-        TypeOfActivity, blank=True, through=ProposalToa, related_name="proposals"
+        TypeOfActivity,
+        blank=True,
+        through=ProposalToa,
+        related_name="proposals",
     )
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
@@ -601,7 +612,10 @@ class Proposal(ProposalMixin, models.Model):
 
     quartile = models.CharField(max_length=50, blank=True, null=True)
     vms = models.ManyToManyField(
-        VisionMatauranga, blank=True, through=ProposalVisionMatauranga, related_name="proposals"
+        VisionMatauranga,
+        blank=True,
+        through=ProposalVisionMatauranga,
+        related_name="proposals",
     )
     # from 'ar_additional_app_info_preliminary':
     pi_title = models.CharField(
@@ -1104,7 +1118,10 @@ class CoordinatorRole(models.Model):
     code = FixedCharField(max_length=3, primary_key=True)
     description = models.CharField(max_length=255, blank=True, null=True)
     funds = models.ManyToManyField(
-        Fund, blank=True, related_name="coordinator_roles", through="CoordinatorRoleFund"
+        Fund,
+        blank=True,
+        related_name="coordinator_roles",
+        through="CoordinatorRoleFund",
     )
 
     def __str__(self):
@@ -1121,7 +1138,7 @@ class CoordinatorRoleFund(models.Model):
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE)
 
     class Meta:
-        auto_created = True
+        # auto_created = True
         db_table = "coordinator_role_fund"
         unique_together = (("coordinator_role", "fund"),)
 
