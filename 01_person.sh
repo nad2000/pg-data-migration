@@ -267,3 +267,33 @@ FROM person AS p
 WHERE d.id IS NULL
 ORDER BY p.id, c.id;
 EOF
+
+psql <<EOF
+WITH s AS (
+    SELECT 'other'::varchar AS type, phone AS "number", NULL::varchar AS "extension", id AS person_id FROM person
+    WHERE phone IS NOT NULL AND trim(phone)!=''
+    UNION ALL
+    SELECT 'fax', fax, NULL, id FROM person
+    WHERE fax IS NOT NULL AND trim(fax)!=''
+    UNION ALL
+    SELECT 'private', phone_pvt, NULL, id FROM person
+    WHERE phone_pvt IS NOT NULL AND trim(phone_pvt)!=''
+    UNION ALL
+    SELECT 'work', work_phone, "extension", id FROM person
+    WHERE work_phone IS NOT NULL AND trim(work_phone)!=''
+    UNION ALL
+    SELECT 'home', home_phone, NULL, id FROM person
+    WHERE home_phone IS NOT NULL AND trim(home_phone)!=''
+    UNION ALL
+    SELECT 'mobile', mobile_phone, NULL, id FROM person
+    WHERE mobile_phone IS NOT NULL AND trim(mobile_phone)!=''
+)
+INSERT INTO person_contact_number(
+    type, "number", extension, person_id)
+SELECT s."type", s."number", s."extension", s.person_id
+FROM s LEFT JOIN person_contact_number AS pcn
+  ON pcn."type"=s."type" AND pcn."number"=s."number"
+  AND pcn.person_id=s.person_id AND (pcn."extension"=s."extension" OR (pcn."extension" IS NULL AND s."extension" IS NULL))
+WHERE pcn.id IS NULL
+ON CONFLICT (type, "number", extension, person_id) DO NOTHING;
+EOF
