@@ -13,8 +13,8 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("contenttypes", "0002_remove_content_type_name"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
+        ("contenttypes", "0002_remove_content_type_name"),
     ]
 
     operations = [
@@ -343,13 +343,28 @@ class Migration(migrations.Migration):
                 ("city", models.CharField(blank=True, max_length=100, null=True)),
                 ("country_name", models.CharField(blank=True, max_length=200, null=True)),
                 ("postcode", models.CharField(blank=True, max_length=40, null=True)),
-                ("phone", models.CharField(blank=True, max_length=20, null=True)),
-                ("extension", models.CharField(blank=True, max_length=5, null=True)),
-                ("fax", models.CharField(blank=True, max_length=20, null=True)),
-                ("phone_pvt", models.CharField(blank=True, max_length=20, null=True)),
-                ("work_phone", models.CharField(blank=True, max_length=120, null=True)),
-                ("home_phone", models.CharField(blank=True, max_length=80, null=True)),
-                ("mobile_phone", models.CharField(blank=True, max_length=80, null=True)),
+                ("phone", models.CharField(blank=True, editable=False, max_length=20, null=True)),
+                ("fax", models.CharField(blank=True, editable=False, max_length=20, null=True)),
+                (
+                    "phone_pvt",
+                    models.CharField(blank=True, editable=False, max_length=20, null=True),
+                ),
+                (
+                    "work_phone",
+                    models.CharField(blank=True, editable=False, max_length=120, null=True),
+                ),
+                (
+                    "extension",
+                    models.CharField(blank=True, editable=False, max_length=5, null=True),
+                ),
+                (
+                    "home_phone",
+                    models.CharField(blank=True, editable=False, max_length=80, null=True),
+                ),
+                (
+                    "mobile_phone",
+                    models.CharField(blank=True, editable=False, max_length=80, null=True),
+                ),
                 ("email", models.CharField(blank=True, max_length=60, null=True)),
                 ("active", models.BooleanField()),
                 ("notes", models.TextField(blank=True, null=True)),
@@ -2536,6 +2551,47 @@ class Migration(migrations.Migration):
             options={
                 "db_table": "person_email_address",
                 "unique_together": {("person", "email")},
+            },
+        ),
+        migrations.CreateModel(
+            name="PersonContactNumber",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                (
+                    "type",
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ("home", "Home"),
+                            ("work", "Work"),
+                            ("mobile", "Mobile"),
+                            ("fax", "Fax"),
+                            ("private", "Private"),
+                            ("other", "Other"),
+                        ],
+                        max_length=20,
+                        null=True,
+                    ),
+                ),
+                ("number", models.CharField(max_length=120)),
+                ("extension", models.CharField(blank=True, max_length=5, null=True)),
+                (
+                    "person",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="contact_numbers",
+                        to="stage.person",
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "person_contact_number",
+                "unique_together": {("person", "type", "number", "extension")},
             },
         ),
         migrations.CreateModel(

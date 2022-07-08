@@ -62,15 +62,6 @@ class PersonAdmin(admin.ModelAdmin):
                     "country",
                     "country_name",
                     "home_address",
-                    (
-                        "phone",
-                        "extension",
-                        "fax",
-                        "phone_pvt",
-                        "work_phone",
-                        "home_phone",
-                        "mobile_phone",
-                    ),
                     "gender",
                 )
             },
@@ -104,7 +95,7 @@ class PersonAdmin(admin.ModelAdmin):
                     "phd_exemption_reason",
                     "residency_status",
                     "residency_years",
-                )
+                ),
             },
         ),
     )
@@ -149,6 +140,12 @@ class PersonAdmin(admin.ModelAdmin):
     exclude = ["email"]
     readonly_fields = ["country_name", "source_code"]
 
+    class PersonContactNumberInline(admin.TabularInline):
+        model = models.PersonContactNumber
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
     class PersonEmailAddressInline(admin.TabularInline):
         model = models.PersonEmailAddress
         extra = 0
@@ -170,7 +167,13 @@ class PersonAdmin(admin.ModelAdmin):
         view_on_site = False
         classes = ["collapse"]
 
-    inlines = [PersonEmailAddressInline, RccInline, EthnicityInline, CommitteeInline]
+    inlines = [
+        PersonContactNumberInline,
+        PersonEmailAddressInline,
+        RccInline,
+        EthnicityInline,
+        CommitteeInline,
+    ]
 
 
 @admin.register(models.Rcc)
@@ -197,6 +200,7 @@ class EthnicityAdmin(admin.ModelAdmin):
 @admin.register(models.Fund)
 class FundAdmin(admin.ModelAdmin):
     show_close_button = True
+
     class PanelInline(admin.StackedInline):
         extra = 0
         model = models.Panel
@@ -362,6 +366,7 @@ class ProposalAdmin(SimpleHistoryAdmin):
 @admin.register(models.Keyword)
 class KeywordedItemAdmin(admin.ModelAdmin):
     show_close_button = True
+
     class KeywordedItemInline(admin.StackedInline):
         model = models.KeywordedItem
 

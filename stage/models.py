@@ -256,13 +256,14 @@ class Person(models.Model):
     )
     postcode = models.CharField(max_length=40, blank=True, null=True)
 
-    phone = models.CharField(max_length=20, blank=True, null=True)
-    extension = models.CharField(max_length=5, blank=True, null=True)
-    fax = models.CharField(max_length=20, blank=True, null=True)
-    phone_pvt = models.CharField(max_length=20, blank=True, null=True)
-    work_phone = models.CharField(max_length=120, blank=True, null=True)
-    home_phone = models.CharField(max_length=80, blank=True, null=True)
-    mobile_phone = models.CharField(max_length=80, blank=True, null=True)
+    phone = models.CharField(max_length=20, blank=True, null=True, editable=False)
+    fax = models.CharField(max_length=20, blank=True, null=True, editable=False)
+    phone_pvt = models.CharField(max_length=20, blank=True, null=True, editable=False)
+    work_phone = models.CharField(max_length=120, blank=True, null=True, editable=False)
+    extension = models.CharField(max_length=5, blank=True, null=True, editable=False)
+    home_phone = models.CharField(max_length=80, blank=True, null=True, editable=False)
+    mobile_phone = models.CharField(max_length=80, blank=True, null=True, editable=False)
+
     email = models.CharField(max_length=60, blank=True, null=True)
     active = models.BooleanField()
     notes = models.TextField(blank=True, null=True)
@@ -283,9 +284,7 @@ class Person(models.Model):
     ref_update_request = models.BooleanField(null=True, blank=True)
     date_update_request = models.DateField(blank=True, null=True)
     rccs = models.ManyToManyField("Rcc", through=PersonRcc)
-    ethnicities = models.ManyToManyField(
-        "Ethnicity", through=PersonEthnicity
-    )
+    ethnicities = models.ManyToManyField("Ethnicity", through=PersonEthnicity)
     iwies = models.ManyToManyField(Iwi, through=PersonIwi)
 
     phd_date = models.DateField(blank=True, null=True)
@@ -303,6 +302,35 @@ class Person(models.Model):
 
     class Meta:
         db_table = "person"
+
+
+class PersonContactNumber(models.Model):
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="contact_numbers")
+    type = models.CharField(
+        choices=Choices(
+            ("home", "Home"),
+            ("work", "Work"),
+            ("mobile", "Mobile"),
+            ("fax", "Fax"),
+            ("private", "Private"),
+            ("other", "Other"),
+        ),
+        max_length=20,
+        blank=True,
+        null=True,
+    )
+    number = models.CharField(max_length=120)
+    extension = models.CharField(max_length=5, blank=True, null=True)
+
+    def __str__(self):
+        value = f"{self.type}: {self.number}"
+        if self.extension:
+            value += f" ({self.extension})"
+        return value
+
+    class Meta:
+        db_table = "person_contact_number"
+        unique_together = (("person", "type", "number", "extension"),)
 
 
 class Author(models.Model):
@@ -424,9 +452,7 @@ class Panel(models.Model):
     description = models.CharField(max_length=255, blank=True, null=True)
     active = models.BooleanField()
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
-    panellista = models.ManyToManyField(
-        Person, through=Panellist, related_name="panels"
-    )
+    panellista = models.ManyToManyField(Person, through=Panellist, related_name="panels")
 
     def __str__(self):
         return f"{self.code}: {self.description}"
@@ -585,12 +611,8 @@ class Proposal(ProposalMixin, models.Model):
     funds_requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
     # rcc = models.FloatField(blank=True, null=True)
-    rccs = models.ManyToManyField(
-        Rcc, blank=True, through=ProposalRcc, related_name="proposals"
-    )
-    seos = models.ManyToManyField(
-        Seo, blank=True, through=ProposalSeo, related_name="proposals"
-    )
+    rccs = models.ManyToManyField(Rcc, blank=True, through=ProposalRcc, related_name="proposals")
+    seos = models.ManyToManyField(Seo, blank=True, through=ProposalSeo, related_name="proposals")
     toas = models.ManyToManyField(
         TypeOfActivity,
         blank=True,
