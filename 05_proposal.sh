@@ -795,7 +795,7 @@ ALTER TABLE "${SCHEMA}".ar_persons ADD COLUMN IF NOT EXISTS portal_app_id varcha
 
 INSERT INTO proposal_person(
   person_code, proposal_number, portal_app_id, role_code, person_title,
-  first_name, initials, other_names, family_name, label_name, role,
+  first_name, initials, other_names, family_name, label_name,
   department, institution, postal_address, city, postcode, country, work_phone,
   home_address, home_phone, mobile_phone, email_address, phd_date, phd_years_since,
   phd_exemption_requested, phd_exemption_granted, phd_exemption_reason,
@@ -806,7 +806,7 @@ INSERT INTO proposal_person(
   person_id, proposal_id, source_id)
 SELECT
   s.person_id, s.proposal, s.portal_app_id, s.role_code, s.person_title,
-  s.first_name, s.initials, s.other_names, s.family_name, s.label_name, s.job_title,
+  s.first_name, s.initials, s.other_names, s.family_name, s.label_name,
   s.department, s.institution, s.postal_address, s.city, s.postcode, s.country, s.work_phone,
   s.home_address, s.home_phone, s.mobile_phone, s.email_address,
   CASE
@@ -829,9 +829,9 @@ ON CONFLICT (
   person_id, proposal_id, source_id, first_name, family_name) DO NOTHING;
 
 INSERT INTO affiliation(
-  person_id, source_id, role_code, role, department)
+  person_id, source_id, role, department)
 SELECT
-  p.id, s.id, pp.role_code, pp.job_title, pp.department
+  p.id, s.id, pp.job_title, pp.department
 SELECT
 FROM "${SCHEMA}".ar_persons pp
 JOIN person AS p ON p.code=pp.person_id
