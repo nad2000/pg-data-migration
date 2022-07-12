@@ -61,7 +61,7 @@ EOF
 
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='app_id' AND table_schema='${SCHEMA}'" | while read -r table
 do
-  if [ -n "${table}" ] ; then
+  if [ -n "${table}" ] && ! has_column "${table}" proposal ; then
     echo "**** \"${SCHEMA}\".\"${table}\""
     psql <<EOF
 -- ALTER TABLE  "${SCHEMA}"."${table}" ALTER COLUMN app_id TYPE varchar(40);
@@ -99,7 +99,8 @@ done
 # Adjust the proposal number:
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='proposal' AND table_schema='${SCHEMA}'" | while read -r table
 do
-  [ -n "${table}" ] && ! has_column "${table}" app_id && psql <<EOF
+  if [ -n "${table}" ] && ! has_column "${table}" app_id; then
+    psql <<EOF
 ALTER TABLE  "${SCHEMA}"."${table}"
 ALTER COLUMN proposal TYPE varchar(40);
 
@@ -110,6 +111,7 @@ WHERE proposal ~ '^[0-9][0-9]';
 
 VACUUM FULL ANALYZE "${SCHEMA}"."${table}";
 EOF
+  fi
 done
 
 # # Rename "app_id" to "proposal":
@@ -793,7 +795,7 @@ ALTER TABLE "${SCHEMA}".ar_persons ADD COLUMN IF NOT EXISTS portal_app_id varcha
 
 INSERT INTO proposal_person(
   person_code, proposal_number, portal_app_id, role_code, person_title,
-  first_name, initials, other_names, family_name, label_name, job_title,
+  first_name, initials, other_names, family_name, label_name, role,
   department, institution, postal_address, city, postcode, country, work_phone,
   home_address, home_phone, mobile_phone, email_address, phd_date, phd_years_since,
   phd_exemption_requested, phd_exemption_granted, phd_exemption_reason,
@@ -827,7 +829,7 @@ ON CONFLICT (
   person_id, proposal_id, source_id, first_name, family_name) DO NOTHING;
 
 INSERT INTO affiliation(
-  person_id, source_id, role_code, job_title, department)
+  person_id, source_id, role_code, role, department)
 SELECT
   p.id, s.id, pp.role_code, pp.job_title, pp.department
 SELECT
@@ -874,4 +876,22 @@ LEFT JOIN person AS p ON p.code=s.person_id
 LEFT JOIN proposal AS pr ON pr."number"=s.proposal
 ON CONFLICT (person_id, proposal_id) DO UPDATE
 SET (role_code, app_status) = ROW (EXCLUDED.role_code, EXCLUDED.app_status);
+
+INSERT INTO affiliation(person_id, source_id, department, institution)
+SELECT DISTINCT s.person_id, pr.source_id, s.department, s.institution
+FROM "${SCHEMA}".ar_collaborationpartners AS s
+JOIN person AS p ON p.code=s.person_id
+JOIN proposal AS pr ON pr."number"=s.proposal
+ON CONFLICT (person_id, proposal_id, "role", start_date, end_date) DO NOTHING;
+EOF
+
+psql <<EOF
+INSERT INTO affiliation(person_id, "role", source_id, department, institution)
+SELECT p.id, p.position, p.source_id, p.department, p.institution FROM person AS p
+LEFT JOIN affiliation AS a ON a.person_id=p.id
+  AND (a."role"=p.position OR (a."role" IS NULL AND p.position IS NULL))
+  AND a.source_id=p.source_id
+  AND (a.department=p.department OR (a.department IS NULL AND p.department IS NULL))
+  AND (a.institution=p.institution OR (a.institution IS NULL AND p.institution IS NULL))
+WHERE a.id IS NULL and p.source_id IS NOT NULL;
 EOF

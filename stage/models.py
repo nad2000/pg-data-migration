@@ -1,6 +1,11 @@
+import re
+
 import simple_history
 from django.contrib.postgres.fields import DateRangeField
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+from django.utils.translation import gettext_lazy as _
 from model_utils import Choices
 
 # from django_fsm import FSMField
@@ -8,6 +13,37 @@ from model_utils.fields import StatusField
 from simple_history.models import HistoricalRecords
 from taggit.managers import TaggableManager
 from taggit.models import GenericTaggedItemBase, TagBase, TaggedItemBase
+
+ORCID_ID_REGEX = re.compile(r"^([X\d]{4}-?){3}[X\d]{4}$")
+
+
+def validate_orcid_id(value):
+    """Sanitize and validate ORCID iD (both format and the check-sum)."""
+    if not value:
+        return
+
+    if "/" in value:
+        value = value.split("/")[-1]
+
+    if not ORCID_ID_REGEX.match(value):
+        raise ValidationError(
+            _(
+                "Invalid ORCID iD %(value)s. It should be in the form of 'xxxx-xxxx-xxxx-xxxx' where x is a digit."
+            ),
+            params={"value": value},
+        )
+    check = 0
+    for n in value:
+        if n == "-":
+            continue
+        check = (2 * check + int(10 if n == "X" else n)) % 11
+    if check != 1:
+        raise ValidationError(
+            _("Invalid ORCID iD %(value)s checksum. Make sure you have entered correct ORCID iD."),
+            params={"value": value},
+        )
+
+    return value
 
 
 class FixedCharField(models.Field):
@@ -17,6 +53,20 @@ class FixedCharField(models.Field):
 
     def db_type(self, *args, **kwargs):
         return "char(%s)" % self.max_length
+
+
+class CareerStage(models.Model):
+
+    code = models.CharField(max_length=2, primary_key=True)
+    description = models.CharField(max_length=40)
+    definition = models.TextField(max_length=1000)
+
+    def __str__(self):
+        return self.description
+
+    class Meta:
+        db_table = "career_stage"
+        ordering = ["code"]
 
 
 class ReportType(models.Model):
@@ -176,6 +226,140 @@ class PersonEthnicity(models.Model):
         unique_together = (("person", "ethnicity"),)
 
 
+class PersonCareerStage(models.Model):
+    person = models.ForeignKey("Person", on_delete=models.CASCADE)
+    career_stage = models.ForeignKey(
+        CareerStage,
+        on_delete=models.CASCADE,
+        verbose_name="career stage",
+        db_column="career_stage",
+    )
+    year_achieved = models.PositiveSmallIntegerField(
+        "year achieved",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1900), MaxValueValidator(2100)],
+        help_text="Year that you first attained the career stage",
+    )
+
+    class Meta:
+        db_table = "person_career_stage"
+
+
+class Qualification(models.Model):
+    code = FixedCharField(max_length=2, primary_key=True)
+    description = models.CharField(max_length=100)
+    definition = models.TextField(max_length=100, null=True, blank=True)
+    is_nzqf = models.BooleanField(
+        _("the New Zealand Qualifications Framework Qualification level"),
+        default=True,
+    )
+
+    def __str__(self):
+        return self.description
+
+    class Meta:
+        db_table = "qualification"
+        ordering = ["definition"]
+
+
+class FieldOfResearch(models.Model):
+    code = models.CharField(max_length=6, primary_key=True)
+    description = models.CharField(_("description"), max_length=120)
+    four_digit_code = models.CharField(max_length=4)
+    four_digit_description = models.CharField(max_length=60)
+    two_digit_code = models.CharField(max_length=2)
+    two_digit_description = models.CharField(max_length=60)
+    definition = models.CharField(max_length=200, null=True, blank=True)
+
+    def __str__(self):
+        return self.description
+
+    class Meta:
+        db_table = "field_of_research"
+        verbose_name_plural = _("fields of research")
+
+
+class FieldOfStudy(models.Model):
+    code = models.CharField(max_length=6, primary_key=True, verbose_name=_("code"))
+    description = models.CharField(_("description"), max_length=100)
+    four_digit_code = models.CharField(max_length=4)
+    four_digit_description = models.CharField(max_length=100)
+    two_digit_code = models.CharField(max_length=2)
+    two_digit_description = models.CharField(max_length=60)
+    definition = models.CharField(max_length=200, null=True, blank=True)
+
+    def __str__(self):
+        return self.description
+
+    class Meta:
+        db_table = "field_of_study"
+        ordering = ["description"]
+        verbose_name_plural = _("fields of study")
+
+
+class AcademicRecord(models.Model):
+    person = models.ForeignKey("Person", related_name="academic_records", on_delete=models.CASCADE)
+    start_year = models.PositiveIntegerField(
+        _("start year"),
+        validators=[MinValueValidator(1960), MaxValueValidator(2099)],
+        null=True,
+        blank=True,
+    )
+    qualification = models.ForeignKey(
+        Qualification,
+        null=True,
+        blank=True,
+        on_delete=models.DO_NOTHING,
+        verbose_name=_("qualification"),
+        db_column="qualification",
+    )
+    conferred_on = models.DateField(_("conferred on"), null=True, blank=True)
+    discipline = models.ForeignKey(
+        FieldOfStudy, on_delete=models.CASCADE, null=True, blank=True, verbose_name=_("discipline")
+    )
+    awarded_by = models.ForeignKey(
+        "Source", on_delete=models.CASCADE, verbose_name=_("awarded by")
+    )
+    research_topic = models.CharField(_("research topic"), max_length=80, null=True, blank=True)
+    put_code = models.PositiveIntegerField(_("put-code"), null=True, blank=True, editable=False)
+
+    class Meta:
+        db_table = "academic_record"
+
+
+class Award(models.Model):
+    name = models.CharField(_("prestigious prize or medal"), max_length=100)
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        db_table = "award"
+
+
+class Recognition(models.Model):
+    person = models.ForeignKey("Person", related_name="recognitions", on_delete=models.CASCADE)
+    recognized_in = models.PositiveSmallIntegerField(
+        _("year of recognition"), null=True, blank=True
+    )
+    award = models.ForeignKey(Award, on_delete=models.CASCADE, verbose_name=_("award"))
+    awarded_by = models.ForeignKey(
+        "Source", on_delete=models.CASCADE, verbose_name=_("awarded by")
+    )
+    amount = models.DecimalField(
+        max_digits=9, decimal_places=2, null=True, blank=True, verbose_name=_("amount")
+    )
+    currency = models.CharField(_("Currency code"), null=True, blank=True, max_length=3)
+    put_code = models.PositiveIntegerField(null=True, blank=True, editable=False)
+
+    def __str__(self):
+        return self.award.name
+
+    class Meta:
+        db_table = "recognition"
+
+
 class Source(models.Model):
     code = models.CharField(unique=True, max_length=15)
     is_active = models.BooleanField()
@@ -208,15 +392,88 @@ class Source(models.Model):
         db_table = "source"
 
 
+class PersonIdentifierType(models.Model):
+    code = models.CharField(max_length=2, null=True, blank=True)
+    description = models.CharField(max_length=40)
+    definition = models.TextField(max_length=200, null=True, blank=True)
+
+    def __str__(self):
+        return self.description
+
+    class Meta:
+        db_table = "person_identifier_type"
+        ordering = ["description"]
+        unique_together = (("code", "description"),)
+
+
+class PersonIdentifier(models.Model):
+    person = models.ForeignKey(
+        "Person",
+        on_delete=models.CASCADE,
+    )
+    code = models.ForeignKey(
+        PersonIdentifierType, on_delete=models.DO_NOTHING, verbose_name=_("type")
+    )
+    value = models.CharField(_("value"), max_length=100)
+    put_code = models.PositiveIntegerField(_("put-code"), null=True, blank=True, editable=False)
+
+    class Meta:
+        db_table = "person_identifier"
+
+    def clean(self, *args, **kwargs):
+        super().clean(*args, **kwargs)
+        if self.code_id:
+            if self.code.code == "02":
+                validate_orcid_id(self.value)
+            elif self.code.code == "03":
+                v = self.value
+                if len(v) < 16:
+                    raise ValidationError(
+                        _("ISNI value %(value)s should be at least 16 characters long."),
+                        params={"value": v},
+                    )
+                v = v[-16:].upper()
+                if not re.match(r"\d{15}[\dX]", v):
+                    raise ValidationError(
+                        _(
+                            "ISNI value %(value)s pattern in not valid. "
+                            "It should contain digits or 'X' as the final character."
+                        ),
+                        params={"value": v},
+                    )
+                if sum(int(c) for c in v[:15]) % 11 != (10 if v[-1] == "X" else int(v[-1])):
+                    raise ValidationError(
+                        _("ISNI value %(value)s checksum does not match the given control value."),
+                        params={"value": v},
+                    )
+
+    def __str__(self):
+        return f"{self.code} / {self.value}"
+
+
+# class PersonIdentifierPattern(models.Model):
+#     person_identifier_type = models.ForeignKey(PersonIdentifierType, on_delete=models.CASCADE)
+#     pattern = models.CharField(max_length=100)
+
+#     class Meta:
+#         db_table = "person_identifier_pattern"
+
+
 class Affiliation(models.Model):
-    person = models.ForeignKey("Person", on_delete=models.CASCADE, related_name="+")
-    source = models.ForeignKey(Source, on_delete=models.CASCADE, related_name="+")
-    role_code = models.IntegerField(blank=True, null=True)
-    job_title = models.TextField(blank=True, null=True)
-    department = models.TextField(blank=True, null=True)
+    person = models.ForeignKey("Person", on_delete=models.CASCADE, related_name="sources")
+    source = models.ForeignKey(Source, on_delete=models.CASCADE, related_name="affiliations")
+    institution = models.CharField(max_length=255, blank=True, null=True)
+    # job_title = models.TextField(blank=True, null=True)
+    role = models.CharField(
+        max_length=200, blank=True, null=True, verbose_name="Position/Job Title"
+    )
+    start_date = models.DateField(blank=True, null=True)
+    end_date = models.DateField(blank=True, null=True)
+    department = models.CharField(max_length=100, blank=True, null=True)
 
     class Meta:
         db_table = "affiliation"
+        unique_together = (("person", "source", "role", "start_date", "end_date"),)
 
 
 class Person(models.Model):
@@ -297,6 +554,17 @@ class Person(models.Model):
     residency_years = models.IntegerField(blank=True, null=True)
     degree_year = models.CharField(max_length=16, blank=True, null=True)
 
+    external_ids = models.ManyToManyField(
+        PersonIdentifierType,
+        blank=True,
+        through="PersonIdentifier",
+        verbose_name=_("external IDs"),
+    )
+    career_stages = models.ManyToManyField(
+        CareerStage, blank=True, through="PersonCareerStage", verbose_name=_("career stages")
+    )
+    affiliations = models.ManyToManyField(Source, blank=True, through="Affiliation")
+
     def __str__(self):
         return f"{self.code}: {self.firstname} {self.lastname}"
 
@@ -354,15 +622,22 @@ class Author(models.Model):
 class PersonEmailAddress(models.Model):
 
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="emails")
-    email = models.EmailField(help_text="Email Address")
+    email = models.EmailField(help_text="Email Address", unique=True)
     primary = models.BooleanField(default=False)
+    source = models.ForeignKey(
+        Source,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="person_emain_addresseses",
+    )
 
     def __str__(self):
         return self.email
 
     class Meta:
         db_table = "person_email_address"
-        unique_together = (("person", "email"),)
+        # unique_together = (("person", "email", "source"),)
 
 
 class Rcc(models.Model):
@@ -660,7 +935,7 @@ class Proposal(ProposalMixin, models.Model):
     duration = models.DurationField(null=True, blank=True)
     catalyst_stream = models.CharField(max_length=10, null=True, blank=True)
     start_date = models.DateField(blank=True, null=True)
-    title = models.TextField(blank=True, null=True)
+    title = models.CharField(max_length=300, blank=True, null=True)
     fund_type = models.CharField(max_length=10, null=True, blank=True)
 
     def __str__(self):
@@ -782,7 +1057,7 @@ class ProposalPerson(models.Model):
     other_names = models.CharField(max_length=200, blank=True, null=True)
     family_name = models.CharField(max_length=200, blank=True, null=True)
     label_name = models.CharField(max_length=200, blank=True, null=True)
-    job_title = models.TextField(blank=True, null=True)
+    job_title = models.CharField(max_length=200, blank=True, null=True)
     department = models.TextField(blank=True, null=True)
     institution = models.TextField(blank=True, null=True)
     source = models.ForeignKey(

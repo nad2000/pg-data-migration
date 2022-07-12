@@ -3,6 +3,11 @@ from simple_history.admin import SimpleHistoryAdmin
 
 from . import models
 
+admin.site.site_url = "/start"
+admin.site.site_header = "Research Funding Data Administration"
+admin.site.site_title = "RFDA - Research Funding Data Administration"
+admin.site.index_title = "Research Funding Data Administration"
+
 
 @admin.register(models.Iwi)
 class IwiAdmin(admin.ModelAdmin):
@@ -54,15 +59,20 @@ class PersonAdmin(admin.ModelAdmin):
                     ("source", "source_code"),
                     "department",
                     "position",
+                    "gender",
+                )
+            },
+        ),
+        (
+            "Addresses",
+            {
+                "fields": (
                     "address",
                     "delivery",
-                    "postal_address",
-                    "city",
-                    "postcode",
-                    "country",
-                    "country_name",
                     "home_address",
-                    "gender",
+                    "postal_address",
+                    ("city", "postcode"),
+                    ("country_name", "country"),
                 )
             },
         ),
@@ -140,6 +150,29 @@ class PersonAdmin(admin.ModelAdmin):
     exclude = ["email"]
     readonly_fields = ["country_name", "source_code"]
 
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.select_related("source")
+
+    class PersonIdentifierInline(admin.TabularInline):
+        model = models.PersonIdentifier
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    class PersonCareerStageInline(admin.TabularInline):
+        model = models.PersonCareerStage
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    class AffiliationInline(admin.TabularInline):
+        model = models.Affiliation
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+        readonly_fields = ["institution"]
+
     class PersonContactNumberInline(admin.TabularInline):
         model = models.PersonContactNumber
         extra = 0
@@ -150,6 +183,7 @@ class PersonAdmin(admin.ModelAdmin):
         model = models.PersonEmailAddress
         extra = 0
         view_on_site = False
+        autocomplete_fields = ["source"]
 
     class EthnicityInline(admin.TabularInline):
         # def __init__(self, *args, **kwargs):
@@ -173,6 +207,9 @@ class PersonAdmin(admin.ModelAdmin):
         RccInline,
         EthnicityInline,
         CommitteeInline,
+        PersonIdentifierInline,
+        PersonCareerStageInline,
+        AffiliationInline,
     ]
 
 

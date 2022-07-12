@@ -1,3 +1,4 @@
+import django.core.validators
 import django.db.models.deletion
 import model_utils.fields
 import simple_history.models
@@ -18,6 +19,60 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
+        migrations.CreateModel(
+            name="Affiliation",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("institution", models.CharField(blank=True, max_length=255, null=True)),
+                (
+                    "role",
+                    models.CharField(
+                        blank=True, max_length=200, null=True, verbose_name="Position/Job Title"
+                    ),
+                ),
+                ("start_date", models.DateField(blank=True, null=True)),
+                ("end_date", models.DateField(blank=True, null=True)),
+                ("department", models.CharField(blank=True, max_length=100, null=True)),
+            ],
+            options={
+                "db_table": "affiliation",
+            },
+        ),
+        migrations.CreateModel(
+            name="Award",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                (
+                    "name",
+                    models.CharField(max_length=100, verbose_name="prestigious prize or medal"),
+                ),
+            ],
+            options={
+                "db_table": "award",
+            },
+        ),
+        migrations.CreateModel(
+            name="CareerStage",
+            fields=[
+                ("code", models.CharField(max_length=2, primary_key=True, serialize=False)),
+                ("description", models.CharField(max_length=40)),
+                ("definition", models.TextField(max_length=1000)),
+            ],
+            options={
+                "db_table": "career_stage",
+                "ordering": ["code"],
+            },
+        ),
         migrations.CreateModel(
             name="Category",
             fields=[
@@ -179,6 +234,44 @@ class Migration(migrations.Migration):
             ],
             options={
                 "db_table": "event_type",
+            },
+        ),
+        migrations.CreateModel(
+            name="FieldOfResearch",
+            fields=[
+                ("code", models.CharField(max_length=6, primary_key=True, serialize=False)),
+                ("description", models.CharField(max_length=120, verbose_name="description")),
+                ("four_digit_code", models.CharField(max_length=4)),
+                ("four_digit_description", models.CharField(max_length=60)),
+                ("two_digit_code", models.CharField(max_length=2)),
+                ("two_digit_description", models.CharField(max_length=60)),
+                ("definition", models.CharField(blank=True, max_length=200, null=True)),
+            ],
+            options={
+                "verbose_name_plural": "fields of research",
+                "db_table": "field_of_research",
+            },
+        ),
+        migrations.CreateModel(
+            name="FieldOfStudy",
+            fields=[
+                (
+                    "code",
+                    models.CharField(
+                        max_length=6, primary_key=True, serialize=False, verbose_name="code"
+                    ),
+                ),
+                ("description", models.CharField(max_length=100, verbose_name="description")),
+                ("four_digit_code", models.CharField(max_length=4)),
+                ("four_digit_description", models.CharField(max_length=100)),
+                ("two_digit_code", models.CharField(max_length=2)),
+                ("two_digit_description", models.CharField(max_length=60)),
+                ("definition", models.CharField(blank=True, max_length=200, null=True)),
+            ],
+            options={
+                "verbose_name_plural": "fields of study",
+                "db_table": "field_of_study",
+                "ordering": ["description"],
             },
         ),
         migrations.CreateModel(
@@ -397,17 +490,6 @@ class Migration(migrations.Migration):
                 ("residency_status", models.CharField(blank=True, max_length=32, null=True)),
                 ("residency_years", models.IntegerField(blank=True, null=True)),
                 ("degree_year", models.CharField(blank=True, max_length=16, null=True)),
-                (
-                    "country",
-                    models.ForeignKey(
-                        blank=True,
-                        db_column="country",
-                        null=True,
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="+",
-                        to="stage.country",
-                    ),
-                ),
             ],
             options={
                 "db_table": "person",
@@ -517,7 +599,7 @@ class Migration(migrations.Migration):
                 ("duration", models.DurationField(blank=True, null=True)),
                 ("catalyst_stream", models.CharField(blank=True, max_length=10, null=True)),
                 ("start_date", models.DateField(blank=True, null=True)),
-                ("title", models.TextField(blank=True, null=True)),
+                ("title", models.CharField(blank=True, max_length=300, null=True)),
                 ("fund_type", models.CharField(blank=True, max_length=10, null=True)),
                 (
                     "coordinator",
@@ -587,6 +669,28 @@ class Migration(migrations.Migration):
             ],
             options={
                 "db_table": "publication_type",
+            },
+        ),
+        migrations.CreateModel(
+            name="Qualification",
+            fields=[
+                (
+                    "code",
+                    stage.models.FixedCharField(max_length=2, primary_key=True, serialize=False),
+                ),
+                ("description", models.CharField(max_length=100)),
+                ("definition", models.TextField(blank=True, max_length=100, null=True)),
+                (
+                    "is_nzqf",
+                    models.BooleanField(
+                        default=True,
+                        verbose_name="the New Zealand Qualifications Framework Qualification level",
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "qualification",
+                "ordering": ["definition"],
             },
         ),
         migrations.CreateModel(
@@ -770,6 +874,67 @@ class Migration(migrations.Migration):
             ],
             options={
                 "db_table": "source",
+            },
+        ),
+        migrations.CreateModel(
+            name="Recognition",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                (
+                    "recognized_in",
+                    models.PositiveSmallIntegerField(
+                        blank=True, null=True, verbose_name="year of recognition"
+                    ),
+                ),
+                (
+                    "amount",
+                    models.DecimalField(
+                        blank=True,
+                        decimal_places=2,
+                        max_digits=9,
+                        null=True,
+                        verbose_name="amount",
+                    ),
+                ),
+                (
+                    "currency",
+                    models.CharField(
+                        blank=True, max_length=3, null=True, verbose_name="Currency code"
+                    ),
+                ),
+                ("put_code", models.PositiveIntegerField(blank=True, editable=False, null=True)),
+                (
+                    "award",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.award",
+                        verbose_name="award",
+                    ),
+                ),
+                (
+                    "awarded_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.source",
+                        verbose_name="awarded by",
+                    ),
+                ),
+                (
+                    "person",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="recognitions",
+                        to="stage.person",
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "recognition",
             },
         ),
         migrations.CreateModel(
@@ -1144,6 +1309,60 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
+            name="PersonIdentifierType",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("code", models.CharField(blank=True, max_length=2, null=True)),
+                ("description", models.CharField(max_length=40)),
+                ("definition", models.TextField(blank=True, max_length=200, null=True)),
+            ],
+            options={
+                "db_table": "person_identifier_type",
+                "ordering": ["description"],
+                "unique_together": {("code", "description")},
+            },
+        ),
+        migrations.CreateModel(
+            name="PersonIdentifier",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("value", models.CharField(max_length=100, verbose_name="value")),
+                (
+                    "put_code",
+                    models.PositiveIntegerField(
+                        blank=True, editable=False, null=True, verbose_name="put-code"
+                    ),
+                ),
+                (
+                    "code",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.DO_NOTHING,
+                        to="stage.personidentifiertype",
+                        verbose_name="type",
+                    ),
+                ),
+                (
+                    "person",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="stage.person"
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "person_identifier",
+            },
+        ),
+        migrations.CreateModel(
             name="PersonEthnicity",
             fields=[
                 (
@@ -1175,10 +1394,128 @@ class Migration(migrations.Migration):
                 "unique_together": {("person", "ethnicity")},
             },
         ),
+        migrations.CreateModel(
+            name="PersonEmailAddress",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                (
+                    "email",
+                    models.EmailField(help_text="Email Address", max_length=254, unique=True),
+                ),
+                ("primary", models.BooleanField(default=False)),
+                (
+                    "person",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="emails",
+                        to="stage.person",
+                    ),
+                ),
+                (
+                    "source",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="person_emain_addresseses",
+                        to="stage.source",
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "person_email_address",
+            },
+        ),
+        migrations.CreateModel(
+            name="PersonCareerStage",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                (
+                    "year_achieved",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        help_text="Year that you first attained the career stage",
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(1900),
+                            django.core.validators.MaxValueValidator(2100),
+                        ],
+                        verbose_name="year achieved",
+                    ),
+                ),
+                (
+                    "career_stage",
+                    models.ForeignKey(
+                        db_column="career_stage",
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.careerstage",
+                        verbose_name="career stage",
+                    ),
+                ),
+                (
+                    "person",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE, to="stage.person"
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "person_career_stage",
+            },
+        ),
+        migrations.AddField(
+            model_name="person",
+            name="affiliations",
+            field=models.ManyToManyField(
+                blank=True, through="stage.Affiliation", to="stage.source"
+            ),
+        ),
+        migrations.AddField(
+            model_name="person",
+            name="career_stages",
+            field=models.ManyToManyField(
+                blank=True,
+                through="stage.PersonCareerStage",
+                to="stage.careerstage",
+                verbose_name="career stages",
+            ),
+        ),
+        migrations.AddField(
+            model_name="person",
+            name="country",
+            field=models.ForeignKey(
+                blank=True,
+                db_column="country",
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="+",
+                to="stage.country",
+            ),
+        ),
         migrations.AddField(
             model_name="person",
             name="ethnicities",
             field=models.ManyToManyField(through="stage.PersonEthnicity", to="stage.ethnicity"),
+        ),
+        migrations.AddField(
+            model_name="person",
+            name="external_ids",
+            field=models.ManyToManyField(
+                blank=True,
+                through="stage.PersonIdentifier",
+                to="stage.personidentifiertype",
+                verbose_name="external IDs",
+            ),
         ),
         migrations.AddField(
             model_name="person",
@@ -1576,7 +1913,7 @@ class Migration(migrations.Migration):
                 ("duration", models.DurationField(blank=True, null=True)),
                 ("catalyst_stream", models.CharField(blank=True, max_length=10, null=True)),
                 ("start_date", models.DateField(blank=True, null=True)),
-                ("title", models.TextField(blank=True, null=True)),
+                ("title", models.CharField(blank=True, max_length=300, null=True)),
                 ("fund_type", models.CharField(blank=True, max_length=10, null=True)),
                 ("history_id", models.AutoField(primary_key=True, serialize=False)),
                 ("history_date", models.DateTimeField()),
@@ -2297,8 +2634,26 @@ class Migration(migrations.Migration):
                 "db_table": "author",
             },
         ),
+        migrations.AddField(
+            model_name="affiliation",
+            name="person",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="sources",
+                to="stage.person",
+            ),
+        ),
+        migrations.AddField(
+            model_name="affiliation",
+            name="source",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="affiliations",
+                to="stage.source",
+            ),
+        ),
         migrations.CreateModel(
-            name="Affiliation",
+            name="AcademicRecord",
             fields=[
                 (
                     "id",
@@ -2306,28 +2661,74 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                ("role_code", models.IntegerField(blank=True, null=True)),
-                ("job_title", models.TextField(blank=True, null=True)),
-                ("department", models.TextField(blank=True, null=True)),
+                (
+                    "start_year",
+                    models.PositiveIntegerField(
+                        blank=True,
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(1960),
+                            django.core.validators.MaxValueValidator(2099),
+                        ],
+                        verbose_name="start year",
+                    ),
+                ),
+                (
+                    "conferred_on",
+                    models.DateField(blank=True, null=True, verbose_name="conferred on"),
+                ),
+                (
+                    "research_topic",
+                    models.CharField(
+                        blank=True, max_length=80, null=True, verbose_name="research topic"
+                    ),
+                ),
+                (
+                    "put_code",
+                    models.PositiveIntegerField(
+                        blank=True, editable=False, null=True, verbose_name="put-code"
+                    ),
+                ),
+                (
+                    "awarded_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.source",
+                        verbose_name="awarded by",
+                    ),
+                ),
+                (
+                    "discipline",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.fieldofstudy",
+                        verbose_name="discipline",
+                    ),
+                ),
                 (
                     "person",
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.CASCADE,
-                        related_name="+",
+                        related_name="academic_records",
                         to="stage.person",
                     ),
                 ),
                 (
-                    "source",
+                    "qualification",
                     models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="+",
-                        to="stage.source",
+                        blank=True,
+                        db_column="qualification",
+                        null=True,
+                        on_delete=django.db.models.deletion.DO_NOTHING,
+                        to="stage.qualification",
+                        verbose_name="qualification",
                     ),
                 ),
             ],
             options={
-                "db_table": "affiliation",
+                "db_table": "academic_record",
             },
         ),
         migrations.CreateModel(
@@ -2460,7 +2861,7 @@ class Migration(migrations.Migration):
                 ("other_names", models.CharField(blank=True, max_length=200, null=True)),
                 ("family_name", models.CharField(blank=True, max_length=200, null=True)),
                 ("label_name", models.CharField(blank=True, max_length=200, null=True)),
-                ("job_title", models.TextField(blank=True, null=True)),
+                ("job_title", models.CharField(blank=True, max_length=200, null=True)),
                 ("department", models.TextField(blank=True, null=True)),
                 ("institution", models.TextField(blank=True, null=True)),
                 ("postal_address", models.TextField(blank=True, null=True)),
@@ -2526,31 +2927,6 @@ class Migration(migrations.Migration):
             options={
                 "db_table": "proposal_person",
                 "unique_together": {("person", "proposal", "source", "first_name", "family_name")},
-            },
-        ),
-        migrations.CreateModel(
-            name="PersonEmailAddress",
-            fields=[
-                (
-                    "id",
-                    models.AutoField(
-                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
-                    ),
-                ),
-                ("email", models.EmailField(help_text="Email Address", max_length=254)),
-                ("primary", models.BooleanField(default=False)),
-                (
-                    "person",
-                    models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE,
-                        related_name="emails",
-                        to="stage.person",
-                    ),
-                ),
-            ],
-            options={
-                "db_table": "person_email_address",
-                "unique_together": {("person", "email")},
             },
         ),
         migrations.CreateModel(
@@ -3088,5 +3464,9 @@ class Migration(migrations.Migration):
                 "db_table": "collaboration_partner",
                 "unique_together": {("person", "proposal")},
             },
+        ),
+        migrations.AlterUniqueTogether(
+            name="affiliation",
+            unique_together={("person", "source", "role", "start_date", "end_date")},
         ),
     ]

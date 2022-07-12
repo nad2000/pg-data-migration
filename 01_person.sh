@@ -201,11 +201,12 @@ SET (
   EXCLUDED.residency_status, EXCLUDED.residency_years, EXCLUDED.degree_year
 );
 
-INSERT INTO person_email_address(person_id, email, "primary")
-SELECT p.id, s.email_address, true
+INSERT INTO person_email_address(person_id, email, "primary", source_id)
+SELECT DISTINCT ON (s.email_address) p.id, s.email_address, true, p.source_id
 FROM "${SCHEMA}".ar_persons AS s JOIN person AS p ON p.code=s.person_id
 WHERE s.email_address IS NOT NULL AND s.email_address != ''
-ON CONFLICT (person_id, email) DO NOTHING;
+ORDER BY s.email_address,  p.id, p.source_id DESC
+ON CONFLICT (email) DO NOTHING;
 
 WITH s AS (
   SELECT 1 AS rank, person_id, ethnicity1 AS ethnicity FROM mwf.ar_persons WHERE ethnicity1 IS NOT NULL AND ethnicity1 != 0
@@ -224,11 +225,13 @@ ON CONFLICT (person_id, ethnicity) DO NOTHING;
 EOF
 
 psql  <<EOF
-INSERT INTO person_email_address(person_id, email, "primary")
-SELECT p.id, p.email, true
+INSERT INTO person_email_address(person_id, email, "primary", source_id)
+SELECT DISTINCT ON (p.email) p.id, p.email, true, p.source_id
 FROM person AS p LEFT JOIN person_email_address AS pea
-  ON pea.person_id=p.id AND pea.email=p.email
-WHERE pea.id IS NULL AND NOT (p.email IS NULL OR p.email='');
+  ON pea.person_id=p.id AND pea.email=p.email AND pea.source_id=p.source_id
+WHERE pea.id IS NULL AND NOT (p.email IS NULL OR p.email='')
+ORDER BY p.email, p.id, p.source_id DESC
+ON CONFLICT (email) DO NOTHING;
 EOF
 
 has_table rcc_people &&  psql <<EOF

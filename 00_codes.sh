@@ -496,3 +496,27 @@ INSERT INTO category (code, description) VALUES
   ('OTH', 'Other')
 ON CONFLICT (code) DO NOTHING;
 EOF
+
+psql <<EOF
+INSERT INTO person_identifier_type (code, description, definition) VALUES
+  ('05', 'ResearcherID', 'ResearcherID individual identifier'),
+  ('99', 'Other Identifier', 'An identifier not otherwise identified'),
+  ('04', 'Scopus Author ID', 'SCOPUS individual identifier'),
+  ('06', 'Teacher Registration Number', 'Teaching Council New Zealand / Matatū Aotearoa registration number'),
+  ('02', 'ORCID iD', 'Open Researcher and Contributor ID'),
+  (NULL, 'Loop profile', NULL),
+  (NULL, 'Web of Science', NULL),
+  (NULL, 'Google Scholar', NULL),
+  (NULL, 'none of these', NULL),
+  (NULL, 'Scopus ID', NULL),
+  (NULL, 'Not Applicable', NULL)
+ON CONFLICT (code, description) DO NOTHING;
+
+INSERT INTO career_stage (code, description, definition) VALUES
+  ('R1', 'First Stage Researcher', 'A First Stage Researcher conducts research under supervision. This may include PhD and research masters students'),
+  ('R2', 'Emerging Researcher', 'An Emerging Researcher has made a contribution through original research by developing a substantial body of work, innovation or application which may merit national or internationally refereed publications, patents, and papers at conferences and congresses'),
+  ('R3', 'Established Researcher', 'An Established Researcher identifies research problems and opportunities within their area of expertise, conducts research independently which advances a research agenda, can form research consortia, and secure research funding/budgets from funding agencies or industry, publishes papers as lead author, acts as a mentor for other researchers'),
+  ('R4', 'Leading Researcher', 'A Leading Researcher has an international reputation based on research excellence in their field and a proven record of securing significant research funding.  This researcher is a professional development role model for others. They focus on long term team planning and career paths for researchers, securing funding for team positions'),
+  ('R9', 'Not Applicable', 'Non-Researchers')
+ON CONFLICT (code) DO NOTHING;
+EOF
