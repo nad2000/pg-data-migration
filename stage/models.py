@@ -700,6 +700,7 @@ class Ethnicity(models.Model):
         return f"{self.code}: {self.group}"
 
     class Meta:
+        verbose_name_plural = "ethnicities"
         db_table = "ethnicity"
 
 
@@ -1419,6 +1420,7 @@ class PublicationStatus(models.Model):
         return f"{self.type.code}/{self.code}: {self.description}"
 
     class Meta:
+        verbose_name_plural = "publication statuses"
         db_table = "publication_status"
         unique_together = (("type", "code"),)
 
