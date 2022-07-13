@@ -49,33 +49,48 @@ class PersonAdmin(admin.ModelAdmin):
                         "orcid",
                         "activity",
                     ),
-                    ("title", "firstname", "initials", "lastname"),
+                    ("title", "firstname", "lastname", "initials"),
+                    "gender",
+                )
+            },
+        ),
+        (
+            "Other names",
+            {
+                "classes": ("collapse",),
+                "fields": (
                     "salutation",
                     (
                         "friendly_name",
                         "label_name",
                         "other_names",
                     ),
-                    ("source", "source_code"),
-                    "department",
-                    "position",
-                    "gender",
-                )
+                ),
             },
         ),
         (
-            "Addresses",
+            None,
             {
                 "fields": (
-                    "address",
-                    "delivery",
-                    "home_address",
-                    "postal_address",
-                    ("city", "postcode"),
-                    ("country_name", "country"),
+                    ("source", "source_code"),
+                    "department",
+                    "position",
                 )
             },
         ),
+        # (
+        #     "Addresses",
+        #     {
+        #         "fields": (
+        #             "address",
+        #             "delivery",
+        #             "home_address",
+        #             "postal_address",
+        #             ("city", "postcode"),
+        #             ("country_name", "country"),
+        #         )
+        #     },
+        # ),
         (
             "Addition information",
             {
@@ -173,6 +188,13 @@ class PersonAdmin(admin.ModelAdmin):
         classes = ["collapse"]
         readonly_fields = ["institution"]
 
+    class PersonAddressInline(admin.StackedInline):
+        model = models.PersonAddress
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+        readonly_fields = ["country_name"]
+
     class PersonContactNumberInline(admin.TabularInline):
         model = models.PersonContactNumber
         extra = 0
@@ -202,6 +224,7 @@ class PersonAdmin(admin.ModelAdmin):
         classes = ["collapse"]
 
     inlines = [
+        PersonAddressInline,
         PersonContactNumberInline,
         PersonEmailAddressInline,
         RccInline,

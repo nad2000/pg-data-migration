@@ -61,7 +61,7 @@ SELECT
   s.person, s.orc_id, s.activity, s.title, s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
   s.labelname, s.source, s."position", s.address, s.delivery, s.pocode, s.city, s.country, c.code, s.phone, s.extension,
   s.fax, s.phonepvt, s.email, s.institution, s.department, s.active, s.notation, s.publish, s.rcccomment,
-  s.gender, s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
+  nullif(upper(trim(s.gender)), ''), s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
   s.url, s.date_added, s.date_changed, s."ref update request", s."date update request"
 FROM "${SCHEMA}".people AS s
 LEFT JOIN country AS c ON upper(c.name)=upper(s.country)
@@ -96,7 +96,7 @@ SELECT
   s.person, s.orc_id, s.activity, s.title, s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
   s.labelname, s.source, s."position", s.address, s.delivery, s.pocode, s.city, s.country, c.code, s.phone, s.extension,
   s.fax, s.phonepvt, s.email, s.institution, s.department, s.active, s.notation, s.publish, s.rcccomment,:
-  s.gender, s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
+  nullif(upper(trim(s.gender)),''), s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
   s.url, s.date_added, s.date_changed, s."ref update request", s."date update request"
 FROM "${SCHEMA}".ar_people AS s
 LEFT JOIN country AS c ON upper(c.name)=upper(s.country)
@@ -165,7 +165,7 @@ INSERT INTO person(
 )
 SELECT DISTINCT ON (s.person_id)
   s.person_id, s.person_title, s.initials, s.first_name, s.family_name, s.other_names,
-  s.label_name, s.gender, s.maori,
+  s.label_name, nullif(upper(trim(s.gender)), ''), s.maori,
   s.dobirth, s.work_phone, s.home_phone, s.mobile_phone,
   s.postal_address, s.city, s.postcode, s.country, c.code, s.home_address,
   CASE
@@ -299,4 +299,24 @@ FROM s LEFT JOIN person_contact_number AS pcn
   AND pcn.person_id=s.person_id AND (pcn."extension"=s."extension" OR (pcn."extension" IS NULL AND s."extension" IS NULL))
 WHERE pcn.id IS NULL
 ON CONFLICT (type, "number", extension, person_id) DO NOTHING;
+EOF
+
+psql <<EOF
+WITH s AS (
+    SELECT id AS person_id, 'other'::varchar AS type, address AS "lines" FROM person
+    WHERE address IS NOT NULL AND trim(address)!=''
+    UNION ALL
+    SELECT id, 'delivery', delivery FROM person
+    WHERE delivery IS NOT NULL AND trim(delivery)!=''
+    UNION ALL
+    SELECT id, 'postal', postal_address FROM person
+    WHERE postal_address IS NOT NULL AND trim(postal_address)!=''
+    UNION ALL
+    SELECT id, 'home', home_address FROM person
+    WHERE home_address IS NOT NULL AND trim(home_address)!=''
+)
+INSERT INTO person_address(person_id, type, lines)
+SELECT s.person_id, s.type, s.lines FROM s LEFT JOIN person_address AS d
+ON s.person_id=d.person_id AND s.type=d.type
+WHERE d.id IS NULL;
 EOF

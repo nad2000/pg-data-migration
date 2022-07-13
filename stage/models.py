@@ -1,7 +1,6 @@
 import re
 
 import simple_history
-from django.contrib.postgres.fields import DateRangeField
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -112,6 +111,7 @@ class ContractStatus(models.Model):
 
     class Meta:
         db_table = "contract_status"
+        verbose_name_plural = "contract statuses"
 
 
 class Category(models.Model):
@@ -123,6 +123,7 @@ class Category(models.Model):
 
     class Meta:
         db_table = "category"
+        verbose_name_plural = "categories"
 
 
 class Country(models.Model):
@@ -146,6 +147,7 @@ class Country(models.Model):
 
     class Meta:
         db_table = "country"
+        verbose_name_plural = "countries"
 
 
 class VisionMatauranga(models.Model):
@@ -497,12 +499,13 @@ class Person(models.Model):
     institution = models.CharField(max_length=120, blank=True, null=True)
     department = models.CharField(max_length=120, blank=True, null=True)
     position = models.CharField(max_length=80, blank=True, null=True)
-    address = models.TextField(blank=True, null=True)
-    delivery = models.TextField(blank=True, null=True)
-    postal_address = models.TextField(blank=True, null=True)
-    home_address = models.TextField(blank=True, null=True)
-    city = models.CharField(max_length=100, blank=True, null=True)
-    country_name = models.CharField(max_length=200, blank=True, null=True)
+
+    address = models.TextField(blank=True, null=True, editable=False)
+    delivery = models.TextField(blank=True, null=True, editable=False)
+    postal_address = models.TextField(blank=True, null=True, editable=False)
+    home_address = models.TextField(blank=True, null=True, editable=False)
+    city = models.CharField(max_length=100, blank=True, null=True, editable=False)
+    country_name = models.CharField(max_length=200, blank=True, null=True, editable=False)
     country = models.ForeignKey(
         Country,
         db_column="country",
@@ -510,8 +513,9 @@ class Person(models.Model):
         blank=True,
         null=True,
         related_name="+",
+        editable=False,
     )
-    postcode = models.CharField(max_length=40, blank=True, null=True)
+    postcode = models.CharField(max_length=40, blank=True, null=True, editable=False)
 
     phone = models.CharField(max_length=20, blank=True, null=True, editable=False)
     fax = models.CharField(max_length=20, blank=True, null=True, editable=False)
@@ -572,6 +576,41 @@ class Person(models.Model):
         db_table = "person"
 
 
+class PersonAddress(models.Model):
+
+    person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="addresses")
+    type = models.CharField(
+        choices=Choices(
+            ("home", "Home"),
+            ("delivery", "delivery"),
+            ("postal", "Postal"),
+            ("work", "Work"),
+            ("other", "Other"),
+        ),
+        max_length=20,
+        blank=True,
+        null=True,
+    )
+    lines = models.TextField("Address lines", blank=True, null=True)
+    city = models.CharField(max_length=100, blank=True, null=True)
+    country_name = models.CharField(max_length=200, blank=True, null=True)
+    country = models.ForeignKey(
+        Country,
+        db_column="country",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="+",
+    )
+    postcode = models.CharField(max_length=40, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.type} address"
+
+    class Meta:
+        db_table = "person_address"
+
+
 class PersonContactNumber(models.Model):
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="contact_numbers")
     type = models.CharField(
@@ -629,7 +668,7 @@ class PersonEmailAddress(models.Model):
         on_delete=models.SET_NULL,
         blank=True,
         null=True,
-        related_name="person_emain_addresseses",
+        related_name="person_email_addressees",
     )
 
     def __str__(self):
@@ -1063,12 +1102,14 @@ class ProposalPerson(models.Model):
     source = models.ForeignKey(
         Source, on_delete=models.CASCADE, null=True, blank=True, related_name="+"
     )
-    postal_address = models.TextField(blank=True, null=True)
-    city = models.CharField(max_length=100, blank=True, null=True)
-    postcode = models.CharField(max_length=40, blank=True, null=True)
-    country = models.CharField(max_length=200, blank=True, null=True)
+
+    postal_address = models.TextField(blank=True, null=True, editable=False)
+    home_address = models.TextField(blank=True, null=True, editable=False)
+    city = models.CharField(max_length=100, blank=True, null=True, editable=False)
+    postcode = models.CharField(max_length=40, blank=True, null=True, editable=False)
+    country = models.CharField(max_length=200, blank=True, null=True, editable=False)
+
     work_phone = models.CharField(max_length=120, blank=True, null=True)
-    home_address = models.TextField(blank=True, null=True)
     home_phone = models.CharField(max_length=80, blank=True, null=True)
     mobile_phone = models.CharField(max_length=80, blank=True, null=True)
     email_address = models.CharField(max_length=240, blank=True, null=True)
@@ -1085,7 +1126,19 @@ class ProposalPerson(models.Model):
     postdoc_positions = models.IntegerField(blank=True, null=True)
     residency_status = models.CharField(max_length=32, blank=True, null=True)
     residency_years = models.IntegerField(blank=True, null=True)
-    gender = models.CharField(max_length=4, blank=True, null=True)
+    gender = FixedCharField(
+        max_length=1,
+        blank=True,
+        null=True,
+        choices=Choices(
+            ("D", "D"),
+            ("F", "F"),
+            ("M", "M"),
+            ("N", "N"),
+            ("X", "X"),
+            ("f", "f"),
+        ),
+    )
     dobirth = models.DateField(blank=True, null=True)
     degree_year = models.CharField(max_length=16, blank=True, null=True)
     maori = models.BooleanField(blank=True, null=True)

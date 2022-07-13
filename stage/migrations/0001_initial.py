@@ -83,6 +83,7 @@ class Migration(migrations.Migration):
                 ("description", models.CharField(blank=True, max_length=255, null=True)),
             ],
             options={
+                "verbose_name_plural": "categories",
                 "db_table": "category",
             },
         ),
@@ -169,6 +170,7 @@ class Migration(migrations.Migration):
                 ("description", models.CharField(blank=True, max_length=255, null=True)),
             ],
             options={
+                "verbose_name_plural": "contract statuses",
                 "db_table": "contract_status",
             },
         ),
@@ -207,6 +209,7 @@ class Migration(migrations.Migration):
                 ("independent", models.CharField(blank=True, max_length=255, null=True)),
             ],
             options={
+                "verbose_name_plural": "countries",
                 "db_table": "country",
             },
         ),
@@ -429,13 +432,19 @@ class Migration(migrations.Migration):
                 ("institution", models.CharField(blank=True, max_length=120, null=True)),
                 ("department", models.CharField(blank=True, max_length=120, null=True)),
                 ("position", models.CharField(blank=True, max_length=80, null=True)),
-                ("address", models.TextField(blank=True, null=True)),
-                ("delivery", models.TextField(blank=True, null=True)),
-                ("postal_address", models.TextField(blank=True, null=True)),
-                ("home_address", models.TextField(blank=True, null=True)),
-                ("city", models.CharField(blank=True, max_length=100, null=True)),
-                ("country_name", models.CharField(blank=True, max_length=200, null=True)),
-                ("postcode", models.CharField(blank=True, max_length=40, null=True)),
+                ("address", models.TextField(blank=True, editable=False, null=True)),
+                ("delivery", models.TextField(blank=True, editable=False, null=True)),
+                ("postal_address", models.TextField(blank=True, editable=False, null=True)),
+                ("home_address", models.TextField(blank=True, editable=False, null=True)),
+                ("city", models.CharField(blank=True, editable=False, max_length=100, null=True)),
+                (
+                    "country_name",
+                    models.CharField(blank=True, editable=False, max_length=200, null=True),
+                ),
+                (
+                    "postcode",
+                    models.CharField(blank=True, editable=False, max_length=40, null=True),
+                ),
                 ("phone", models.CharField(blank=True, editable=False, max_length=20, null=True)),
                 ("fax", models.CharField(blank=True, editable=False, max_length=20, null=True)),
                 (
@@ -1422,7 +1431,7 @@ class Migration(migrations.Migration):
                         blank=True,
                         null=True,
                         on_delete=django.db.models.deletion.SET_NULL,
-                        related_name="person_emain_addresseses",
+                        related_name="person_email_addressees",
                         to="stage.source",
                     ),
                 ),
@@ -1473,6 +1482,58 @@ class Migration(migrations.Migration):
                 "db_table": "person_career_stage",
             },
         ),
+        migrations.CreateModel(
+            name="PersonAddress",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                (
+                    "type",
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ("home", "Home"),
+                            ("delivery", "delivery"),
+                            ("postal", "Postal"),
+                            ("work", "Work"),
+                            ("other", "Other"),
+                        ],
+                        max_length=20,
+                        null=True,
+                    ),
+                ),
+                ("lines", models.TextField(blank=True, null=True, verbose_name="Address lines")),
+                ("city", models.CharField(blank=True, max_length=100, null=True)),
+                ("country_name", models.CharField(blank=True, max_length=200, null=True)),
+                ("postcode", models.CharField(blank=True, max_length=40, null=True)),
+                (
+                    "country",
+                    models.ForeignKey(
+                        blank=True,
+                        db_column="country",
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="+",
+                        to="stage.country",
+                    ),
+                ),
+                (
+                    "person",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="addresses",
+                        to="stage.person",
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "person_address",
+            },
+        ),
         migrations.AddField(
             model_name="person",
             name="affiliations",
@@ -1496,6 +1557,7 @@ class Migration(migrations.Migration):
             field=models.ForeignKey(
                 blank=True,
                 db_column="country",
+                editable=False,
                 null=True,
                 on_delete=django.db.models.deletion.CASCADE,
                 related_name="+",
@@ -2864,12 +2926,18 @@ class Migration(migrations.Migration):
                 ("job_title", models.CharField(blank=True, max_length=200, null=True)),
                 ("department", models.TextField(blank=True, null=True)),
                 ("institution", models.TextField(blank=True, null=True)),
-                ("postal_address", models.TextField(blank=True, null=True)),
-                ("city", models.CharField(blank=True, max_length=100, null=True)),
-                ("postcode", models.CharField(blank=True, max_length=40, null=True)),
-                ("country", models.CharField(blank=True, max_length=200, null=True)),
+                ("postal_address", models.TextField(blank=True, editable=False, null=True)),
+                ("home_address", models.TextField(blank=True, editable=False, null=True)),
+                ("city", models.CharField(blank=True, editable=False, max_length=100, null=True)),
+                (
+                    "postcode",
+                    models.CharField(blank=True, editable=False, max_length=40, null=True),
+                ),
+                (
+                    "country",
+                    models.CharField(blank=True, editable=False, max_length=200, null=True),
+                ),
                 ("work_phone", models.CharField(blank=True, max_length=120, null=True)),
-                ("home_address", models.TextField(blank=True, null=True)),
                 ("home_phone", models.CharField(blank=True, max_length=80, null=True)),
                 ("mobile_phone", models.CharField(blank=True, max_length=80, null=True)),
                 ("email_address", models.CharField(blank=True, max_length=240, null=True)),
@@ -2886,7 +2954,22 @@ class Migration(migrations.Migration):
                 ("postdoc_positions", models.IntegerField(blank=True, null=True)),
                 ("residency_status", models.CharField(blank=True, max_length=32, null=True)),
                 ("residency_years", models.IntegerField(blank=True, null=True)),
-                ("gender", models.CharField(blank=True, max_length=4, null=True)),
+                (
+                    "gender",
+                    stage.models.FixedCharField(
+                        blank=True,
+                        choices=[
+                            ("D", "D"),
+                            ("F", "F"),
+                            ("M", "M"),
+                            ("N", "N"),
+                            ("X", "X"),
+                            ("f", "f"),
+                        ],
+                        max_length=1,
+                        null=True,
+                    ),
+                ),
                 ("dobirth", models.DateField(blank=True, null=True)),
                 ("degree_year", models.CharField(blank=True, max_length=16, null=True)),
                 ("maori", models.BooleanField(blank=True, null=True)),
