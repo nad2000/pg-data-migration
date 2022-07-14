@@ -324,3 +324,11 @@ FROM s LEFT JOIN person_address AS d
 ON s.person_id=d.person_id AND s.type=d.type
 WHERE d.id IS NULL;
 EOF
+
+psql <<EOF
+INSERT INTO person_identifier(value, code_id, person_id)
+SELECT p.orcid, (SELECT id FROM person_identifier_type WHERE code='02' LIMIT 1), p.id
+FROM person AS p LEFT JOIN person_identifier AS pi
+  ON pi.value=p.orcid AND pi.code_id=(SELECT id FROM person_identifier_type WHERE code='02' LIMIT 1) AND pi.person_id=p.id
+WHERE pi.id IS NULL AND p.orcid IS NOT NULL AND trim(p.orcid)!='';
+EOF

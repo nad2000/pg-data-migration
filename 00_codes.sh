@@ -498,7 +498,7 @@ ON CONFLICT (code) DO NOTHING;
 EOF
 
 psql <<EOF
-INSERT INTO person_identifier_type (code, description, definition) VALUES
+WITH pit(code, description, definition) AS (VALUES
   ('05', 'ResearcherID', 'ResearcherID individual identifier'),
   ('99', 'Other Identifier', 'An identifier not otherwise identified'),
   ('04', 'Scopus Author ID', 'SCOPUS individual identifier'),
@@ -509,7 +509,13 @@ INSERT INTO person_identifier_type (code, description, definition) VALUES
   (NULL, 'Google Scholar', NULL),
   (NULL, 'none of these', NULL),
   (NULL, 'Scopus ID', NULL),
-  (NULL, 'Not Applicable', NULL)
+  (NULL, 'Not Applicable', NULL))
+INSERT INTO person_identifier_type (code, description, definition)
+SELECT pit.code, pit.description, pit.definition
+FROM pit LEFT JOIN person_identifier_type AS d
+  ON (pit.code = d.code OR (pit.code IS NULL AND d.code IS NULL))
+    AND pit.description = d.description
+WHERE d.id IS NULL
 ON CONFLICT (code, description) DO NOTHING;
 
 INSERT INTO career_stage (code, description, definition) VALUES
