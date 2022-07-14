@@ -1,0 +1,26 @@
+{% extends "explorer/base.html" %}
+
+{% block extrastyle %}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.13.0/css/all.min.css">
+{% endblock %}
+
+{% block sql_explorer_navlinks %}
+  <li class="nav-item" id="admin:index">
+    <a id="admin-link"
+       class="nav-link"
+       href="{% url 'admin:index' %}"
+       data-toggle="tooltip"
+       title="Research Funding Data Administration"
+       >
+       <i class="fas fa-radiation"></i> RFDA Admin</a>
+  </li>
+{% endblock %}
+
+
+{% block sql_explorer_scripts %}
+  <script>
+    $(document).ready(function() {
+      $('[data-toggle="tooltip"]').tooltip()
+    });
+  </script>
+{% endblock %}
