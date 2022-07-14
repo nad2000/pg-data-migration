@@ -3033,6 +3033,7 @@ class Migration(migrations.Migration):
                             ("work", "Work"),
                             ("mobile", "Mobile"),
                             ("fax", "Fax"),
+                            ("primary", "Primary"),
                             ("private", "Private"),
                             ("other", "Other"),
                         ],
