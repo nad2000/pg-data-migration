@@ -14,8 +14,8 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
         ("contenttypes", "0002_remove_content_type_name"),
+        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
@@ -223,6 +223,7 @@ class Migration(migrations.Migration):
                 ("group", models.CharField(blank=True, max_length=50, null=True)),
             ],
             options={
+                "verbose_name_plural": "ethnicities",
                 "db_table": "ethnicity",
             },
         ),
@@ -965,6 +966,7 @@ class Migration(migrations.Migration):
                 ),
             ],
             options={
+                "verbose_name_plural": "publication statuses",
                 "db_table": "publication_status",
                 "unique_together": {("type", "code")},
             },
@@ -1497,8 +1499,9 @@ class Migration(migrations.Migration):
                         blank=True,
                         choices=[
                             ("home", "Home"),
-                            ("delivery", "delivery"),
+                            ("delivery", "Delivery"),
                             ("postal", "Postal"),
+                            ("primary", "Primary"),
                             ("work", "Work"),
                             ("other", "Other"),
                         ],

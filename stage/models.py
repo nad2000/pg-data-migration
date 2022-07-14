@@ -582,8 +582,9 @@ class PersonAddress(models.Model):
     type = models.CharField(
         choices=Choices(
             ("home", "Home"),
-            ("delivery", "delivery"),
+            ("delivery", "Delivery"),
             ("postal", "Postal"),
+            ("primary", "Primary"),
             ("work", "Work"),
             ("other", "Other"),
         ),
@@ -619,6 +620,7 @@ class PersonContactNumber(models.Model):
             ("work", "Work"),
             ("mobile", "Mobile"),
             ("fax", "Fax"),
+            ("primary", "Primary"),
             ("private", "Private"),
             ("other", "Other"),
         ),

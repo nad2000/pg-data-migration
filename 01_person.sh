@@ -46,7 +46,7 @@ SELECT
   s.labelname, s.country, c.code,
   s.email, s.institution, s.department, false, false
 FROM "${SCHEMA}".ar_collaborationpartners AS s
-LEFT JOIN country AS c ON upper(c.name)=upper(s.country)
+LEFT JOIN country AS c ON upper(c.name)=upper(trim(s.country))
 ON CONFLICT (code) DO NOTHING;
 EOF
 
@@ -64,7 +64,7 @@ SELECT
   nullif(upper(trim(s.gender)), ''), s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
   s.url, s.date_added, s.date_changed, s."ref update request", s."date update request"
 FROM "${SCHEMA}".people AS s
-LEFT JOIN country AS c ON upper(c.name)=upper(s.country)
+LEFT JOIN country AS c ON upper(c.name)=upper(trim(s.country))
 ON CONFLICT (code) DO UPDATE
 SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
   label_name, source_code, "position", address, delivery, postcode, city, country_name, country, phone, extension,
@@ -99,7 +99,7 @@ SELECT
   nullif(upper(trim(s.gender)),''), s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
   s.url, s.date_added, s.date_changed, s."ref update request", s."date update request"
 FROM "${SCHEMA}".ar_people AS s
-LEFT JOIN country AS c ON upper(c.name)=upper(s.country)
+LEFT JOIN country AS c ON upper(c.name)=upper(trim(s.country))
 LEFT JOIN person AS d ON d.code=s.person AND d.date_changed>s.date_changed
 ON CONFLICT (code) DO UPDATE
 SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
@@ -177,7 +177,7 @@ SELECT DISTINCT ON (s.person_id)
   s.residency_status, s.residency_years, s.degree_year,
   true, true, false, false
 FROM "${SCHEMA}".ar_persons AS s
-LEFT JOIN country AS c ON upper(c.name)=upper(s.country)
+LEFT JOIN country AS c ON upper(c.name)=upper(trim(s.country))
 WHERE s.person_id IS NOT NULL AND trim(s.person_id) != ''
 ORDER BY s.person_id, s.phd_date DESC
 ON CONFLICT (code) DO UPDATE
@@ -273,7 +273,7 @@ EOF
 
 psql <<EOF
 WITH s AS (
-    SELECT 'other'::varchar AS type, phone AS "number", NULL::varchar AS "extension", id AS person_id FROM person
+    SELECT 'primary'::varchar AS type, phone AS "number", NULL::varchar AS "extension", id AS person_id FROM person
     WHERE phone IS NOT NULL AND trim(phone)!=''
     UNION ALL
     SELECT 'fax', fax, NULL, id FROM person
@@ -298,25 +298,29 @@ FROM s LEFT JOIN person_contact_number AS pcn
   ON pcn."type"=s."type" AND pcn."number"=s."number"
   AND pcn.person_id=s.person_id AND (pcn."extension"=s."extension" OR (pcn."extension" IS NULL AND s."extension" IS NULL))
 WHERE pcn.id IS NULL
-ON CONFLICT (type, "number", extension, person_id) DO NOTHING;
+ON CONFLICT (type, "number", extension, person_id
+) DO NOTHING;
 EOF
 
 psql <<EOF
 WITH s AS (
-    SELECT id AS person_id, 'other'::varchar AS type, address AS "lines" FROM person
+    SELECT id AS person_id, 'primary'::varchar AS type, address AS "lines",
+    postcode, city, country, country_name
+    FROM person
     WHERE address IS NOT NULL AND trim(address)!=''
     UNION ALL
-    SELECT id, 'delivery', delivery FROM person
+    SELECT id, 'delivery', delivery, NULL, NULL, NULL, NULL FROM person
     WHERE delivery IS NOT NULL AND trim(delivery)!=''
     UNION ALL
-    SELECT id, 'postal', postal_address FROM person
+    SELECT id, 'postal', postal_address, NULL, NULL, NULL, NULL FROM person
     WHERE postal_address IS NOT NULL AND trim(postal_address)!=''
     UNION ALL
-    SELECT id, 'home', home_address FROM person
+    SELECT id, 'home', home_address, NULL, NULL, NULL, NULL FROM person
     WHERE home_address IS NOT NULL AND trim(home_address)!=''
 )
-INSERT INTO person_address(person_id, type, lines)
-SELECT s.person_id, s.type, s.lines FROM s LEFT JOIN person_address AS d
+INSERT INTO person_address(person_id, type, lines, postcode, city, country, country_name)
+SELECT s.person_id, s.type, s.lines, s.postcode, s.city, s.country, s.country_name
+FROM s LEFT JOIN person_address AS d
 ON s.person_id=d.person_id AND s.type=d.type
 WHERE d.id IS NULL;
 EOF
