@@ -916,7 +916,8 @@ class Proposal(ProposalMixin, models.Model):
     )
     coordinator_code = models.CharField(max_length=8, blank=True, null=True)
 
-    project = models.TextField(blank=True, null=True)
+    # project = models.TextField(blank=True, null=True)
+    project_title = models.CharField(max_length=500, blank=True, null=True)
 
     decision = StatusField(blank=True, null=True, choices_name="DECISIONS")
     active = models.BooleanField()
@@ -977,11 +978,11 @@ class Proposal(ProposalMixin, models.Model):
     duration = models.DurationField(null=True, blank=True)
     catalyst_stream = models.CharField(max_length=10, null=True, blank=True)
     start_date = models.DateField(blank=True, null=True)
-    title = models.CharField(max_length=300, blank=True, null=True)
+    # title = models.CharField(max_length=300, blank=True, null=True)
     fund_type = models.CharField(max_length=10, null=True, blank=True)
 
     def __str__(self):
-        return f"{self.number}: {self.title or self.project}"
+        return f"{self.number}: {self.project_title}"
 
     class Meta:
         db_table = "proposal"
@@ -1197,7 +1198,8 @@ class Contract(ContractMixin, models.Model):
         blank=True,
         related_name="supervisors",
     )
-    project = models.TextField(blank=True, null=True)
+    # project = models.TextField(blank=True, null=True)
+    project_title = models.CharField(max_length=500, blank=True, null=True)
     mf_round_yr = models.CharField(
         max_length=4, blank=True, null=True, help_text="MF Funding Round Start"
     )
@@ -1250,7 +1252,7 @@ class Contract(ContractMixin, models.Model):
     currency = models.IntegerField(null=True, blank=True)
 
     def __str__(self):
-        return self.number
+        return f"{self.number}: {self.project_title}"
 
     class Meta:
         db_table = "contract"

@@ -342,7 +342,7 @@ class ProposalAdmin(SimpleHistoryAdmin):
         "keywords",
         "seo_keywords",
     ]
-    search_fields = ["number", "project"]
+    search_fields = ["number", "project_title"]
     readonly_fields = [
         "portal_number",
         "source_code",
@@ -365,13 +365,12 @@ class ProposalAdmin(SimpleHistoryAdmin):
                     "year",
                     "start_date",
                     "active",
-                    "title",
+                    "project_title",
                     "decision",
                     ("source", "source_code"),
                     ("principal", "principal_code"),
                     ("coordinator", "coordinator_code"),
                     ("panels", "panel_list"),
-                    "project",
                     "category",
                     ("fund_type", "fund"),
                     "abstract",
@@ -448,7 +447,7 @@ class ContractAdmin(SimpleHistoryAdmin):
         "state",
     )
     list_filter = ("fund", "state")
-    search_fields = ["number"]
+    search_fields = ["number", "project_title"]
     autocomplete_fields = [
         "principal",
         "coordinator",
@@ -500,7 +499,7 @@ class ContractAdmin(SimpleHistoryAdmin):
                         "completed",
                     ),
                     ("number", "refcode", "year"),
-                    "project",
+                    "project_title",
                     ("source", "source_code"),
                     ("proposal", "proposal_number"),
                     ("principal", "principal_code"),

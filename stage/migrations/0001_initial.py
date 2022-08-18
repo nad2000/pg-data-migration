@@ -14,8 +14,8 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("contenttypes", "0002_remove_content_type_name"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
+        ("contenttypes", "0002_remove_content_type_name"),
     ]
 
     operations = [
@@ -128,7 +128,7 @@ class Migration(migrations.Migration):
                 ("principal_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("coordinator_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("supervisor_code", models.CharField(blank=True, max_length=255, null=True)),
-                ("project", models.TextField(blank=True, null=True)),
+                ("project_title", models.CharField(blank=True, max_length=500, null=True)),
                 (
                     "mf_round_yr",
                     models.CharField(
@@ -542,7 +542,7 @@ class Migration(migrations.Migration):
                 ("year", models.CharField(max_length=4)),
                 ("principal_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("coordinator_code", models.CharField(blank=True, max_length=8, null=True)),
-                ("project", models.TextField(blank=True, null=True)),
+                ("project_title", models.CharField(blank=True, max_length=500, null=True)),
                 (
                     "decision",
                     model_utils.fields.StatusField(
@@ -609,7 +609,6 @@ class Migration(migrations.Migration):
                 ("duration", models.DurationField(blank=True, null=True)),
                 ("catalyst_stream", models.CharField(blank=True, max_length=10, null=True)),
                 ("start_date", models.DateField(blank=True, null=True)),
-                ("title", models.CharField(blank=True, max_length=300, null=True)),
                 ("fund_type", models.CharField(blank=True, max_length=10, null=True)),
                 (
                     "coordinator",
@@ -1911,7 +1910,7 @@ class Migration(migrations.Migration):
                 ("year", models.CharField(max_length=4)),
                 ("principal_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("coordinator_code", models.CharField(blank=True, max_length=8, null=True)),
-                ("project", models.TextField(blank=True, null=True)),
+                ("project_title", models.CharField(blank=True, max_length=500, null=True)),
                 (
                     "decision",
                     model_utils.fields.StatusField(
@@ -1978,7 +1977,6 @@ class Migration(migrations.Migration):
                 ("duration", models.DurationField(blank=True, null=True)),
                 ("catalyst_stream", models.CharField(blank=True, max_length=10, null=True)),
                 ("start_date", models.DateField(blank=True, null=True)),
-                ("title", models.CharField(blank=True, max_length=300, null=True)),
                 ("fund_type", models.CharField(blank=True, max_length=10, null=True)),
                 ("history_id", models.AutoField(primary_key=True, serialize=False)),
                 ("history_date", models.DateTimeField()),
@@ -2171,7 +2169,7 @@ class Migration(migrations.Migration):
                 ("principal_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("coordinator_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("supervisor_code", models.CharField(blank=True, max_length=255, null=True)),
-                ("project", models.TextField(blank=True, null=True)),
+                ("project_title", models.CharField(blank=True, max_length=500, null=True)),
                 (
                     "mf_round_yr",
                     models.CharField(

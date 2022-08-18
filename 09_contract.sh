@@ -224,7 +224,7 @@ WITH s AS  (
 )
 INSERT INTO contract(
   total_amount, currency, actual_amount,
-  state, "number", status, proposal_number, project, mf_round_yr,
+  state, "number", status, proposal_number, project_title, mf_round_yr,
   duration, notes, "year",
   start_date, end_date,
   completed, category,
@@ -259,7 +259,7 @@ ORDER BY s.contract, s.precedence DESC
 ON CONFLICT ("number") DO UPDATE
 SET (
   total_amount, currency, actual_amount,
-  state, proposal_number, status, project, mf_round_yr,
+  state, proposal_number, status, project_title, mf_round_yr,
   duration, notes, "year",
   start_date, end_date,
   completed, category,
@@ -271,7 +271,7 @@ SET (
   proposal_id, principal_id, coordinator_id, source_id)
 = ROW (
   EXCLUDED.total_amount, EXCLUDED.currency, EXCLUDED.actual_amount,
-  EXCLUDED.state, EXCLUDED.proposal_number, EXCLUDED.status, EXCLUDED.project,
+  EXCLUDED.state, EXCLUDED.proposal_number, EXCLUDED.status, EXCLUDED.project_title,
   EXCLUDED.mf_round_yr, EXCLUDED.duration, EXCLUDED.notes,
   EXCLUDED."year", EXCLUDED.completed,
   EXCLUDED.start_date, EXCLUDED.end_date,
@@ -375,7 +375,7 @@ EOF
 
 psql <<EOF
 INSERT INTO contract_history(
-  id, state, "number", proposal_number, project, mf_round_yr,
+  id, state, "number", proposal_number, project_title, mf_round_yr,
   duration, notes, year, completed, category,
   keyword_list, abstract, url, fin_received,
   fin_supp, code, coordinator_id, fund_id, principal_id, proposal_id, source_id,
@@ -394,14 +394,14 @@ EOF
 
 psql <<EOF
 INSERT INTO contract_history(
-	id, state, "number", proposal_number, project, mf_round_yr,
+	id, state, "number", proposal_number, project_title, mf_round_yr,
 	duration, notes, year, completed, category,
 	keyword_list, abstract, url, fin_received,
 	fin_supp, code, coordinator_id, fund_id, principal_id, proposal_id, source_id,
 	--
 	history_change_reason, history_date, history_type)
 SELECT
-  s.id, s.state, s."number", s.proposal_number, s.project, s.mf_round_yr,
+  s.id, s.state, s."number", s.proposal_number, s.project_title, s.mf_round_yr,
   s.duration, s.notes, s.year, s.completed, s.category,
   s.keyword_list, s.abstract, s.url, s.fin_received,
   s.fin_supp, s.code, s.coordinator_id, s.fund_id, s.principal_id, s.proposal_id, s.source_id,

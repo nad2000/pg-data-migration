@@ -1,0 +1,21 @@
+{% extends "admin/change_form.html" %}
+{% block extrastyle %}{{ block.super }}
+<style>
+.form-row {
+    overflow: hidden;
+    padding: 2px;
+    font-size: 13px;
+    border-bottom: none;
+}
+.aligned label {
+    display: block;
+    text-align: right;
+    padding: 4px 4px 0 0;
+    float: left;
+    max-width: 100px;
+    min-width: 60px;
+    line-height: 1;
+}
+</style>
+{% endblock %}
+

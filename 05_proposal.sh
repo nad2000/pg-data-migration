@@ -125,12 +125,14 @@ has_column ar_proposal_preliminary panel && psql -c "ALTER TABLE \"${SCHEMA}\".a
 
 has_table ar_proposal_full && has_table ar_proposal_preliminary && psql <<EOF
 ALTER TABLE "${SCHEMA}".ar_proposal_preliminary
-ADD COLUMN IF NOT EXISTS app_year varchar(100),
-ADD COLUMN IF NOT EXISTS abstract varchar(100),
-ADD COLUMN IF NOT EXISTS "portal proposal id" varchar(100);
+  ADD COLUMN IF NOT EXISTS app_year varchar(100),
+  ADD COLUMN IF NOT EXISTS abstract varchar(100),
+  ADD COLUMN IF NOT EXISTS title varchar(100),
+  ADD COLUMN IF NOT EXISTS "portal proposal id" varchar(100);
 
 ALTER TABLE "${SCHEMA}".ar_proposal_full
   ADD COLUMN IF NOT EXISTS abstract varchar(100),
+  ADD COLUMN IF NOT EXISTS title varchar(100),
   ADD COLUMN IF NOT EXISTS "portal proposal id" varchar(100);
 
 WITH s AS (
@@ -140,7 +142,7 @@ WITH s AS (
     -- 1 AS precenece,
     COALESCE(f.principal, p.principal) AS principal,
     COALESCE(f.coordinator, p.coordinator) AS coordinator,
-    COALESCE(f.project, p.project) AS project,
+    COALESCE(f.project, p.project, f.title, p.title) AS project_title,
     COALESCE(f.decision, p.decision) AS decision,
     COALESCE(f.active, p.active) AS active,
     COALESCE(f.panels, p.panels) AS panels,
@@ -157,7 +159,7 @@ WITH s AS (
     ON f.proposal=p.proposal
 )
 INSERT INTO proposal(
-  state, "number", project, decision, active, panel_list,
+  state, "number", project_title, decision, active, panel_list,
   category, keyword_list, summary, abstract,
   funds_requested, notes, quartile,
   coordinator_id,
@@ -168,7 +170,7 @@ INSERT INTO proposal(
   source_id,
   year)
 SELECT DISTINCT ON (s.proposal)
-  'submitted', s.proposal, s.project, s.decision, s.active, s.panels,
+  'submitted', s.proposal, s.project_title, s.decision, s.active, s.panels,
   s.category, s.keywords, s.summary, s.abstract,
   s.fundsrequested, s.notation, s.quartile,
   c.id AS coordinator_id, s.coordinator,
@@ -185,7 +187,7 @@ LEFT JOIN fund AS f ON f.code=s.fund
 ORDER BY s.proposal -- , s.precenece DESC
 ON CONFLICT ("number") DO UPDATE
 SET (
-  state, "number", project, decision, active, panel_list,
+  state, "number", project_title, decision, active, panel_list,
   category, keyword_list, summary, abstract,
   funds_requested, notes, quartile,
   coordinator_id,
@@ -194,7 +196,7 @@ SET (
   source_id,
   year)
 = (
-  EXCLUDED.state, EXCLUDED."number", EXCLUDED.project, EXCLUDED.decision,
+  EXCLUDED.state, EXCLUDED."number", EXCLUDED.project_title, EXCLUDED.decision,
   EXCLUDED.active, EXCLUDED.panel_list,
   EXCLUDED.category, EXCLUDED.keyword_list, EXCLUDED.summary, EXCLUDED.abstract,
   EXCLUDED.funds_requested, EXCLUDED.notes, EXCLUDED.quartile,
@@ -212,7 +214,7 @@ WITH proposals AS (
     -- 2 AS precenece,
     COALESCE(f.principal, p.principal) AS principal,
     COALESCE(f.coordinator, p.coordinator) AS coordinator,
-    COALESCE(f.project, p.project) AS project,
+    COALESCE(f.project, p.project) AS project_title,
     COALESCE(f.decision, p.decision) AS decision,
     COALESCE(f.active, p.active) AS active,
     COALESCE(f.panels, p.panels) AS panels,
@@ -228,7 +230,7 @@ WITH proposals AS (
     ON f.proposal=p.proposal
 )
 INSERT INTO proposal(
-  state, "number", project, decision, active, panel_list,
+  state, "number", project_title, decision, active, panel_list,
   category, keyword_list, summary, abstract,
   funds_requested, notes, quartile,
   coordinator_id,
@@ -237,7 +239,7 @@ INSERT INTO proposal(
   source_id,
   year)
 SELECT DISTINCT ON (s.proposal)
-  'submitted', s.proposal, s.project, s.decision, s.active, s.panels,
+  'submitted', s.proposal, s.project_title, s.decision, s.active, s.panels,
   s.category, s.keywords, s.summary, s.abstract,
   s.fundsrequested, s.notation, s.quartile,
   c.id AS coordinator_id,
@@ -254,7 +256,7 @@ LEFT JOIN fund AS f ON f.code=s.fund
 ORDER BY s.proposal -- , s.precenece DESC
 ON CONFLICT ("number") DO UPDATE
 SET (
-  state, "number", project, decision, active, panel_list,
+  state, "number", project_title, decision, active, panel_list,
   category, keyword_list, summary, abstract,
   funds_requested, notes, quartile,
   coordinator_id,
@@ -263,7 +265,7 @@ SET (
   source_id,
   year)
 = (
-  EXCLUDED.state, EXCLUDED."number", EXCLUDED.project, EXCLUDED.decision,
+  EXCLUDED.state, EXCLUDED."number", EXCLUDED.project_title, EXCLUDED.decision,
   EXCLUDED.active, EXCLUDED.panel_list,
   EXCLUDED.category, EXCLUDED.keyword_list, EXCLUDED.summary, EXCLUDED.abstract,
   EXCLUDED.funds_requested, EXCLUDED.notes, EXCLUDED.quartile,
@@ -338,7 +340,7 @@ WITH s AS (
     -- 2 AS precenece,
     -- principal,
     -- coordinator,
-    project,
+    COALESCE(project, title) AS project_title,
     -- decision,
     -- active,
     panels,
@@ -351,7 +353,6 @@ WITH s AS (
     summary,
     COALESCE(fund, '$DEFAULT_FUND') AS fund,
     fund_type,
-    title,
     abstract,
     COALESCE(source, split_part(proposal, '-', 3)) AS source,
     COALESCE(
@@ -360,7 +361,7 @@ WITH s AS (
   FROM "${SCHEMA}".ar_proposal
 )
 INSERT INTO proposal(
-  state, "number", project,
+  state, "number", project_title,
   -- decision,
   active,
   panel_list,
@@ -382,10 +383,9 @@ INSERT INTO proposal(
   catalyst_stream,
   start_date,
   duration,
-  title,
   fund_type)
 SELECT DISTINCT ON (s.proposal)
-  COALESCE(s.state, 'submitted'), s.proposal, s.project,
+  COALESCE(s.state, 'submitted'), s.proposal, s.project_title,
   -- s.decision,
   true,
   s.panels,
@@ -408,7 +408,6 @@ SELECT DISTINCT ON (s.proposal)
   -- s.decision,
   s.date_start,
   s.duration,
-  s.title,
   s.fund_type
 FROM s
 -- JOIN person AS c ON c.code=s.coordinator
@@ -419,7 +418,7 @@ LEFT JOIN fund AS f ON (f.code=s.fund OR f.code3=s.fund)
 ORDER BY s.proposal -- , s.precenece DESC
 ON CONFLICT ("number") DO UPDATE
 SET (
-  state, project,
+  state, project_title,
   -- decision,
   active,
   panel_list, -- category,
@@ -439,12 +438,11 @@ SET (
   fund_period,
   catalyst_stream,
   start_date,
-  title,
   fund_type,
   duration
 )
 = ROW (
-  EXCLUDED.state, EXCLUDED.project,
+  EXCLUDED.state, EXCLUDED.project_title,
   -- EXCLUDED.decision,
   EXCLUDED.active,
   EXCLUDED.panel_list, -- category,
@@ -464,7 +462,6 @@ SET (
   EXCLUDED.fund_period,
   EXCLUDED.catalyst_stream,
   EXCLUDED.start_date,
-  EXCLUDED.title,
   EXCLUDED.fund_type,
   EXCLUDED.duration
 );
@@ -473,7 +470,7 @@ fi
 
 psql  <<EOF
 INSERT INTO proposal_history(
-  id, state, "number", project, decision, active, panel_list,
+  id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
   abstract,
   coordinator_id, coordinator_code,
@@ -484,7 +481,7 @@ INSERT INTO proposal_history(
   history_date,
   history_change_reason)
 SELECT
-  id, state, "number", project, decision, active, panel_list,
+  id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
   abstract,
   coordinator_id, coordinator_code,
@@ -500,11 +497,11 @@ EOF
 
 # psql  <<EOF
 # INSERT INTO proposal(
-#   state, "number", project, decision, active, panel_list,
+#   state, "number", project_title, decision, active, panel_list,
 #   funds_requested,
 #   abstract, coordinator_id, fund_id, principal_id, year)
 # SELECT
-#   'accepted', s.proposal, s.project, s.decision, s.active, s.panels,
+#   'accepted', s.proposal, s.project_title, s.decision, s.active, s.panels,
 #   s.fundsrequested,
 #   s.abstract,
 #   c.id AS coordinator_id,
@@ -522,7 +519,7 @@ EOF
 
 # psql  <<EOF
 # INSERT INTO proposal_history(
-#   id, state, "number", project, decision, active, panel_list,
+#   id, state, "number", project_title, decision, active, panel_list,
 #   funds_requested, notes,
 #   category, keyword_list, summary,
 #   abstract,
@@ -534,7 +531,7 @@ EOF
 #   history_date,
 #   history_change_reason)
 # SELECT
-#   id, state, "number", project, decision, active, panel_list,
+#   id, state, "number", project_title, decision, active, panel_list,
 #   funds_requested, notes,
 #   category, keyword_list, summary,
 #   abstract,
@@ -569,7 +566,7 @@ WITH proposals AS (
 UPDATE proposal
 SET
   state='accepted',
-  project=s.project,
+  project_title=s.project,
   decision=s.decision,
   active=s.active,
   panel_list=s.panels,
@@ -589,7 +586,7 @@ EOF
 
 psql  <<EOF
 INSERT INTO proposal_history(
-  id, state, "number", project, decision, active, panel_list,
+  id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
   category, keyword_list, summary,
   abstract,
@@ -601,7 +598,7 @@ INSERT INTO proposal_history(
   history_date,
   history_change_reason)
 SELECT
-  id, state, "number", project, decision, active, panel_list,
+  id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
   category, keyword_list, summary,
   abstract,
@@ -635,7 +632,7 @@ EOF
 
 psql  <<EOF
 INSERT INTO proposal_history(
-  id, state, "number", project, decision, active, panel_list,
+  id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
   category, keyword_list, summary,
   abstract,
@@ -647,7 +644,7 @@ INSERT INTO proposal_history(
   history_date,
   history_change_reason)
 SELECT
-  id, state, "number", project, decision, active, panel_list,
+  id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
   category, keyword_list, summary,
   abstract,
