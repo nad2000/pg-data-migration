@@ -19,3 +19,11 @@
 </style>
 {% endblock %}
 
+{% block responsive %}{{ block.super }}
+<style>
+@media (max-width: 1024px)
+.fieldBox, fieldset .fieldBox + .fieldBox {
+    border-top: none;
+}
+</style>
+{% endblock %}
