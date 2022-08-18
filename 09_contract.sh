@@ -382,7 +382,7 @@ INSERT INTO contract_history(
   --
   history_date, history_type)
 SELECT
-  s.id, s.state, s."number", s.proposal_number, s.project, s.mf_round_yr,
+  s.id, s.state, s."number", s.proposal_number, s.project_title, s.mf_round_yr,
   s.duration, s.notes, s.year, s.completed, s.category,
   s.keyword_list, s.abstract, s.url, s.fin_received,
   s.fin_supp, s.code, s.coordinator_id, s.fund_id, s.principal_id, s.proposal_id, s.source_id,
