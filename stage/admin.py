@@ -410,7 +410,7 @@ class ProposalAdmin(SimpleHistoryAdmin):
         view_on_site = False
         autocomplete_fields = ["person"]
 
-    class FundsRequestedInline(admin.StackedInline):
+    class FundsRequestedInline(admin.TabularInline):
         model = models.FundsRequested
         extra = 0
         view_on_site = False
