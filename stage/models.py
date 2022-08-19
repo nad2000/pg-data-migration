@@ -579,6 +579,9 @@ class Person(models.Model):
 class PersonAddress(models.Model):
 
     person = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="addresses")
+    source = models.ForeignKey(
+        Source, on_delete=models.SET_NULL, related_name="person_addresses", null=True, blank=True
+    )
     type = models.CharField(
         choices=Choices(
             ("home", "Home"),

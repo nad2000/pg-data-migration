@@ -194,7 +194,7 @@ class PersonAdmin(admin.ModelAdmin):
         view_on_site = False
         classes = ["collapse"]
         readonly_fields = ["country_name"]
-        autocomplete_fields = ["country"]
+        autocomplete_fields = ["country", "source"]
 
     class PersonContactNumberInline(admin.TabularInline):
         model = models.PersonContactNumber
