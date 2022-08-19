@@ -747,3 +747,13 @@ SET (contract_number, event_no, event_name, city,
   EXCLUDED.contract_id, EXCLUDED.event_type, EXCLUDED.from_country, EXCLUDED.to_country
 );
 EOF
+
+psql <<EOF
+UPDATE contract
+SET proposal_id=p.id
+FROM proposal AS p
+WHERE contract.proposal_id IS NULL
+  AND contract.proposal_number IS NOT NULL
+  AND trim(contract.proposal_number) !=''
+  AND p.number=contract.proposal_number;
+EOF

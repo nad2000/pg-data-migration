@@ -638,9 +638,19 @@ class PublicationStatusAdmin(admin.ModelAdmin):
 
 @admin.register(models.Publication)
 class PublicationAdmin(admin.ModelAdmin):
+    @admin.display(description="Contract proposal")
+    def proposal_number(self, obj):
+        return obj.contract and obj.contract.proposal and obj.contract.proposal.number
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.select_related("contract", "contract__proposal")
+
     show_close_button = True
     list_display = (
         "contract_number",
+        "title",
+        "proposal_number",
         "status_date",
     )
     list_filter = ("status__code", "status_date")
@@ -648,7 +658,41 @@ class PublicationAdmin(admin.ModelAdmin):
         "contract",
         "status",
     ]
-    search_fields = ["contract_number"]
+    search_fields = ["contract_number", "title", "contract__proposal__number"]
+    fieldsets = (
+        (
+            None,
+            {
+                "fields": (
+                    "rsnz_ref",
+                    ("contract", "contract_number"),
+                    "type",
+                    ("status", "status_date"),
+                    ("title", "title2"),
+                    "host",
+                    "journal",
+                    "publisher",
+                    "editor",
+                    "location",
+                    "url",
+                    "volume",
+                    "year_ref",
+                    "page_ref",
+                    "host_ref",
+                    "citations",
+                    "citations_date",
+                    "abstract",
+                    "uid",
+                    "updated_at",
+                    "impact_factor",
+                    "impact_year",
+                    "xcr",
+                    "isi_loc",
+                )
+            },
+        ),
+    )
+    readonly_fields = ("contract_number", "updated_at", "contract")
 
 
 @admin.register(models.Category)
@@ -669,3 +713,13 @@ class CountryAdmin(admin.ModelAdmin):
     show_close_button = True
     list_display = ["code", "code3", "name"]
     search_fields = ["name", "code", "code3"]
+
+
+@admin.register(models.VisionMatauranga)
+class VisionMataurangaAdmin(admin.ModelAdmin):
+    list_display = ("code", "framework", "description")
+
+
+@admin.register(models.TypeOfActivity)
+class TypeOfActivityAdmin(admin.ModelAdmin):
+    list_display = ("code", "description", "source")
