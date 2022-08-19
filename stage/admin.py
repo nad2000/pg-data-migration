@@ -1,5 +1,6 @@
 from django.contrib import admin
 from simple_history.admin import SimpleHistoryAdmin
+from django import forms
 
 from . import models
 
@@ -9,8 +10,24 @@ admin.site.site_title = "RFDA - Research Funding Data Administration"
 admin.site.index_title = "Research Funding Data Administration"
 
 
+class ModelAdmin(admin.ModelAdmin):
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        form = super().get_form(request, obj=obj, change=change, **kwargs)
+        for f in form.base_fields.values():
+            if f.help_text:
+                f.widget.attrs.update({"placeholder": f.help_text, "title": f.help_text})
+        return form
+
+    @property
+    def media(self):
+        return super().media + forms.Media(
+            css={"screen": ["//code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css"]},
+            js=["https://code.jquery.com/ui/1.13.2/jquery-ui.js"],
+        )
+
+
 @admin.register(models.Iwi)
-class IwiAdmin(admin.ModelAdmin):
+class IwiAdmin(ModelAdmin):
     show_close_button = True
     search_fields = ("code", "description")
     list_display = ("code", "description")
@@ -25,7 +42,7 @@ class CommitteeInline(admin.StackedInline):
 
 
 @admin.register(models.Source)
-class SourceAdmin(admin.ModelAdmin):
+class SourceAdmin(ModelAdmin):
     show_close_button = True
     list_display = (
         "code",
@@ -37,7 +54,7 @@ class SourceAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.Person)
-class PersonAdmin(admin.ModelAdmin):
+class PersonAdmin(ModelAdmin):
     show_close_button = True
     fieldsets = (
         (
@@ -238,28 +255,28 @@ class PersonAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.Rcc)
-class RccAdmin(admin.ModelAdmin):
+class RccAdmin(ModelAdmin):
     show_close_button = True
     list_display = ("rcc", "description", "source", "code")
     search_fields = ["code", "description", "rcc"]
 
 
 @admin.register(models.Seo)
-class SeoAdmin(admin.ModelAdmin):
+class SeoAdmin(ModelAdmin):
     show_close_button = True
     list_display = ("code", "description", "source")
     search_fields = ["code", "description"]
 
 
 @admin.register(models.Ethnicity)
-class EthnicityAdmin(admin.ModelAdmin):
+class EthnicityAdmin(ModelAdmin):
     show_close_button = True
     list_display = ("code", "group")
     search_fields = ("code", "group")
 
 
 @admin.register(models.Fund)
-class FundAdmin(admin.ModelAdmin):
+class FundAdmin(ModelAdmin):
     show_close_button = True
 
     class PanelInline(admin.StackedInline):
@@ -294,7 +311,7 @@ class FundAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.Panel)
-class PanelAdmin(admin.ModelAdmin):
+class PanelAdmin(ModelAdmin):
     show_close_button = True
     list_display = ("code", "state", "description", "active", "fund")
     list_filter = ("active",)
@@ -424,7 +441,7 @@ class ProposalAdmin(SimpleHistoryAdmin):
 
 
 @admin.register(models.Keyword)
-class KeywordedItemAdmin(admin.ModelAdmin):
+class KeywordedItemAdmin(ModelAdmin):
     show_close_button = True
 
     class KeywordedItemInline(admin.StackedInline):
@@ -594,7 +611,7 @@ class ContractAdmin(SimpleHistoryAdmin):
 
 
 @admin.register(models.CoordinatorRole)
-class CoordinatorRoleAdmin(admin.ModelAdmin):
+class CoordinatorRoleAdmin(ModelAdmin):
     show_close_button = True
     list_display = (
         "code",
@@ -605,7 +622,7 @@ class CoordinatorRoleAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.Coordinator)
-class CoordinatorAdmin(admin.ModelAdmin):
+class CoordinatorAdmin(ModelAdmin):
     show_close_button = True
     list_display = (
         "person",
@@ -621,14 +638,14 @@ class CoordinatorAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.PublicationType)
-class PublicationTypeAdmin(admin.ModelAdmin):
+class PublicationTypeAdmin(ModelAdmin):
     show_close_button = True
     list_display = ("code", "description")
     search_fields = ("code", "description")
 
 
 @admin.register(models.PublicationStatus)
-class PublicationStatusAdmin(admin.ModelAdmin):
+class PublicationStatusAdmin(ModelAdmin):
     show_close_button = True
     list_display = ("code", "description")
     list_filter = ("type",)
@@ -637,7 +654,7 @@ class PublicationStatusAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.Publication)
-class PublicationAdmin(admin.ModelAdmin):
+class PublicationAdmin(ModelAdmin):
     @admin.display(description="Contract proposal")
     def proposal_number(self, obj):
         return obj.contract and obj.contract.proposal and obj.contract.proposal.number
@@ -664,6 +681,7 @@ class PublicationAdmin(admin.ModelAdmin):
             None,
             {
                 "fields": (
+                    "doi",
                     "rsnz_ref",
                     ("contract", "contract_number"),
                     "type",
@@ -696,7 +714,7 @@ class PublicationAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.Category)
-class CategoryAdmin(admin.ModelAdmin):
+class CategoryAdmin(ModelAdmin):
     show_close_button = True
     list_display = (
         "code",
@@ -709,17 +727,17 @@ class CategoryAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.Country)
-class CountryAdmin(admin.ModelAdmin):
+class CountryAdmin(ModelAdmin):
     show_close_button = True
     list_display = ["code", "code3", "name"]
     search_fields = ["name", "code", "code3"]
 
 
 @admin.register(models.VisionMatauranga)
-class VisionMataurangaAdmin(admin.ModelAdmin):
+class VisionMataurangaAdmin(ModelAdmin):
     list_display = ("code", "framework", "description")
 
 
 @admin.register(models.TypeOfActivity)
-class TypeOfActivityAdmin(admin.ModelAdmin):
+class TypeOfActivityAdmin(ModelAdmin):
     list_display = ("code", "description", "source")

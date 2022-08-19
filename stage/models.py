@@ -1434,6 +1434,7 @@ class PublicationStatus(models.Model):
 
 class Publication(models.Model):
     # pid = models.IntegerField(primary_key=True)
+    doi = models.CharField(max_length=400, blank=True, null=True, help_text="Digital Object Identifier (DOI)")
     rsnz_ref = models.IntegerField(blank=True, null=True)
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
     contract_number = models.CharField(max_length=40, blank=True, null=True)

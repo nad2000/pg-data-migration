@@ -27,3 +27,12 @@
 }
 </style>
 {% endblock %}
+
+{% block admin_change_form_document_ready %}
+{{ block.super }}
+<script>
+  window.django.jQuery(document).ready(function() {
+    window.django.jQuery(document).tooltip();
+  });
+</script>
+{% endblock %}
