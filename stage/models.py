@@ -483,7 +483,56 @@ class Person(models.Model):
     code = models.CharField(max_length=8, unique=True)
     orcid = models.CharField(max_length=20, blank=True, null=True)
     activity = models.CharField(max_length=2, blank=True, null=True)
-    title = models.CharField(max_length=35, blank=True, null=True)
+    title = models.CharField(
+        max_length=35,
+        blank=True,
+        null=True,
+        choices=Choices(
+            "Adjunct Professor",
+            "Assistant Professor",
+            "Associate Professor",
+            "Assoc Professor",
+            "Dame",
+            "Dipl Geol",
+            "Distinguished Professor",
+            "Distinguished Professor Emeritus",
+            "Doctor",
+            "Dr",
+            "Emeritus Professor",
+            "Emeritus Professor Sir",
+            "E. Professor",
+            "First Lieutenant",
+            "Hon.",
+            "Honorary Professor",
+            "Lafaitele",
+            "Lord",
+            "Mayor",
+            "Miss",
+            "Monsieur",
+            "Mr",
+            "Mrs",
+            "Ms",
+            "Msc",
+            "Mx",
+            "Pro",
+            "Prof",
+            "Prof. Dr.",
+            "Professor",
+            "Professor Dame",
+            "Professor Doctor",
+            "Professor Dr",
+            "Professor Dr Dr",
+            "Professor Emerita",
+            "Professor Emeritus",
+            "Professor Sir",
+            "Reverend",
+            "Romain",
+            "Rt Hon",
+            "Rt Hon Sir",
+            "Sir",
+            "The Hon",
+        ),
+    )
     initials = models.CharField(max_length=15, blank=True, null=True)
     firstname = models.CharField(max_length=30, blank=True, null=True)
     lastname = models.CharField(max_length=50, blank=True, null=True)
@@ -1434,7 +1483,9 @@ class PublicationStatus(models.Model):
 
 class Publication(models.Model):
     # pid = models.IntegerField(primary_key=True)
-    doi = models.CharField(max_length=400, blank=True, null=True, help_text="Digital Object Identifier (DOI)")
+    doi = models.CharField(
+        max_length=400, blank=True, null=True, help_text="Digital Object Identifier (DOI)"
+    )
     rsnz_ref = models.IntegerField(blank=True, null=True)
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
     contract_number = models.CharField(max_length=40, blank=True, null=True)

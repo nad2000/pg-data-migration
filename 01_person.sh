@@ -42,7 +42,7 @@ INSERT INTO person(
   label_name, country_name, country,
   email, institution, department, active, publish)
 SELECT
-  s.person_id, s.title, s.initials, s.firstname, s.lastname,
+  s.person_id, trim(s.title), s.initials, s.firstname, s.lastname,
   s.labelname, s.country, c.code,
   s.email, s.institution, s.department, false, false
 FROM "${SCHEMA}".ar_collaborationpartners AS s
@@ -58,7 +58,7 @@ INSERT INTO person(
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
   url, date_added, date_changed, "ref_update_request", "date_update_request")
 SELECT
-  s.person, s.orc_id, s.activity, s.title, s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
+  s.person, s.orc_id, s.activity, trim(s.title), s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
   s.labelname, s.source, s."position", s.address, s.delivery, s.pocode, s.city, s.country, c.code, s.phone, s.extension,
   s.fax, s.phonepvt, s.email, s.institution, s.department, s.active, s.notation, s.publish, s.rcccomment,
   nullif(upper(trim(s.gender)), ''), s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
@@ -93,7 +93,7 @@ INSERT INTO person(
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
   url, date_added, date_changed, "ref_update_request", "date_update_request")
 SELECT
-  s.person, s.orc_id, s.activity, s.title, s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
+  s.person, s.orc_id, s.activity, trim(s.title), s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
   s.labelname, s.source, s."position", s.address, s.delivery, s.pocode, s.city, s.country, c.code, s.phone, s.extension,
   s.fax, s.phonepvt, s.email, s.institution, s.department, s.active, s.notation, s.publish, s.rcccomment,:
   nullif(upper(trim(s.gender)),''), s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
@@ -164,7 +164,7 @@ INSERT INTO person(
   active, publish, "marsden_newsletter", "ref_update_request"
 )
 SELECT DISTINCT ON (s.person_id)
-  s.person_id, s.person_title, s.initials, s.first_name, s.family_name, s.other_names,
+  s.person_id, trim(s.person_title), s.initials, s.first_name, s.family_name, s.other_names,
   s.label_name, nullif(upper(trim(s.gender)), ''), s.maori,
   s.dobirth, s.work_phone, s.home_phone, s.mobile_phone,
   s.postal_address, s.city, s.postcode, s.country, c.code, s.home_address,
