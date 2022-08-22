@@ -1,6 +1,7 @@
 import re
 
 import simple_history
+from django.contrib import admin
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -482,7 +483,9 @@ class Person(models.Model):
     # person = models.CharField(max_length=8 )
     code = models.CharField(max_length=8, unique=True)
     orcid = models.CharField(max_length=20, blank=True, null=True)
-    activity = models.CharField(max_length=2, blank=True, null=True)
+    activity = models.CharField(
+        max_length=2, blank=True, null=True, choices=Choices("CE", "CO", "CP", "CU", "CW")
+    )
     title = models.CharField(
         max_length=35,
         blank=True,
@@ -819,9 +822,17 @@ class Panel(models.Model):
 
     code = models.CharField(max_length=3, blank=True, null=True)
     description = models.CharField(max_length=255, blank=True, null=True)
-    active = models.BooleanField()
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
     panellista = models.ManyToManyField(Person, through=Panellist, related_name="panels")
+
+    @property
+    @admin.display(
+        boolean=True,
+        ordering="state",
+        description="Is active?",
+    )
+    def is_active(self):
+        return self.state and self.state == "active"
 
     def __str__(self):
         return f"{self.code}: {self.description}"

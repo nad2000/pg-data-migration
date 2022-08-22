@@ -313,9 +313,17 @@ class FundAdmin(ModelAdmin):
 @admin.register(models.Panel)
 class PanelAdmin(ModelAdmin):
     show_close_button = True
-    list_display = ("code", "state", "description", "active", "fund")
-    list_filter = ("active",)
+    list_display = ("code", "state", "description", "is_active", "fund")
+    list_filter = ("state",)
     search_fields = ["code", "description"]
+    fields = (("state", "is_active"), "code", "description", "fund")
+    readonly_fields = ("is_active",)
+
+    def is_active(self, obj):
+        return obj.is_active
+
+    is_active.boolean = True
+    is_active.short_description = "Is active?"
 
     class PanellistInline(admin.StackedInline):
         extra = 0
@@ -646,8 +654,12 @@ class PublicationTypeAdmin(ModelAdmin):
 
 @admin.register(models.PublicationStatus)
 class PublicationStatusAdmin(ModelAdmin):
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.select_related("type")
+
     show_close_button = True
-    list_display = ("code", "description")
+    list_display = ("code", "type", "description")
     list_filter = ("type",)
     autocomplete_fields = ["type"]
     search_fields = ["code", "description"]
