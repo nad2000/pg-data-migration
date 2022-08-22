@@ -342,6 +342,11 @@ class PanelAdmin(ModelAdmin):
     inlines = [PanellistInline]
 
 
+@admin.register(models.ContractStatus)
+class ContractStatusAdmin(admin.ModelAdmin):
+    list_display = ("code", "description")
+
+
 @admin.register(models.Proposal)
 class ProposalAdmin(SimpleHistoryAdmin):
     show_close_button = True
@@ -520,8 +525,8 @@ class ContractAdmin(SimpleHistoryAdmin):
                 "fields": [
                     (
                         "state",
-                        "status",
-                        "completed",
+                        # "status",
+                        "completed_on",
                     ),
                     ("number", "refcode", "year"),
                     "project_title",

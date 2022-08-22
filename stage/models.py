@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy as _
 from model_utils import Choices
 
 # from django_fsm import FSMField
+from django_fsm import FSMKeyField
 from model_utils.fields import StatusField
 from simple_history.models import HistoricalRecords
 from taggit.managers import TaggableManager
@@ -1225,7 +1226,23 @@ class ContractMixin:
 
 
 class Contract(ContractMixin, models.Model):
-    state = StatusField(null=True, blank=True, choices_name="STATUS")
+    # state = StatusField(null=True, blank=True, choices_name="STATUS")
+    state = FSMKeyField(
+        ContractStatus,
+        null=True,
+        blank=True,
+        related_name="contracts",
+        on_delete=models.PROTECT,
+        db_column="status",
+    )
+    # status = models.ForeignKey(
+    #     ContractStatus,
+    #     on_delete=models.PROTECT,
+    #     null=True,
+    #     blank=True,
+    #     related_name="contracts",
+    #     db_column="status",
+    # )
     number = models.CharField(unique=True, max_length=40)
     refcode = models.CharField(
         null=True, blank=True, max_length=40, help_text="IE-Contracts REFCODE"
@@ -1266,21 +1283,12 @@ class Contract(ContractMixin, models.Model):
     mf_round_yr = models.CharField(
         max_length=4, blank=True, null=True, help_text="MF Funding Round Start"
     )
-    status = models.ForeignKey(
-        ContractStatus,
-        on_delete=models.PROTECT,
-        help_text="MF Funding Round Start",
-        null=True,
-        blank=True,
-        related_name="contracts",
-        db_column="status",
-    )
     start_date = models.DateField(blank=True, null=True)
     end_date = models.DateField(blank=True, null=True)
 
     duration = models.IntegerField(blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
-    completed = models.DateField(blank=True, null=True)
+    completed_on = models.DateField(blank=True, null=True)
     rccs = models.ManyToManyField(
         Rcc, blank=True, db_table="contract_rcc", related_name="contracts"
     )

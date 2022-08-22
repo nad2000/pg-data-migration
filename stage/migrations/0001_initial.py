@@ -1,5 +1,6 @@
 import django.core.validators
 import django.db.models.deletion
+import django_fsm
 import model_utils.fields
 import simple_history.models
 import taggit.managers
@@ -96,25 +97,6 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
-                (
-                    "state",
-                    model_utils.fields.StatusField(
-                        blank=True,
-                        choices=[
-                            ("new", "new"),
-                            ("draft", "draft"),
-                            ("preliminary", "preliminary"),
-                            ("submitted", "submitted"),
-                            ("accepted", "accepted"),
-                            ("archived", "archived"),
-                            ("withdrawn", "withdrawn"),
-                        ],
-                        default="new",
-                        max_length=100,
-                        no_check_for_status=True,
-                        null=True,
-                    ),
-                ),
                 ("number", models.CharField(max_length=40, unique=True)),
                 (
                     "refcode",
@@ -139,7 +121,7 @@ class Migration(migrations.Migration):
                 ("end_date", models.DateField(blank=True, null=True)),
                 ("duration", models.IntegerField(blank=True, null=True)),
                 ("notes", models.TextField(blank=True, null=True)),
-                ("completed", models.DateField(blank=True, null=True)),
+                ("completed_on", models.DateField(blank=True, null=True)),
                 ("seo_list", models.CharField(blank=True, max_length=255, null=True)),
                 ("category", models.CharField(blank=True, max_length=2, null=True)),
                 ("keyword_list", models.CharField(blank=True, max_length=255, null=True)),
@@ -394,7 +376,6 @@ class Migration(migrations.Migration):
                 ),
                 ("code", models.CharField(blank=True, max_length=3, null=True)),
                 ("description", models.CharField(blank=True, max_length=255, null=True)),
-                ("active", models.BooleanField()),
                 (
                     "fund",
                     models.ForeignKey(
@@ -420,8 +401,77 @@ class Migration(migrations.Migration):
                 ),
                 ("code", models.CharField(max_length=8, unique=True)),
                 ("orcid", models.CharField(blank=True, max_length=20, null=True)),
-                ("activity", models.CharField(blank=True, max_length=2, null=True)),
-                ("title", models.CharField(blank=True, max_length=35, null=True)),
+                (
+                    "activity",
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ("CE", "CE"),
+                            ("CO", "CO"),
+                            ("CP", "CP"),
+                            ("CU", "CU"),
+                            ("CW", "CW"),
+                        ],
+                        max_length=2,
+                        null=True,
+                    ),
+                ),
+                (
+                    "title",
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ("Adjunct Professor", "Adjunct Professor"),
+                            ("Assistant Professor", "Assistant Professor"),
+                            ("Associate Professor", "Associate Professor"),
+                            ("Assoc Professor", "Assoc Professor"),
+                            ("Dame", "Dame"),
+                            ("Dipl Geol", "Dipl Geol"),
+                            ("Distinguished Professor", "Distinguished Professor"),
+                            (
+                                "Distinguished Professor Emeritus",
+                                "Distinguished Professor Emeritus",
+                            ),
+                            ("Doctor", "Doctor"),
+                            ("Dr", "Dr"),
+                            ("Emeritus Professor", "Emeritus Professor"),
+                            ("Emeritus Professor Sir", "Emeritus Professor Sir"),
+                            ("E. Professor", "E. Professor"),
+                            ("First Lieutenant", "First Lieutenant"),
+                            ("Hon.", "Hon."),
+                            ("Honorary Professor", "Honorary Professor"),
+                            ("Lafaitele", "Lafaitele"),
+                            ("Lord", "Lord"),
+                            ("Mayor", "Mayor"),
+                            ("Miss", "Miss"),
+                            ("Monsieur", "Monsieur"),
+                            ("Mr", "Mr"),
+                            ("Mrs", "Mrs"),
+                            ("Ms", "Ms"),
+                            ("Msc", "Msc"),
+                            ("Mx", "Mx"),
+                            ("Pro", "Pro"),
+                            ("Prof", "Prof"),
+                            ("Prof. Dr.", "Prof. Dr."),
+                            ("Professor", "Professor"),
+                            ("Professor Dame", "Professor Dame"),
+                            ("Professor Doctor", "Professor Doctor"),
+                            ("Professor Dr", "Professor Dr"),
+                            ("Professor Dr Dr", "Professor Dr Dr"),
+                            ("Professor Emerita", "Professor Emerita"),
+                            ("Professor Emeritus", "Professor Emeritus"),
+                            ("Professor Sir", "Professor Sir"),
+                            ("Reverend", "Reverend"),
+                            ("Romain", "Romain"),
+                            ("Rt Hon", "Rt Hon"),
+                            ("Rt Hon Sir", "Rt Hon Sir"),
+                            ("Sir", "Sir"),
+                            ("The Hon", "The Hon"),
+                        ],
+                        max_length=35,
+                        null=True,
+                    ),
+                ),
                 ("initials", models.CharField(blank=True, max_length=15, null=True)),
                 ("firstname", models.CharField(blank=True, max_length=30, null=True)),
                 ("lastname", models.CharField(blank=True, max_length=50, null=True)),
@@ -979,6 +1029,15 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
+                (
+                    "doi",
+                    models.CharField(
+                        blank=True,
+                        help_text="Digital Object Identifier (DOI)",
+                        max_length=400,
+                        null=True,
+                    ),
+                ),
                 ("rsnz_ref", models.IntegerField(blank=True, null=True)),
                 ("contract_number", models.CharField(blank=True, max_length=40, null=True)),
                 ("status_date", models.DateField(blank=True, null=True)),
@@ -1529,6 +1588,16 @@ class Migration(migrations.Migration):
                         on_delete=django.db.models.deletion.CASCADE,
                         related_name="addresses",
                         to="stage.person",
+                    ),
+                ),
+                (
+                    "source",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="person_addresses",
+                        to="stage.source",
                     ),
                 ),
             ],
@@ -2137,25 +2206,6 @@ class Migration(migrations.Migration):
                         auto_created=True, blank=True, db_index=True, verbose_name="ID"
                     ),
                 ),
-                (
-                    "state",
-                    model_utils.fields.StatusField(
-                        blank=True,
-                        choices=[
-                            ("new", "new"),
-                            ("draft", "draft"),
-                            ("preliminary", "preliminary"),
-                            ("submitted", "submitted"),
-                            ("accepted", "accepted"),
-                            ("archived", "archived"),
-                            ("withdrawn", "withdrawn"),
-                        ],
-                        default="new",
-                        max_length=100,
-                        no_check_for_status=True,
-                        null=True,
-                    ),
-                ),
                 ("number", models.CharField(db_index=True, max_length=40)),
                 (
                     "refcode",
@@ -2180,7 +2230,7 @@ class Migration(migrations.Migration):
                 ("end_date", models.DateField(blank=True, null=True)),
                 ("duration", models.IntegerField(blank=True, null=True)),
                 ("notes", models.TextField(blank=True, null=True)),
-                ("completed", models.DateField(blank=True, null=True)),
+                ("completed_on", models.DateField(blank=True, null=True)),
                 ("seo_list", models.CharField(blank=True, max_length=255, null=True)),
                 ("category", models.CharField(blank=True, max_length=2, null=True)),
                 ("keyword_list", models.CharField(blank=True, max_length=255, null=True)),
@@ -2270,12 +2320,11 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
-                    "status",
-                    models.ForeignKey(
+                    "state",
+                    django_fsm.FSMKeyField(
                         blank=True,
                         db_column="status",
                         db_constraint=False,
-                        help_text="MF Funding Round Start",
                         null=True,
                         on_delete=django.db.models.deletion.DO_NOTHING,
                         related_name="+",
@@ -2643,11 +2692,10 @@ class Migration(migrations.Migration):
         ),
         migrations.AddField(
             model_name="contract",
-            name="status",
-            field=models.ForeignKey(
+            name="state",
+            field=django_fsm.FSMKeyField(
                 blank=True,
                 db_column="status",
-                help_text="MF Funding Round Start",
                 null=True,
                 on_delete=django.db.models.deletion.PROTECT,
                 related_name="contracts",
