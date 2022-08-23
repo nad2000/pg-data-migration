@@ -1474,6 +1474,16 @@ class ContractVisit(models.Model):
         db_table = "contract_visit"
 
 
+class ContractLog(models.Model):
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
+    contract_number = models.CharField(max_length=40, blank=True, null=True)
+    logged_on = models.DateField(blank=True, null=True)
+    note = models.CharField(max_length=250, blank=True, null=True)
+
+    class Meta:
+        db_table = "contract_log"
+
+
 class PublicationType(models.Model):
     code = models.CharField(unique=True, max_length=2)
     description = models.CharField(max_length=100, blank=True, null=True)

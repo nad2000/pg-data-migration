@@ -620,7 +620,23 @@ class ContractAdmin(SimpleHistoryAdmin):
         exclude = ["contract_number"]
         classes = ["collapse"]
 
-    inlines = [TeamInline, AllocationInline, PanelAllocationInline, VisitInline, ExchangeInline]
+    class LogInline(admin.TabularInline):
+        model = models.ContractLog
+        extra = 0
+        view_on_site = False
+        # autocomplete_fields = ["from_country", "to_country"]
+        readonly_fields = ["contract_number"]
+        classes = ["collapse"]
+
+    inlines = [
+        TeamInline,
+        AllocationInline,
+        PanelAllocationInline,
+        VisitInline,
+        ExchangeInline,
+        EventInline,
+        LogInline,
+    ]
 
 
 @admin.register(models.CoordinatorRole)

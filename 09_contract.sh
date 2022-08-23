@@ -243,7 +243,8 @@ SELECT DISTINCT ON (s.contract)
   date_part('y', mfroundyr)::varchar,
   s.duration, s.notation, s."year",
   s.startdate, s.finishdate,
-  s.completed, s.category,
+  s.completed,
+  s.category,
   keywords,
   s.abstract, s.url, finreceived, finsupp,
   s.fund, s.source, s.panel,
@@ -415,7 +416,7 @@ SELECT
   s.id,
   -- s.state,
   s."number", s.proposal_number, s.project_title, s.mf_round_yr,
-  s.duration, s.notes, s.year, s.completed, s.category,
+  s.duration, s.notes, s.year, s.completed_on, s.category,
   s.keyword_list, s.abstract, s.url, s.fin_received,
   s.fin_supp, s.code, s.coordinator_id, s.fund_id, s.principal_id, s.proposal_id, s.source_id,
   -- s.*,
@@ -483,7 +484,7 @@ INSERT INTO contract_panel_allocation(
 SELECT DISTINCT ON(s.id) s.id, s.contract, s.period, s.allocation, s.panel, c.id, p.id
 FROM "${SCHEMA}".contract_panel_allocations AS s
 LEFT JOIN contract AS c ON c.number=s.contract
-LEFT JOIN panel AS p ON p.code=s.panel AND p.active
+LEFT JOIN panel AS p ON p.code=s.panel -- AND p.active
 ORDER BY s.id, p.id DESC
 ON CONFLICT (id) DO UPDATE
 SET (contract_number, period, panel_code, contract_id, panel_id)
@@ -769,4 +770,17 @@ WHERE contract.proposal_id IS NULL
   AND contract.proposal_number IS NOT NULL
   AND trim(contract.proposal_number) !=''
   AND p.number=contract.proposal_number;
+EOF
+
+psql <<EOF
+INSERT INTO contract_log(
+  contract_id, contract_number, note, logged_on)
+SELECT
+  c.id, s.contract, s.lognote, s.logdate
+FROM "${SCHEMA}".contract_logs AS s
+LEFT JOIN contract AS c ON c.number=s.contract
+LEFT JOIN contract_log AS d ON
+	d.contract_number=s.contract
+	AND d.logged_on=s.logdate
+WHERE d.id IS NULL;
 EOF
