@@ -175,6 +175,8 @@ class Seo(models.Model):
 
     class Meta:
         db_table = "socio_economic_objective"
+        verbose_name = "SEO"
+        verbose_name_plural = "SEOs"
 
 
 class TypeOfActivity(models.Model):
@@ -182,8 +184,12 @@ class TypeOfActivity(models.Model):
     description = models.CharField(max_length=255, blank=True, null=True)
     source = models.CharField(max_length=255, blank=True, null=True)
 
+    def __str__(self):
+        return f"{self.code}: {self.description}"
+
     class Meta:
         db_table = "type_of_activity"
+        verbose_name_plural = "type of activities"
 
 
 class Iwi(models.Model):
@@ -209,12 +215,14 @@ class PersonIwi(models.Model):
 
 class PersonRcc(models.Model):
     person = models.ForeignKey("Person", on_delete=models.CASCADE)
-    rcc = models.ForeignKey("Rcc", on_delete=models.CASCADE)
+    rcc = models.ForeignKey("Rcc", on_delete=models.CASCADE, verbose_name="RCC")
 
     class Meta:
         # auto_created = True
         db_table = "person_rcc"
         unique_together = (("person", "rcc"),)
+        verbose_name = "person RCC"
+        verbose_name_plural = "person RCCs"
 
 
 class PersonEthnicity(models.Model):
@@ -582,7 +590,7 @@ class Person(models.Model):
     active = models.BooleanField()
     notes = models.TextField(blank=True, null=True)
     publish = models.BooleanField()
-    rcc_comment = models.TextField(blank=True, null=True)
+    rcc_comment = models.TextField(blank=True, null=True, verbose_name="RCC comments")
 
     gender = models.CharField(max_length=1, blank=True, null=True)
     date_of_birth = models.DateField(null=True, blank=True)
@@ -597,7 +605,7 @@ class Person(models.Model):
     date_changed = models.DateField(blank=True, null=True)
     ref_update_request = models.BooleanField(null=True, blank=True)
     date_update_request = models.DateField(blank=True, null=True)
-    rccs = models.ManyToManyField("Rcc", through=PersonRcc)
+    rccs = models.ManyToManyField("Rcc", through=PersonRcc, verbose_name="RCCs")
     ethnicities = models.ManyToManyField("Ethnicity", through=PersonEthnicity)
     iwies = models.ManyToManyField(Iwi, through=PersonIwi)
 
@@ -748,6 +756,8 @@ class Rcc(models.Model):
 
     class Meta:
         db_table = "rcc"
+        verbose_name = "RCC"
+        verbose_name_plural = "RCCs"
 
 
 class Ethnicity(models.Model):
@@ -924,37 +934,43 @@ class ProposalMixin:
 class ProposalRcc(models.Model):
 
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
-    rcc = models.ForeignKey(Rcc, on_delete=models.CASCADE)
+    rcc = models.ForeignKey(Rcc, on_delete=models.CASCADE, verbose_name="RCC")
     share = models.IntegerField(null=True, blank=True, default=None)
 
     class Meta:
         # auto_created = True
         db_table = "proposal_rcc"
         unique_together = (("proposal", "rcc"),)
+        verbose_name = "proposal RCC"
+        verbose_name_plural = "proposal RCCs"
 
 
 class ProposalToa(models.Model):
 
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
-    toa = models.ForeignKey(TypeOfActivity, on_delete=models.CASCADE)
+    toa = models.ForeignKey(TypeOfActivity, on_delete=models.CASCADE, verbose_name="TOA")
     share = models.IntegerField(null=True, blank=True, default=None)
 
     class Meta:
         # auto_created = True
         db_table = "proposal_toa"
         unique_together = (("proposal", "toa"),)
+        verbose_name_plural = "proposl TOAes"
+        verbose_name = "proposl TOA"
 
 
 class ProposalSeo(models.Model):
 
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
-    seo = models.ForeignKey(Seo, on_delete=models.CASCADE)
+    seo = models.ForeignKey(Seo, on_delete=models.CASCADE, verbose_name="SEO")
     share = models.IntegerField(null=True, blank=True, default=None)
 
     class Meta:
         # auto_created = True
         db_table = "proposal_seo"
         unique_together = (("proposal", "seo"),)
+        verbose_name = "proposal SEO"
+        verbose_name_plural = "proposal SEOs"
 
 
 class Proposal(ProposalMixin, models.Model):
@@ -993,13 +1009,18 @@ class Proposal(ProposalMixin, models.Model):
     funds_requested = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
     # rcc = models.FloatField(blank=True, null=True)
-    rccs = models.ManyToManyField(Rcc, blank=True, through=ProposalRcc, related_name="proposals")
-    seos = models.ManyToManyField(Seo, blank=True, through=ProposalSeo, related_name="proposals")
+    rccs = models.ManyToManyField(
+        Rcc, blank=True, through=ProposalRcc, related_name="proposals", verbose_name="RCCs"
+    )
+    seos = models.ManyToManyField(
+        Seo, blank=True, through=ProposalSeo, related_name="proposals", verbose_name="SEOs"
+    )
     toas = models.ManyToManyField(
         TypeOfActivity,
         blank=True,
         through=ProposalToa,
         related_name="proposals",
+        verbose_name="TOAes",
     )
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
@@ -1293,7 +1314,8 @@ class Contract(ContractMixin, models.Model):
         Rcc, blank=True, db_table="contract_rcc", related_name="contracts"
     )
     seos = models.ManyToManyField(
-        Seo, blank=True, db_table="contract_seo", related_name="contracts"
+        Seo, blank=True, db_table="contract_seo", related_name="contracts",
+        verbose_name="SEOs"
     )
     seo_list = models.CharField(max_length=255, blank=True, null=True)
     category = models.CharField(max_length=2, blank=True, null=True)

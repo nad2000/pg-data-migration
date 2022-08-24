@@ -446,7 +446,27 @@ class ProposalAdmin(SimpleHistoryAdmin):
         view_on_site = False
         exclude = ["state"]
 
-    inlines = [TeamInline, FundsRequestedInline]
+    class RccInline(admin.TabularInline):
+        model = models.ProposalRcc
+        autocomplete_fields = ["rcc"]
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    class ToaInline(admin.TabularInline):
+        model = models.ProposalToa
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    class SeoInline(admin.TabularInline):
+        model = models.ProposalSeo
+        autocomplete_fields = ["seo"]
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    inlines = [TeamInline, FundsRequestedInline, ToaInline, SeoInline, RccInline]
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)

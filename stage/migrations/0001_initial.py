@@ -522,7 +522,10 @@ class Migration(migrations.Migration):
                 ("active", models.BooleanField()),
                 ("notes", models.TextField(blank=True, null=True)),
                 ("publish", models.BooleanField()),
-                ("rcc_comment", models.TextField(blank=True, null=True)),
+                (
+                    "rcc_comment",
+                    models.TextField(blank=True, null=True, verbose_name="RCC comments"),
+                ),
                 ("gender", models.CharField(blank=True, max_length=1, null=True)),
                 ("date_of_birth", models.DateField(blank=True, null=True)),
                 ("maori_descent", models.BooleanField(blank=True, null=True)),
@@ -767,6 +770,8 @@ class Migration(migrations.Migration):
                 ("code", models.CharField(blank=True, max_length=255, null=True)),
             ],
             options={
+                "verbose_name": "RCC",
+                "verbose_name_plural": "RCCs",
                 "db_table": "rcc",
             },
         ),
@@ -863,6 +868,8 @@ class Migration(migrations.Migration):
                 ("source", models.CharField(blank=True, max_length=255, null=True)),
             ],
             options={
+                "verbose_name": "SEO",
+                "verbose_name_plural": "SEOs",
                 "db_table": "socio_economic_objective",
             },
         ),
@@ -880,6 +887,7 @@ class Migration(migrations.Migration):
                 ("source", models.CharField(blank=True, max_length=255, null=True)),
             ],
             options={
+                "verbose_name_plural": "type of activities",
                 "db_table": "type_of_activity",
             },
         ),
@@ -1169,11 +1177,15 @@ class Migration(migrations.Migration):
                 (
                     "toa",
                     models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, to="stage.typeofactivity"
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.typeofactivity",
+                        verbose_name="TOA",
                     ),
                 ),
             ],
             options={
+                "verbose_name": "proposl TOA",
+                "verbose_name_plural": "proposl TOAes",
                 "db_table": "proposal_toa",
                 "unique_together": {("proposal", "toa")},
             },
@@ -1196,10 +1208,16 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "seo",
-                    models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="stage.seo"),
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.seo",
+                        verbose_name="SEO",
+                    ),
                 ),
             ],
             options={
+                "verbose_name": "proposal SEO",
+                "verbose_name_plural": "proposal SEOs",
                 "db_table": "proposal_seo",
                 "unique_together": {("proposal", "seo")},
             },
@@ -1222,10 +1240,16 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "rcc",
-                    models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="stage.rcc"),
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.rcc",
+                        verbose_name="RCC",
+                    ),
                 ),
             ],
             options={
+                "verbose_name": "proposal RCC",
+                "verbose_name_plural": "proposal RCCs",
                 "db_table": "proposal_rcc",
                 "unique_together": {("proposal", "rcc")},
             },
@@ -1274,7 +1298,11 @@ class Migration(migrations.Migration):
             model_name="proposal",
             name="rccs",
             field=models.ManyToManyField(
-                blank=True, related_name="proposals", through="stage.ProposalRcc", to="stage.rcc"
+                blank=True,
+                related_name="proposals",
+                through="stage.ProposalRcc",
+                to="stage.rcc",
+                verbose_name="RCCs",
             ),
         ),
         migrations.AddField(
@@ -1291,7 +1319,11 @@ class Migration(migrations.Migration):
             model_name="proposal",
             name="seos",
             field=models.ManyToManyField(
-                blank=True, related_name="proposals", through="stage.ProposalSeo", to="stage.seo"
+                blank=True,
+                related_name="proposals",
+                through="stage.ProposalSeo",
+                to="stage.seo",
+                verbose_name="SEOs",
             ),
         ),
         migrations.AddField(
@@ -1313,6 +1345,7 @@ class Migration(migrations.Migration):
                 related_name="proposals",
                 through="stage.ProposalToa",
                 to="stage.typeofactivity",
+                verbose_name="TOAes",
             ),
         ),
         migrations.AddField(
@@ -1342,10 +1375,16 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "rcc",
-                    models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="stage.rcc"),
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.rcc",
+                        verbose_name="RCC",
+                    ),
                 ),
             ],
             options={
+                "verbose_name": "person RCC",
+                "verbose_name_plural": "person RCCs",
                 "db_table": "person_rcc",
                 "unique_together": {("person", "rcc")},
             },
@@ -1658,7 +1697,9 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name="person",
             name="rccs",
-            field=models.ManyToManyField(through="stage.PersonRcc", to="stage.rcc"),
+            field=models.ManyToManyField(
+                through="stage.PersonRcc", to="stage.rcc", verbose_name="RCCs"
+            ),
         ),
         migrations.AddField(
             model_name="person",
@@ -1870,11 +1911,12 @@ class Migration(migrations.Migration):
                         on_delete=django.db.models.deletion.DO_NOTHING,
                         related_name="+",
                         to="stage.rcc",
+                        verbose_name="RCC",
                     ),
                 ),
             ],
             options={
-                "verbose_name": "historical proposal rcc",
+                "verbose_name": "historical proposal RCC",
                 "db_table": "proposal_rcc_history",
                 "ordering": ("-history_date", "-history_id"),
                 "get_latest_by": "history_date",
@@ -2482,6 +2524,32 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
+            name="ContractLog",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("contract_number", models.CharField(blank=True, max_length=40, null=True)),
+                ("logged_on", models.DateField(blank=True, null=True)),
+                ("note", models.CharField(blank=True, max_length=250, null=True)),
+                (
+                    "contract",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="stage.contract",
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "contract_log",
+            },
+        ),
+        migrations.CreateModel(
             name="ContractExchange",
             fields=[
                 (
@@ -2676,7 +2744,11 @@ class Migration(migrations.Migration):
             model_name="contract",
             name="seos",
             field=models.ManyToManyField(
-                blank=True, db_table="contract_seo", related_name="contracts", to="stage.seo"
+                blank=True,
+                db_table="contract_seo",
+                related_name="contracts",
+                to="stage.seo",
+                verbose_name="SEOs",
             ),
         ),
         migrations.AddField(
