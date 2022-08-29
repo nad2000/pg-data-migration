@@ -19,7 +19,7 @@ INSERT INTO source(
 	legal_name, alt_name, grid, coordinator_code, address,
 	notes, last_registration, generate_from, generate_to,
 	contract_no, c_year, coordinator_id)
-SELECT source, isactive, s.institution,
+SELECT upper(source), isactive, s.institution,
 	s.legalname, s.altname, s.grid, s.coordinator, s.address,
 	s.notes, s.lastregistration, s.generatefrom, s.generateto,
 	s.contractno, s.cyear, p.id
@@ -55,7 +55,7 @@ INSERT INTO source(
 	legal_name, alt_name, grid, coordinator_code, address,
 	notes, last_registration, generate_from, generate_to,
 	contract_no, c_year, coordinator_id)
-SELECT source, false, s.institution,
+SELECT upper(source), false, s.institution,
 	s.institution, s.altname, s.grid, s.coordinator, s.address,
 	s.notes, s.lastregistration, s.generatefrom, s.generateto,
 	s.contractno, s.cyear, p.id
@@ -93,7 +93,7 @@ INSERT INTO source(
 	legal_name, alt_name, grid, coordinator_code, address,
 	notes, last_registration, generate_from, generate_to,
 	contract_no, c_year, coordinator_id)
-SELECT source, false, s.institution,
+SELECT uppper(source), false, s.institution,
 	s.institution, s.altname, s.grid, s.coordinator, s.address,
 	s.notes, s.lastregistration, s.generatefrom, s.generateto,
 	s.contractno, s.cyear, p.id

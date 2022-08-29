@@ -6,10 +6,10 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
-from model_utils import Choices
 
 # from django_fsm import FSMField
 from django_fsm import FSMKeyField
+from model_utils import Choices
 from model_utils.fields import StatusField
 from simple_history.models import HistoricalRecords
 from taggit.managers import TaggableManager
@@ -473,6 +473,7 @@ class PersonIdentifier(models.Model):
 
 class Affiliation(models.Model):
     person = models.ForeignKey("Person", on_delete=models.CASCADE, related_name="sources")
+    person_code = models.CharField(max_length=8, blank=True, null=True)
     source = models.ForeignKey(Source, on_delete=models.CASCADE, related_name="affiliations")
     institution = models.CharField(max_length=255, blank=True, null=True)
     # job_title = models.TextField(blank=True, null=True)
@@ -777,7 +778,7 @@ class FundType(models.Model):
     grant = models.CharField(max_length=255, blank=True, null=True)
 
     def __str__(self):
-        return f"{self.code}: {self.description}"
+        return f"{self.category}/{self.grant}"
 
     class Meta:
         unique_together = (("category", "grant"),)
@@ -1314,8 +1315,7 @@ class Contract(ContractMixin, models.Model):
         Rcc, blank=True, db_table="contract_rcc", related_name="contracts"
     )
     seos = models.ManyToManyField(
-        Seo, blank=True, db_table="contract_seo", related_name="contracts",
-        verbose_name="SEOs"
+        Seo, blank=True, db_table="contract_seo", related_name="contracts", verbose_name="SEOs"
     )
     seo_list = models.CharField(max_length=255, blank=True, null=True)
     category = models.CharField(max_length=2, blank=True, null=True)
@@ -1377,34 +1377,34 @@ class ContractAllocation(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
     contract_number = models.CharField(max_length=14, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
-    rep_type = models.CharField(
-        max_length=1,
-        blank=True,
-        null=True,
-        help_text="Report Type (AFS)",
-        choices=Choices(
-            ("A", "Annual"),
-            ("E", "Exchange"),
-            ("F", "Final"),
-            ("I", "Interim"),
-            ("L", "Follow up"),
-        ),
-    )
+    # rep_type = models.CharField(
+    #     max_length=1,
+    #     blank=True,
+    #     null=True,
+    #     help_text="Report Type (AFS)",
+    #     choices=Choices(
+    #         ("A", "Annual"),
+    #         ("E", "Exchange"),
+    #         ("F", "Final"),
+    #         ("I", "Interim"),
+    #         ("L", "Follow up"),
+    #     ),
+    # )
     allocation = models.DecimalField(max_digits=15, decimal_places=2, blank=True, null=True)
     contract_yr = models.DateField(blank=True, null=True)
     financial_yr = models.DateField(blank=True, null=True)
-    report_due = models.DateField(blank=True, null=True)
-    reported = models.BooleanField()
-    reported_date = models.DateField(blank=True, null=True)
-    assessed = models.BooleanField()
-    assessed_date = models.DateField(blank=True, null=True)
-    exported = models.BooleanField()
-    exported_date = models.DateField(blank=True, null=True)
+    # report_due = models.DateField(blank=True, null=True)
+    # reported = models.BooleanField()
+    # reported_date = models.DateField(blank=True, null=True)
+    # assessed = models.BooleanField()
+    # assessed_date = models.DateField(blank=True, null=True)
+    # exported = models.BooleanField()
+    # exported_date = models.DateField(blank=True, null=True)
     duration = models.IntegerField(blank=True, null=True)
 
     class Meta:
         db_table = "contract_allocation"
-        unique_together = (("contract", "contract_number", "period", "rep_type"),)
+        unique_together = (("contract", "contract_number", "period"),)
 
 
 class ContractPanelAllocation(models.Model):
@@ -1748,6 +1748,7 @@ class ContractReporting(models.Model):
     is_highlighted = models.BooleanField(default=False, blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
     notes2 = models.TextField(blank=True, null=True)
+    duration = models.IntegerField(blank=True, null=True)
 
     class Meta:
         db_table = "contract_reporting"

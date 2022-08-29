@@ -251,7 +251,7 @@ FROM proposals AS s
 JOIN person AS c ON c.code=s.coordinator
 JOIN person AS p ON p.code=s.principal
 LEFT JOIN ${PROPOSAL_MASTER} AS m ON m.proposal=s.proposal
-LEFT JOIN source AS o ON o.code=m.source
+LEFT JOIN source AS o ON o.code=upper(m.source)
 LEFT JOIN fund AS f ON f.code=s.fund
 ORDER BY s.proposal -- , s.precenece DESC
 ON CONFLICT ("number") DO UPDATE
@@ -354,7 +354,7 @@ WITH s AS (
     COALESCE(fund, '$DEFAULT_FUND') AS fund,
     fund_type,
     abstract,
-    COALESCE(source, split_part(proposal, '-', 3)) AS source,
+    upper(COALESCE(source, split_part(proposal, '-', 3))) AS source,
     COALESCE(
       CASE WHEN proposal ~ '-[89][0-9]-' THEN '19' ELSE '20' END
         ||split_part(proposal, '-', 2), year) AS year
@@ -413,7 +413,7 @@ FROM s
 -- JOIN person AS c ON c.code=s.coordinator
 LEFT JOIN person AS p ON p.code=s.principal
 LEFT JOIN ${PROPOSAL_MASTER} AS m ON m.proposal=s.proposal
-LEFT JOIN source AS o ON o.code=COALESCE(m.source, s.source)
+LEFT JOIN source AS o ON o.code=upper(COALESCE(m.source, s.source))
 LEFT JOIN fund AS f ON (f.code=s.fund OR f.code3=s.fund)
 ORDER BY s.proposal -- , s.precenece DESC
 ON CONFLICT ("number") DO UPDATE
@@ -850,9 +850,9 @@ INSERT INTO collaborator_country(
   source_code, country, proposal_id, source_id)
 SELECT DISTINCT ON (s.proposal, s.country, s.org_id)
   s.proposal, s.country, s.rolecode, s.app_status,
-  s.org_id, c.code, p.id, o.id
+  upper(s.org_id), c.code, p.id, o.id
 FROM "${SCHEMA}".collaborator_countries AS s
-LEFT JOIN "source" AS o ON o.code=s.org_id
+LEFT JOIN "source" AS o ON o.code=upper(s.org_id)
 LEFT JOIN proposal AS p ON p."number"=s.proposal
 LEFT JOIN country AS c ON s.country IS NOT NULL AND upper(trim(c.name))=upper(trim(s.country))
 ORDER BY s.proposal, s.org_id, s.country
@@ -874,11 +874,11 @@ LEFT JOIN proposal AS pr ON pr."number"=s.proposal
 ON CONFLICT (person_id, proposal_id) DO UPDATE
 SET (role_code, app_status) = ROW (EXCLUDED.role_code, EXCLUDED.app_status);
 
-INSERT INTO affiliation(person_id, source_id, department, institution)
-SELECT DISTINCT s.person_id, pr.source_id, s.department, s.institution
+INSERT INTO affiliation(person_id, person_code, source_id, department, institution)
+SELECT DISTINCT p.id, s.person_id, pr.source_id, s.department, s.institution
 FROM "${SCHEMA}".ar_collaborationpartners AS s
-JOIN person AS p ON p.code=s.person_id
-JOIN proposal AS pr ON pr."number"=s.proposal
+LEFT JOIN person AS p ON p.code=s.person_id
+LEFT JOIN proposal AS pr ON pr."number"=s.proposal
 ON CONFLICT (person_id, proposal_id, "role", start_date, end_date) DO NOTHING;
 EOF
 

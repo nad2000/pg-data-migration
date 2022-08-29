@@ -605,7 +605,13 @@ class ContractAdmin(SimpleHistoryAdmin):
         autocomplete_fields = ["person", "country"]
         classes = ["collapse"]
 
-    class AllocationInline(admin.StackedInline):
+    class ReportingInline(admin.StackedInline):
+        model = models.ContractReporting
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    class AllocationInline(admin.TabularInline):
         model = models.ContractAllocation
         extra = 0
         view_on_site = False
@@ -652,6 +658,7 @@ class ContractAdmin(SimpleHistoryAdmin):
         TeamInline,
         AllocationInline,
         PanelAllocationInline,
+        ReportingInline,
         VisitInline,
         ExchangeInline,
         EventInline,
@@ -794,3 +801,9 @@ class VisionMataurangaAdmin(ModelAdmin):
 @admin.register(models.TypeOfActivity)
 class TypeOfActivityAdmin(ModelAdmin):
     list_display = ("code", "description", "source")
+
+
+@admin.register(models.FundType)
+class FundTypeAdmin(ModelAdmin):
+    ##Activitylist_display = ("code", "description", "source")
+    pass

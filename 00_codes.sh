@@ -99,8 +99,8 @@ FROM "${SCHEMA}".rcc_master AS s LEFT JOIN rcc AS d ON d.rcc=d.rcc
 WHERE d.id IS NULL;
 EOF
 
-has_table rcc_master &&  psql <<EOF
-INSERT INTO public.fund_type(id, category, "grant")
+has_table fund_type &&  psql <<EOF
+INSERT INTO fund_type(id, category, "grant")
 SELECT id, category, "grant" FROM "${SCHEMA}".fund_type
 ON CONFLICT (id) DO UPDATE
 SET (category, "grant") = ROW (EXCLUDED.category, EXCLUDED."grant");

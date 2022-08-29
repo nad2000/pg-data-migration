@@ -59,7 +59,7 @@ INSERT INTO person(
   url, date_added, date_changed, "ref_update_request", "date_update_request")
 SELECT
   s.person, s.orc_id, s.activity, trim(s.title), s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
-  s.labelname, s.source, s."position", s.address, s.delivery, s.pocode, s.city, s.country, c.code, s.phone, s.extension,
+  s.labelname, upper(s.source), s."position", s.address, s.delivery, s.pocode, s.city, s.country, c.code, s.phone, s.extension,
   s.fax, s.phonepvt, s.email, s.institution, s.department, s.active, s.notation, s.publish, s.rcccomment,
   nullif(upper(trim(s.gender)), ''), s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
   s.url, s.date_added, s.date_changed, s."ref update request", s."date update request"
@@ -94,7 +94,7 @@ INSERT INTO person(
   url, date_added, date_changed, "ref_update_request", "date_update_request")
 SELECT
   s.person, s.orc_id, s.activity, trim(s.title), s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
-  s.labelname, s.source, s."position", s.address, s.delivery, s.pocode, s.city, s.country, c.code, s.phone, s.extension,
+  s.labelname, upper(s.source), s."position", s.address, s.delivery, s.pocode, s.city, s.country, c.code, s.phone, s.extension,
   s.fax, s.phonepvt, s.email, s.institution, s.department, s.active, s.notation, s.publish, s.rcccomment,:
   nullif(upper(trim(s.gender)),''), s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
   s.url, s.date_added, s.date_changed, s."ref update request", s."date update request"

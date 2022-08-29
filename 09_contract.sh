@@ -247,7 +247,7 @@ SELECT DISTINCT ON (s.contract)
   s.category,
   keywords,
   s.abstract, s.url, finreceived, finsupp,
-  s.fund, s.source, s.panel,
+  s.fund, upper(s.source) AS source, s.panel,
   f.id, p.id,
   s.principal, left(s.coordinator, 7) AS coordinator, s.supervisor,
   pr.id, co.id, o.id, su.id
@@ -258,7 +258,7 @@ LEFT JOIN person AS co ON co.code=s.coordinator
 LEFT JOIN person AS su ON su.code=s.supervisor
 LEFT JOIN fund AS f ON f.code=s.fund
 LEFT JOIN ${PROPOSAL_MASTER} AS m ON m.proposal=s.proposal
-LEFT JOIN source AS o ON o.code=COALESCE(m.source, SPLIT_PART(s.proposal, '-', 2))
+LEFT JOIN source AS o ON o.code=upper(COALESCE(m.source, SPLIT_PART(s.proposal, '-', 2)))
 ORDER BY s.contract, s.precedence DESC
 ON CONFLICT ("number") DO UPDATE
 SET (
@@ -455,25 +455,37 @@ ALTER TABLE "${SCHEMA}".contract_allocations
   ADD COLUMN IF NOT EXISTS "reportdue" timestamp default NULL;
 
 INSERT INTO contract_allocation(
-  "period", rep_type, allocation, contract_yr, financial_yr,
-  report_due, reported, reported_date, assessed, assessed_date,
-  exported, exported_date, duration, contract_id, contract_number)
-SELECT DISTINCT ON (s.contract, s."period", s.reptype)
-  "period", reptype, allocation, contractyr, financialyr,
-  reportdue, reported, reporteddate, assessed, assesseddate,
-  exported, exporteddate, s.duration, c.id, s.contract
+  "period",
+  -- rep_type,
+  allocation, contract_yr, financial_yr,
+  /*report_due, reported, reported_date, assessed, assessed_date,
+  exported, exported_date, duration, */
+  contract_id, contract_number)
+SELECT DISTINCT ON (s.contract, s."period"
+-- , s.reptype
+)
+  "period",
+  -- reptype,
+  allocation, contractyr, financialyr,
+  /*reportdue, reported, reporteddate, assessed, assesseddate,
+  exported, exporteddate, s.duration,*/
+  c.id, s.contract
 FROM "${SCHEMA}".contract_allocations AS s LEFT JOIN contract AS c
   ON c.number=s.contract
+WHERE s.allocation IS NOT NULL
 ORDER BY s.contract, s."period", s.reptype, s.recno DESC
-ON CONFLICT (contract_id, contract_number, period, rep_type) DO UPDATE
+ON CONFLICT (contract_id, contract_number, period
+ -- , rep_type
+) DO UPDATE
 SET (allocation, contract_yr, financial_yr,
-  report_due, reported, reported_date, assessed, assessed_date,
-  exported, exported_date, duration, contract_id, contract_number)
+  /*report_due, reported, reported_date, assessed, assessed_date,
+  exported, exported_date, duration,*/
+  contract_id, contract_number)
 = ROW (EXCLUDED.allocation,
   EXCLUDED.contract_yr, EXCLUDED.financial_yr,
-  EXCLUDED.report_due, EXCLUDED.reported, EXCLUDED.reported_date,
+  /*EXCLUDED.report_due, EXCLUDED.reported, EXCLUDED.reported_date,
   EXCLUDED.assessed, EXCLUDED.assessed_date,
-  EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.duration,
+  EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.duration,*/
   EXCLUDED.contract_id, EXCLUDED.contract_number);
 EOF
 fi
@@ -571,7 +583,7 @@ SET "role"='NP'
 WHERE "role"='NZPI';
 
 INSERT INTO source(code, institution, is_active)
-SELECT source, institution, false
+SELECT upper(source), institution, false
 FROM "${SCHEMA}".teamsplit_merged
 WHERE source IS NOT NULL AND trim(source)!=''
 ON CONFLICT DO NOTHING;
@@ -722,14 +734,47 @@ SET (report_id,
   EXCLUDED.notes, EXCLUDED.notes2);
 EOF
 
+has_table contract_allocations && psql <<EOF
+INSERT INTO contract_reporting(
+  "period",
+  rep_type,
+  report_due, reported, reported_date,
+  assessed, assessed_date,
+  exported, exported_date,
+  duration,
+  contract_id, contract_number)
+SELECT DISTINCT ON (s.contract, s."period", s.reptype, s.reportdue)
+  "period",
+  reptype,
+  reportdue, reported, reporteddate,
+  assessed, assesseddate,
+  exported, exporteddate,
+  s.duration,
+  c.id, s.contract
+FROM "${SCHEMA}".contract_allocations AS s LEFT JOIN contract AS c
+  ON c.number=s.contract
+WHERE reporteddate IS NOT NULL OR assesseddate IS NOT NULL OR exporteddate IS NOT NULL
+ORDER BY s.contract, s."period", s.reptype, s.reportdue
+ON CONFLICT (contract_id, contract_number, period, rep_type, report_due) DO UPDATE
+SET (
+  report_due, reported, reported_date, assessed, assessed_date,
+  exported, exported_date, duration,
+  contract_id, contract_number)
+= ROW (
+  EXCLUDED.report_due, EXCLUDED.reported, EXCLUDED.reported_date,
+  EXCLUDED.assessed, EXCLUDED.assessed_date,
+  EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.duration,
+  EXCLUDED.contract_id, EXCLUDED.contract_number);
+EOF
+
 has_table contract_host && psql <<EOF
 INSERT INTO contract_host(
   source_id, source_code, coordinator_id, coordinator_code, grant_type)
 SELECT
-  o.id, s.source, c.id, coordinator, granttype
+  o.id, upper(s.source), c.id, coordinator, granttype
 FROM "${SCHEMA}".contract_host AS s
 LEFT JOIN person AS c ON c."code"=s.coordinator
-LEFT JOIN source AS o ON o."code"=s.source
+LEFT JOIN source AS o ON o."code"=upper(s.source)
 ON CONFLICT (source_id, source_code, coordinator_id, coordinator_code)
 DO UPDATE SET grant_type=EXCLUDED.grant_type;
 EOF

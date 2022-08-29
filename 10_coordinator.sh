@@ -26,7 +26,7 @@ EOF
 psql <<EOF
 WITH c AS (
   SELECT DISTINCT ON (p.source_id, p.coordinator_id, p.fund_id)
-    s.code AS source_code,
+    upper(s.code) AS source_code,
     true AS is_active,
     p.coordinator_id AS person_id,
     crf.coordinator_role AS role_code,
@@ -55,12 +55,12 @@ INSERT INTO coordinator(
   -- role_code,
   source_id)
 SELECT
-  source, coordinator,
+  upper(source), coordinator,
   c.id, o.id
 FROM "${SCHEMA}".mwf_coordinators AS s
 LEFT JOIN person AS c ON c.code=s.coordinator
-LEFT JOIN source AS o ON o.code=s.source
+LEFT JOIN source AS o ON o.code=upper(s.source)
 LEFT JOIN coordinator AS d
-  ON d.person_code=s.coordinator AND d.source_code=s.source
+  ON d.person_code=s.coordinator AND d.source_code=upper(s.source)
 WHERE d.id IS NULL;
 EOF

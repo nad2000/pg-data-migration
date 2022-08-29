@@ -29,6 +29,7 @@ class Migration(migrations.Migration):
                         auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
                     ),
                 ),
+                ("person_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("institution", models.CharField(blank=True, max_length=255, null=True)),
                 (
                     "role",
@@ -3382,6 +3383,7 @@ class Migration(migrations.Migration):
                 ("is_highlighted", models.BooleanField(blank=True, default=False, null=True)),
                 ("notes", models.TextField(blank=True, null=True)),
                 ("notes2", models.TextField(blank=True, null=True)),
+                ("duration", models.IntegerField(blank=True, null=True)),
                 (
                     "contract",
                     models.ForeignKey(
@@ -3484,34 +3486,11 @@ class Migration(migrations.Migration):
                 ("contract_number", models.CharField(blank=True, max_length=14, null=True)),
                 ("period", models.IntegerField(blank=True, null=True)),
                 (
-                    "rep_type",
-                    models.CharField(
-                        blank=True,
-                        choices=[
-                            ("A", "Annual"),
-                            ("E", "Exchange"),
-                            ("F", "Final"),
-                            ("I", "Interim"),
-                            ("L", "Follow up"),
-                        ],
-                        help_text="Report Type (AFS)",
-                        max_length=1,
-                        null=True,
-                    ),
-                ),
-                (
                     "allocation",
                     models.DecimalField(blank=True, decimal_places=2, max_digits=15, null=True),
                 ),
                 ("contract_yr", models.DateField(blank=True, null=True)),
                 ("financial_yr", models.DateField(blank=True, null=True)),
-                ("report_due", models.DateField(blank=True, null=True)),
-                ("reported", models.BooleanField()),
-                ("reported_date", models.DateField(blank=True, null=True)),
-                ("assessed", models.BooleanField()),
-                ("assessed_date", models.DateField(blank=True, null=True)),
-                ("exported", models.BooleanField()),
-                ("exported_date", models.DateField(blank=True, null=True)),
                 ("duration", models.IntegerField(blank=True, null=True)),
                 (
                     "contract",
@@ -3525,7 +3504,7 @@ class Migration(migrations.Migration):
             ],
             options={
                 "db_table": "contract_allocation",
-                "unique_together": {("contract", "contract_number", "period", "rep_type")},
+                "unique_together": {("contract", "contract_number", "period")},
             },
         ),
         migrations.CreateModel(
