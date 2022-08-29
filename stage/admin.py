@@ -607,12 +607,14 @@ class ContractAdmin(SimpleHistoryAdmin):
 
     class ReportingInline(admin.StackedInline):
         model = models.ContractReporting
+        exclude = ["contract_number"]
         extra = 0
         view_on_site = False
         classes = ["collapse"]
 
     class AllocationInline(admin.TabularInline):
         model = models.ContractAllocation
+        exclude = ["contract_number"]
         extra = 0
         view_on_site = False
         classes = ["collapse"]
