@@ -1427,6 +1427,7 @@ class ContractTeam(models.Model):
     code = models.IntegerField(blank=True, null=True)
     # person_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
     person_name = models.CharField(max_length=255, blank=True, null=True)
+    person_code = models.CharField(max_length=8, blank=True, null=True)
     person = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
