@@ -261,7 +261,14 @@ class PersonAdmin(ModelAdmin):
 @admin.register(models.Rcc)
 class RccAdmin(ModelAdmin):
     show_close_button = True
-    list_display = ("rcc", "description", "source", "code")
+    list_display = ("code", "description", "source", "code")
+    search_fields = ["code", "description", "rcc"]
+
+
+@admin.register(models.FieldOfResearch)
+class FieldOfResearchAdmin(ModelAdmin):
+    show_close_button = True
+    list_display = ("code", "definition", "rcc", "is_active")
     search_fields = ["code", "description", "rcc"]
 
 

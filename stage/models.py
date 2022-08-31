@@ -11,7 +11,8 @@ from django.utils.translation import gettext_lazy as _
 from django_fsm import FSMKeyField
 from model_utils import Choices
 from model_utils.fields import StatusField
-from simple_history.models import HistoricalRecords
+
+# from simple_history.models import HistoricalRecords
 from taggit.managers import TaggableManager
 from taggit.models import GenericTaggedItemBase, TagBase, TaggedItemBase
 
@@ -277,12 +278,14 @@ class Qualification(models.Model):
 
 class FieldOfResearch(models.Model):
     code = models.CharField(max_length=6, primary_key=True)
-    description = models.CharField(_("description"), max_length=120)
+    description = models.CharField(max_length=120)
     four_digit_code = models.CharField(max_length=4)
     four_digit_description = models.CharField(max_length=60)
     two_digit_code = models.CharField(max_length=2)
     two_digit_description = models.CharField(max_length=60)
     definition = models.CharField(max_length=200, null=True, blank=True)
+    rcc = models.CharField(max_length=8, null=True, blank=True)
+    is_active = models.BooleanField(default=True)
 
     def __str__(self):
         return self.description

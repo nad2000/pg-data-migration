@@ -15,8 +15,8 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
         ("contenttypes", "0002_remove_content_type_name"),
+        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
@@ -227,12 +227,14 @@ class Migration(migrations.Migration):
             name="FieldOfResearch",
             fields=[
                 ("code", models.CharField(max_length=6, primary_key=True, serialize=False)),
-                ("description", models.CharField(max_length=120, verbose_name="description")),
+                ("description", models.CharField(max_length=120)),
                 ("four_digit_code", models.CharField(max_length=4)),
                 ("four_digit_description", models.CharField(max_length=60)),
                 ("two_digit_code", models.CharField(max_length=2)),
                 ("two_digit_description", models.CharField(max_length=60)),
                 ("definition", models.CharField(blank=True, max_length=200, null=True)),
+                ("rcc", models.CharField(blank=True, max_length=8, null=True)),
+                ("is_active", models.BooleanField(default=True)),
             ],
             options={
                 "verbose_name_plural": "fields of research",
@@ -3284,6 +3286,7 @@ class Migration(migrations.Migration):
                 ("contract_date", models.DateField(blank=True, null=True)),
                 ("code", models.IntegerField(blank=True, null=True)),
                 ("person_name", models.CharField(blank=True, max_length=255, null=True)),
+                ("person_code", models.CharField(blank=True, max_length=8, null=True)),
                 ("institution", models.CharField(blank=True, max_length=255, null=True)),
                 ("is_postdoc", models.BooleanField(blank=True, null=True)),
                 (
