@@ -10,7 +10,7 @@ admin.site.site_title = "RFDA - Research Funding Data Administration"
 admin.site.index_title = "Research Funding Data Administration"
 
 
-class ModelAdmin(admin.ModelAdmin):
+class RFDAModelAdminMixin:
     def get_form(self, request, obj=None, change=False, **kwargs):
         form = super().get_form(request, obj=obj, change=change, **kwargs)
         for f in form.base_fields.values():
@@ -24,6 +24,10 @@ class ModelAdmin(admin.ModelAdmin):
             css={"screen": ["//code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css"]},
             js=["https://code.jquery.com/ui/1.13.2/jquery-ui.js"],
         )
+
+
+class ModelAdmin(RFDAModelAdminMixin, admin.ModelAdmin):
+    pass
 
 
 @admin.register(models.Iwi)
@@ -348,7 +352,7 @@ class ContractStatusAdmin(admin.ModelAdmin):
 
 
 @admin.register(models.Proposal)
-class ProposalAdmin(SimpleHistoryAdmin):
+class ProposalAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
     show_close_button = True
     list_display = (
         "number",
@@ -488,7 +492,7 @@ class KeywordedItemAdmin(ModelAdmin):
 
 
 @admin.register(models.Contract)
-class ContractAdmin(SimpleHistoryAdmin):
+class ContractAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
     show_close_button = True
     list_display = (
         "number",
@@ -500,7 +504,7 @@ class ContractAdmin(SimpleHistoryAdmin):
     search_fields = ["number", "project_title"]
     autocomplete_fields = [
         "principal",
-        "coordinator",
+        # "coordinator",
         "fund",
         "panels",
         "proposal",
@@ -510,34 +514,6 @@ class ContractAdmin(SimpleHistoryAdmin):
         "seos",
         "seo_keywords",
     ]
-    # fields = [
-    #     (
-    #         "state",
-    #         "status",
-    #         "completed",
-    #     ),
-    #     "project",
-    #     ("number", "refcode", "year"),
-    #     ("source", "source_code"),
-    #     ("proposal", "proposal_number"),
-    #     ("principal", "principal_code"),
-    #     ("coordinator", "coordinator_code"),
-    #     ("supervisor", "supervisor_code"),
-    #     ("start_date", "end_date", "duration"),
-    #     "category",
-    #     ("fund", "fund_code"),
-    #     ("fin_received", "fin_supp"),
-    #     "code",
-    #     "panel_code",
-    #     ("total_amount", "actual_amount", "currency"),
-    #     "url",
-    #     "abstract",
-    #     "notes",
-    #     "mf_round_yr",
-    #     "seo_list",
-    #     "keyword_list",
-    #     "seo_keyword_list",
-    # ]
     fieldsets = [
         (
             None,
@@ -553,7 +529,7 @@ class ContractAdmin(SimpleHistoryAdmin):
                     ("source", "source_code"),
                     ("proposal", "proposal_number"),
                     ("principal", "principal_code"),
-                    ("coordinator", "coordinator_code"),
+                    # ("coordinator", "coordinator_code"),
                     # ("supervisor", "supervisor_code"),
                     ("start_date", "end_date", "duration"),
                     "category",
@@ -585,7 +561,7 @@ class ContractAdmin(SimpleHistoryAdmin):
         "source_code",
         "proposal_number",
         "principal_code",
-        "coordinator_code",
+        # "coordinator_code",
         # "supervisor_code",
         "seo_list",
         "keyword_list",

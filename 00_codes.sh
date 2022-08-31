@@ -464,6 +464,7 @@ INSERT INTO role_type(code, name, description) VALUES
   ('AC', 'Added collaborator', 'For collaborators added during the course of the contract (not part of original proposal)'),
   ('CC', 'Cost Chair', NULL),
   ('CO', 'Collaborator', 'Collaborator which is part of original application'),
+  ('CR', 'Coordinator', NULL),
   ('DE', 'Delegate', NULL),
   ('NP', 'New Zealand PI', 'For New Zealand PI, if contract PI is an internation person'),
   ('PD', 'Postdoc', NULL),

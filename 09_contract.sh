@@ -856,3 +856,30 @@ LEFT JOIN contract_team AS d
   ON d.contract_number=c.number AND d.person_code=c.supervisor_code AND d."role"='SU'
 WHERE (c.supervisor_id IS NOT NULL OR c.supervisor_code IS NOT NULL) AND d.id IS NULL;
 EOF
+
+psql <<EOF
+INSERT INTO contract_team(
+  contract_id, contract_number,
+  person_id,
+  person_code, person_name,
+  institution,
+  is_postdoc,
+  -- notes,
+  country_name,
+  country,
+  role)
+SELECT
+  c.id, c.number,
+  COALESCE(c.coordinator_id, p.id), c.coordinator_code, p.firstname||' '||p.lastname,
+  p.institution,
+  p.title ~* 'dr' AS is_postdoc,
+  -- NULL,
+  p.country_name,
+  p.country,
+  'CR'
+FROM contract AS c
+LEFT JOIN person AS p ON p.code=c.coordinator_code
+LEFT JOIN contract_team AS d
+  ON d.contract_number=c.number AND d.person_code=c.coordinator_code AND d."role"='SU'
+WHERE (c.coordinator_id IS NOT NULL OR c.coordinator_code IS NOT NULL) AND d.id IS NULL;
+EOF
