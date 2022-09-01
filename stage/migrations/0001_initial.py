@@ -3358,7 +3358,7 @@ class Migration(migrations.Migration):
                 ),
                 ("period", models.IntegerField(blank=True, null=True)),
                 (
-                    "rep_type",
+                    "type",
                     models.CharField(
                         blank=True,
                         choices=[
@@ -3368,11 +3368,12 @@ class Migration(migrations.Migration):
                             ("I", "Interim"),
                             ("L", "Follow up"),
                         ],
+                        help_text="Reporting Type",
                         max_length=1,
                         null=True,
                     ),
                 ),
-                ("report_due", models.DateField(blank=True, null=True)),
+                ("due_date", models.DateField(blank=True, null=True)),
                 ("reported", models.BooleanField(blank=True, null=True)),
                 ("reported_date", models.DateField(blank=True, null=True)),
                 ("assessed", models.BooleanField(blank=True, null=True)),
@@ -3399,9 +3400,7 @@ class Migration(migrations.Migration):
             ],
             options={
                 "db_table": "contract_reporting",
-                "unique_together": {
-                    ("contract", "contract_number", "period", "rep_type", "report_due")
-                },
+                "unique_together": {("contract", "contract_number", "period", "type", "due_date")},
             },
         ),
         migrations.CreateModel(

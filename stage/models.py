@@ -1725,7 +1725,7 @@ class ContractReporting(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
     report_id = models.CharField(unique=True, max_length=255, blank=True, null=True)
     period = models.IntegerField(blank=True, null=True)
-    rep_type = models.CharField(
+    type = models.CharField(
         max_length=1,
         blank=True,
         null=True,
@@ -1736,8 +1736,9 @@ class ContractReporting(models.Model):
             ("I", "Interim"),
             ("L", "Follow up"),
         ),
+        help_text="Reporting Type",
     )
-    report_due = models.DateField(blank=True, null=True)
+    due_date = models.DateField(blank=True, null=True)
     # request_info_date = models.DateField(blank=True, null=True, help_text="Date that RO/applicants is first emailed for more information")
     reported = models.BooleanField(blank=True, null=True)
     reported_date = models.DateField(blank=True, null=True)
@@ -1756,7 +1757,7 @@ class ContractReporting(models.Model):
 
     class Meta:
         db_table = "contract_reporting"
-        unique_together = (("contract", "contract_number", "period", "rep_type", "report_due"),)
+        unique_together = (("contract", "contract_number", "period", "type", "due_date"),)
 
 
 class ReportContent(models.Model):

@@ -701,7 +701,7 @@ ALTER TABLE "${SCHEMA}".contract_reporting
 
 INSERT INTO contract_reporting(
   contract_number, report_id,
-  period, rep_type, report_due, reported,
+  period, type, due_date, reported,
   reported_date, assessed, assessed_date,
   exported, exported_date, date_first_remind,
   assessor, email_acknowledgement, notes, notes2,
@@ -717,16 +717,16 @@ SELECT DISTINCT ON (c.id, s.contract, s.period, s.reptype, s.reportdue)
   c.id
 FROM "${SCHEMA}".contract_reporting AS s LEFT JOIN contract AS c ON c."number"=s.contract
 ORDER BY c.id, s.contract, s.period, s.reptype, s.reportdue, s.id DESC
-ON CONFLICT (contract_id, contract_number, period, rep_type, report_due) DO UPDATE
+ON CONFLICT (contract_id, contract_number, period, type, due_date) DO UPDATE
 SET (report_id,
-  period, report_due, reported,
+  period, due_date, reported,
   reported_date, assessed, assessed_date,
   exported, exported_date, date_first_remind,
   assessor, email_acknowledgement,
   is_confidential, is_highlighted,
   notes, notes2)
 = ROW (EXCLUDED.report_id,
-  EXCLUDED.period, EXCLUDED.report_due, EXCLUDED.reported,
+  EXCLUDED.period, EXCLUDED.due_date, EXCLUDED.reported,
   EXCLUDED.reported_date, EXCLUDED.assessed, EXCLUDED.assessed_date,
   EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.date_first_remind,
   EXCLUDED.assessor, EXCLUDED.email_acknowledgement,
@@ -737,8 +737,8 @@ EOF
 has_table contract_allocations && psql <<EOF
 INSERT INTO contract_reporting(
   "period",
-  rep_type,
-  report_due, reported, reported_date,
+  type,
+  due_date, reported, reported_date,
   assessed, assessed_date,
   exported, exported_date,
   duration,
@@ -755,13 +755,13 @@ FROM "${SCHEMA}".contract_allocations AS s LEFT JOIN contract AS c
   ON c.number=s.contract
 WHERE reporteddate IS NOT NULL OR assesseddate IS NOT NULL OR exporteddate IS NOT NULL
 ORDER BY s.contract, s."period", s.reptype, s.reportdue
-ON CONFLICT (contract_id, contract_number, period, rep_type, report_due) DO UPDATE
+ON CONFLICT (contract_id, contract_number, period, type, due_date) DO UPDATE
 SET (
-  report_due, reported, reported_date, assessed, assessed_date,
+  due_date, reported, reported_date, assessed, assessed_date,
   exported, exported_date, duration,
   contract_id, contract_number)
 = ROW (
-  EXCLUDED.report_due, EXCLUDED.reported, EXCLUDED.reported_date,
+  EXCLUDED.due_date, EXCLUDED.reported, EXCLUDED.reported_date,
   EXCLUDED.assessed, EXCLUDED.assessed_date,
   EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.duration,
   EXCLUDED.contract_id, EXCLUDED.contract_number);
