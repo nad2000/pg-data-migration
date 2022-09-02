@@ -1333,8 +1333,8 @@ AS (VALUES
   ('220407', 'Studies in Religious Traditions (excl. Eastern, Jewish, Christian and Islamic Traditions)', '2204', 'Religion and Religious Studies', '22', 'Philosophy and Religious Studies', 'Philosophy and Religious Studies/Religion and Religious Studies/Studies in Religious Traditions (excl. Eastern, Jewish, Christian and Islamic Traditions)'),
   ('220499', 'Religion and Religious Studies not elsewhere classified', '2204', 'Religion and Religious Studies', '22', 'Philosophy and Religious Studies', 'Philosophy and Religious Studies/Religion and Religious Studies/Religion and Religious Studies not elsewhere classified'),
   ('229999', 'Philosophy and Religious Studies not elsewhere classified', '2299', 'Other Philosophy and Religious Studies', '22', 'Philosophy and Religious Studies', 'Philosophy and Religious Studies/Other Philosophy and Religious Studies/Philosophy and Religious Studies not elsewhere classified'))
-INSERT INTO field_of_research(code, description, group, group_description, division, two_digit_description, definition, is_active)
-SELECT code, description, group, four_digit_description, division, two_digit_description, definition, true FROM d
+INSERT INTO field_of_research(code, description, "group", group_description, division, two_digit_description, definition, is_active)
+SELECT code, description, "group", group_description, division, two_digit_description, definition, true FROM d
 ON CONFLICT DO NOTHING;
 EOF
 
