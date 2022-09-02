@@ -278,13 +278,14 @@ class Qualification(models.Model):
 
 class FieldOfResearch(models.Model):
     code = models.CharField(max_length=6, primary_key=True)
-    description = models.CharField(max_length=120)
-    four_digit_code = models.CharField(max_length=4)
-    four_digit_description = models.CharField(max_length=60)
-    two_digit_code = models.CharField(max_length=2)
-    two_digit_description = models.CharField(max_length=60)
+    description = models.CharField(max_length=120, blank=True, null=True)
+    division = models.CharField(max_length=4)
+    division_description = models.CharField(max_length=60, blank=True, null=True)
     definition = models.CharField(max_length=200, null=True, blank=True)
+    group = models.CharField(max_length=2)
+    group_description = models.CharField(max_length=60, blank=True, null=True)
     rcc = models.CharField(max_length=8, null=True, blank=True)
+    source = models.CharField(max_length=255, blank=True, null=True)
     is_active = models.BooleanField(default=True)
 
     def __str__(self):
@@ -298,10 +299,10 @@ class FieldOfResearch(models.Model):
 class FieldOfStudy(models.Model):
     code = models.CharField(max_length=6, primary_key=True, verbose_name=_("code"))
     description = models.CharField(_("description"), max_length=100)
-    four_digit_code = models.CharField(max_length=4)
-    four_digit_description = models.CharField(max_length=100)
-    two_digit_code = models.CharField(max_length=2)
-    two_digit_description = models.CharField(max_length=60)
+    division = models.CharField(max_length=4)
+    division_description = models.CharField(max_length=100)
+    group = models.CharField(max_length=2)
+    group_description = models.CharField(max_length=60)
     definition = models.CharField(max_length=200, null=True, blank=True)
 
     def __str__(self):
