@@ -15,14 +15,14 @@ EOF
 
 psql <<EOF
 INSERT INTO source(
-	code, is_active, institution,
-	legal_name, alt_name, grid, coordinator_code, address,
-	notes, last_registration, generate_from, generate_to,
-	contract_no, c_year, coordinator_id)
+  code, is_active, institution,
+  legal_name, alt_name, grid, coordinator_code, address,
+  notes, last_registration, generate_from, generate_to,
+  contract_no, c_year, coordinator_id)
 SELECT upper(source), isactive, s.institution,
-	s.legalname, s.altname, s.grid, s.coordinator, s.address,
-	s.notes, s.lastregistration, s.generatefrom, s.generateto,
-	s.contractno, s.cyear, p.id
+  s.legalname, s.altname, s.grid, s.coordinator, s.address,
+  s.notes, s.lastregistration, s.generatefrom, s.generateto,
+  s.contractno, s.cyear, p.id
 FROM "${SCHEMA}".source AS s LEFT JOIN person AS p
 	ON p.code=s.coordinator
 ON CONFLICT (code) DO UPDATE SET
@@ -30,11 +30,22 @@ ON CONFLICT (code) DO UPDATE SET
   legal_name, alt_name, grid, coordinator_code, address,
   notes, last_registration, generate_from, generate_to,
   contract_no, c_year, coordinator_id)
-= ROW
-  (EXCLUDED.is_active, EXCLUDED.institution,
-  EXCLUDED.legal_name, EXCLUDED.alt_name, EXCLUDED.grid, EXCLUDED.coordinator_code, EXCLUDED.address,
-  EXCLUDED.notes, EXCLUDED.last_registration, EXCLUDED.generate_from, EXCLUDED.generate_to,
-  EXCLUDED.contract_no, EXCLUDED.c_year, EXCLUDED.coordinator_id);
+= ROW (
+  COALESCE(source.is_active, EXCLUDED.is_active),
+  COALESCE(source.institution, EXCLUDED.institution),
+  COALESCE(source.legal_name, EXCLUDED.legal_name),
+  COALESCE(source.alt_name, EXCLUDED.alt_name),
+  COALESCE(source.grid, EXCLUDED.grid),
+  COALESCE(source.coordinator_code, EXCLUDED.coordinator_code),
+  COALESCE(source.address, EXCLUDED.address),
+  COALESCE(source.notes, EXCLUDED.notes),
+  COALESCE(source.last_registration, EXCLUDED.last_registration),
+  COALESCE(source.generate_from, EXCLUDED.generate_from),
+  COALESCE(source.generate_to, EXCLUDED.generate_to),
+  COALESCE(source.contract_no, EXCLUDED.contract_no),
+  COALESCE(source.c_year, EXCLUDED.c_year),
+  COALESCE(source.coordinator_id, EXCLUDED.coordinator_id)
+);
 EOF
 fi
 
@@ -58,20 +69,34 @@ SELECT upper(source), isactive, s.institution,
   p.id
 FROM "${SCHEMA}".source_ror AS s LEFT JOIN person AS p
 	ON p.code=s.coordinator
-ON CONFLICT (code) DO UPDATE SET
-  (is_active, institution,
-  legal_name, alt_name, coordinator_code, address, nz_ris_type,
-  city, country,
-  description, website,
+ON CONFLICT (code) DO UPDATE SET (
+  is_active,
+  institution,
+  legal_name,
+  alt_name,
+  coordinator_code,
+  ror,
+  gst,
+  nzbn,
+  charities_registration,
+  address,
+  nz_ris_type,
+  city,
+  country,
+  description,
+  website,
   notes,
   coordinator_id)
-= ROW
-  (COALESCE(source.is_active, EXCLUDED.is_active),
+= ROW (
+  COALESCE(source.is_active, EXCLUDED.is_active),
   COALESCE(source.institution, EXCLUDED.institution),
   COALESCE(source.legal_name, EXCLUDED.legal_name),
   COALESCE(source.alt_name, EXCLUDED.alt_name),
-  EXCLUDED.ror, EXCLUDED.gst, EXCLUDED.nzbn, EXCLUDED.charities_registration,
   COALESCE(source.coordinator_code, EXCLUDED.coordinator_code),
+  EXCLUDED.ror,
+  EXCLUDED.gst,
+  EXCLUDED.nzbn,
+  EXCLUDED.charities_registration,
   COALESCE(source.address, EXCLUDED.address),
   EXCLUDED.nz_ris_type,
   EXCLUDED.city, EXCLUDED.country,
@@ -94,28 +119,35 @@ EOF
 
 psql <<EOF
 INSERT INTO source(
-	code, is_active, institution,
-	legal_name, alt_name, grid, coordinator_code, address,
-	notes, last_registration, generate_from, generate_to,
-	contract_no, c_year, coordinator_id)
+  code, is_active, institution,
+  legal_name, alt_name, grid, coordinator_code, address,
+  notes, last_registration, generate_from, generate_to,
+  contract_no, c_year, coordinator_id)
 SELECT upper(source), false, s.institution,
-	s.institution, s.altname, s.grid, s.coordinator, s.address,
-	s.notes, s.lastregistration, s.generatefrom, s.generateto,
-	s.contractno, s.cyear, p.id
+  s.institution, s.altname, s.grid, s.coordinator, s.address,
+  s.notes, s.lastregistration, s.generatefrom, s.generateto,
+  s.contractno, s.cyear, p.id
 FROM "${SCHEMA}".source_original AS s LEFT JOIN person AS p
 	ON p.code=s.coordinator
   LEFT JOIN source AS d ON d.code=s.source
 WHERE d.id IS NULL
 ON CONFLICT (code) DO UPDATE SET
-	(is_active, institution,
-	legal_name, coordinator_code,
-	last_registration, generate_from, generate_to,
-	contract_no, c_year, coordinator_id)
-= ROW
-	(EXCLUDED.is_active, EXCLUDED.institution,
-	EXCLUDED.legal_name, EXCLUDED.coordinator_code,
-	EXCLUDED.last_registration, EXCLUDED.generate_from, EXCLUDED.generate_to,
-	EXCLUDED.contract_no, EXCLUDED.c_year, EXCLUDED.coordinator_id);
+  (is_active, institution,
+  legal_name, coordinator_code,
+  last_registration, generate_from, generate_to,
+  contract_no, c_year, coordinator_id)
+= ROW (
+  COALESCE(source.is_active, EXCLUDED.is_active),
+  COALESCE(source.institution, EXCLUDED.institution),
+  COALESCE(source.legal_name, EXCLUDED.legal_name),
+  COALESCE(source.coordinator_code, EXCLUDED.coordinator_code),
+  COALESCE(source.last_registration, EXCLUDED.last_registration),
+  COALESCE(source.generate_from, EXCLUDED.generate_from),
+  COALESCE(source.generate_to, EXCLUDED.generate_to),
+  COALESCE(source.contract_no, EXCLUDED.contract_no),
+  COALESCE(source.c_year, EXCLUDED.c_year),
+  COALESCE(source.coordinator_id, EXCLUDED.coordinator_id)
+);
 EOF
 fi
 
@@ -132,14 +164,14 @@ EOF
 
 psql <<EOF
 INSERT INTO source(
-	code, is_active, institution,
-	legal_name, alt_name, grid, coordinator_code, address,
-	notes, last_registration, generate_from, generate_to,
-	contract_no, c_year, coordinator_id)
+  code, is_active, institution,
+  legal_name, alt_name, grid, coordinator_code, address,
+  notes, last_registration, generate_from, generate_to,
+  contract_no, c_year, coordinator_id)
 SELECT uppper(source), false, s.institution,
-	s.institution, s.altname, s.grid, s.coordinator, s.address,
-	s.notes, s.lastregistration, s.generatefrom, s.generateto,
-	s.contractno, s.cyear, p.id
+  s.institution, s.altname, s.grid, s.coordinator, s.address,
+  s.notes, s.lastregistration, s.generatefrom, s.generateto,
+  s.contractno, s.cyear, p.id
 FROM "${SCHEMA}".rdf_source AS s LEFT JOIN person AS p
 	ON p.code=s.coordinator
   LEFT JOIN source AS d ON d.code=s.source

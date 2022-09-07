@@ -534,6 +534,12 @@ ALTER TABLE "${SCHEMA}".teamsplit_merged
   ADD COLUMN IF NOT EXISTS is_postdoc boolean,
   ADD COLUMN IF NOT EXISTS name varchar(255);
 
+UPDATE "${SCHEMA}".teamsplit_merged SET source='LVL' WHERE source='LVL (TO CHANGE)';
+UPDATE "${SCHEMA}".teamsplit_merged SET source='NIW' WHERE source='NIWA';
+UPDATE "${SCHEMA}".teamsplit_merged
+SET source=upper(source)
+WHERE source IS NOT NULL AND source != upper(source);
+
 WITH pp AS (
     SELECT
       s.id,

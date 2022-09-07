@@ -52,6 +52,7 @@ class SourceAdmin(ModelAdmin):
         "code",
         "institution",
         "is_active",
+        "ror"
     )
     autocomplete_fields = ["coordinator"]
     search_fields = ["code", "institution", "legal_name"]
