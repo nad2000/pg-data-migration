@@ -23,7 +23,7 @@ SELECT upper(source), isactive, s.institution,
 	s.legalname, s.altname, s.grid, s.coordinator, s.address,
 	s.notes, s.lastregistration, s.generatefrom, s.generateto,
 	s.contractno, s.cyear, p.id
-FROM fm.source AS s LEFT JOIN person AS p
+FROM "${SCHEMA}".source AS s LEFT JOIN person AS p
 	ON p.code=s.coordinator
 ON CONFLICT (code) DO UPDATE SET
   (is_active, institution,
@@ -37,6 +37,49 @@ ON CONFLICT (code) DO UPDATE SET
   EXCLUDED.contract_no, EXCLUDED.c_year, EXCLUDED.coordinator_id);
 EOF
 fi
+
+has_table source_ror && psql <<EOF
+INSERT INTO source(
+  code, is_active, institution,
+  legal_name, alt_name,
+  ror, gst, nzbn, charities_registration,
+  coordinator_code, address, nz_ris_type,
+  city, country,
+  description, website,
+  notes,
+  coordinator_id)
+SELECT upper(source), isactive, s.institution,
+  s.legalname, s.altname,
+  s.ror, s.gst, s.nzbn, s.charitiesregistration,
+  s.coordinator, s.address, s.nzristype,
+  s.city, s.countryiso,
+  s.description, s.website,
+  s.notes,
+  p.id
+FROM "${SCHEMA}".source_ror AS s LEFT JOIN person AS p
+	ON p.code=s.coordinator
+ON CONFLICT (code) DO UPDATE SET
+  (is_active, institution,
+  legal_name, alt_name, coordinator_code, address, nz_ris_type,
+  city, country,
+  description, website,
+  notes,
+  coordinator_id)
+= ROW
+  (COALESCE(source.is_active, EXCLUDED.is_active),
+  COALESCE(source.institution, EXCLUDED.institution),
+  COALESCE(source.legal_name, EXCLUDED.legal_name),
+  COALESCE(source.alt_name, EXCLUDED.alt_name),
+  EXCLUDED.ror, EXCLUDED.gst, EXCLUDED.nzbn, EXCLUDED.charities_registration,
+  COALESCE(source.coordinator_code, EXCLUDED.coordinator_code),
+  COALESCE(source.address, EXCLUDED.address),
+  EXCLUDED.nz_ris_type,
+  EXCLUDED.city, EXCLUDED.country,
+  EXCLUDED.description, EXCLUDED.website,
+  COALESCE(source.notes, EXCLUDED.notes),
+  COALESCE(source.coordinator_id, EXCLUDED.coordinator_id)
+);
+EOF
 
 if has_table source_original ; then
 psql <<EOF

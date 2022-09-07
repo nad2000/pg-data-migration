@@ -383,6 +383,10 @@ class Source(models.Model):
     legal_name = models.CharField(max_length=255, blank=True, null=True)
     alt_name = models.CharField(max_length=100, blank=True, null=True)
     grid = models.CharField(max_length=15, blank=True, null=True)
+    ror = models.CharField(max_length=25, blank=True, null=True)
+    gst = models.CharField(max_length=11, blank=True, null=True)
+    nzbn = models.CharField(max_length=13, blank=True, null=True)
+    charities_registration = models.CharField(max_length=7, blank=True, null=True)
     coordinator = models.ForeignKey(
         "Person",
         on_delete=models.CASCADE,
@@ -391,7 +395,19 @@ class Source(models.Model):
         related_name="coordinator_for_sources",
     )
     coordinator_code = models.CharField(max_length=8, blank=True, null=True)
+    nz_ris_type = models.CharField(max_length=4, blank=True, null=True)
     address = models.TextField(blank=True, null=True)
+    city = models.CharField(max_length=255, blank=True, null=True)
+    country = models.ForeignKey(
+        Country,
+        db_column="country",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="+",
+    )
+    website = models.CharField(max_length=255, blank=True, null=True)
+    description = models.TextField(blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
     last_registration = models.IntegerField(blank=True, null=True)
     generate_from = models.IntegerField(blank=True, null=True)
@@ -406,6 +422,15 @@ class Source(models.Model):
 
     class Meta:
         db_table = "source"
+
+
+class SourceRor(models.Model):
+    notes = models.TextField(blank=True, null=True)
+
+    class Meta:
+        managed = False
+        db_table = 'source_ror'
+
 
 
 class PersonIdentifierType(models.Model):

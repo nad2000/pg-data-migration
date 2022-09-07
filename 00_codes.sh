@@ -1773,3 +1773,11 @@ INSERT INTO career_stage (code, description, definition) VALUES
   ('R9', 'Not Applicable', 'Non-Researchers')
 ON CONFLICT (code) DO NOTHING;
 EOF
+
+has_table source_ror && psql <<EOF
+INSERT INTO country (code, code3, name)
+SELECT DISTINCT countryiso, '?'||countryiso, countryiso
+FROM "${SCHEMA}".source_ror
+WHERE countryiso IS NOT NULL
+ON CONFLICT (code) DO NOTHING;
+EOF
