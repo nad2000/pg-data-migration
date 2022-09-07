@@ -15,11 +15,27 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("contenttypes", "0002_remove_content_type_name"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
+        ("contenttypes", "0002_remove_content_type_name"),
     ]
 
     operations = [
+        migrations.CreateModel(
+            name="SourceRor",
+            fields=[
+                (
+                    "id",
+                    models.AutoField(
+                        auto_created=True, primary_key=True, serialize=False, verbose_name="ID"
+                    ),
+                ),
+                ("notes", models.TextField(blank=True, null=True)),
+            ],
+            options={
+                "db_table": "source_ror",
+                "managed": False,
+            },
+        ),
         migrations.CreateModel(
             name="Affiliation",
             fields=[
@@ -922,8 +938,16 @@ class Migration(migrations.Migration):
                 ("legal_name", models.CharField(blank=True, max_length=255, null=True)),
                 ("alt_name", models.CharField(blank=True, max_length=100, null=True)),
                 ("grid", models.CharField(blank=True, max_length=15, null=True)),
+                ("ror", models.CharField(blank=True, max_length=25, null=True)),
+                ("gst", models.CharField(blank=True, max_length=11, null=True)),
+                ("nzbn", models.CharField(blank=True, max_length=13, null=True)),
+                ("charities_registration", models.CharField(blank=True, max_length=7, null=True)),
                 ("coordinator_code", models.CharField(blank=True, max_length=8, null=True)),
+                ("nz_ris_type", models.CharField(blank=True, max_length=4, null=True)),
                 ("address", models.TextField(blank=True, null=True)),
+                ("city", models.CharField(blank=True, max_length=255, null=True)),
+                ("website", models.CharField(blank=True, max_length=255, null=True)),
+                ("description", models.TextField(blank=True, null=True)),
                 ("notes", models.TextField(blank=True, null=True)),
                 ("last_registration", models.IntegerField(blank=True, null=True)),
                 ("generate_from", models.IntegerField(blank=True, null=True)),
@@ -940,6 +964,17 @@ class Migration(migrations.Migration):
                         on_delete=django.db.models.deletion.CASCADE,
                         related_name="coordinator_for_sources",
                         to="stage.person",
+                    ),
+                ),
+                (
+                    "country",
+                    models.ForeignKey(
+                        blank=True,
+                        db_column="country",
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="+",
+                        to="stage.country",
                     ),
                 ),
             ],

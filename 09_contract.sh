@@ -129,7 +129,7 @@ SET year=('19'||split_part(proposal, '-', 2))::integer
 WHERE proposal IS NOT NULL AND year IS NULL AND  trim(proposal) != '' AND proposal ~ '-[89][0-9]-';
 EOF
 
-psql <<EOF
+has_table contract && psql <<EOF
 ALTER TABLE "${SCHEMA}".contract
   ADD COLUMN IF NOT EXISTS duration integer default NULL,
   ADD COLUMN IF NOT EXISTS finreceived boolean default NULL,
@@ -188,9 +188,7 @@ ALTER TABLE "${SCHEMA}".contracts_withdrawn
   ADD COLUMN IF NOT EXISTS totalamount integer default NULL,
   ADD COLUMN IF NOT EXISTS currency integer default NULL,
   ADD COLUMN IF NOT EXISTS actualamount integer default NULL;
-EOF
 
-psql <<EOF
 WITH s AS  (
   SELECT
     -1 AS precedence,
@@ -402,16 +400,16 @@ FROM contract AS s LEFT JOIN contract_history AS d ON d.id=s.id AND d.history_ty
 WHERE d.history_id IS NULL;
 EOF
 
-psql <<EOF
+has_table contract_logs && psql <<EOF
 INSERT INTO contract_history(
-	id,
-        -- state,
-        "number", proposal_number, project_title, mf_round_yr,
-	duration, notes, year, completed_on, category,
-	keyword_list, abstract, url, fin_received,
-	fin_supp, code, coordinator_id, fund_id, principal_id, proposal_id, source_id,
-	--
-	history_change_reason, history_date, history_type)
+  id,
+  -- state,
+  "number", proposal_number, project_title, mf_round_yr,
+  duration, notes, year, completed_on, category,
+  keyword_list, abstract, url, fin_received,
+  fin_supp, code, coordinator_id, fund_id, principal_id, proposal_id, source_id,
+  --
+  history_change_reason, history_date, history_type)
 SELECT
   s.id,
   -- s.state,
@@ -425,10 +423,9 @@ SELECT
 , '~'
 FROM "${SCHEMA}".contract_logs AS cl
 JOIN contract AS s ON s.number=cl.contract
-LEFT JOIN contract_history AS d ON
-	d.id=s.id
-	AND d.history_type='~'
-	AND d.history_date=cl.logdate
+LEFT JOIN contract_history AS d ON d.id=s.id
+  AND d.history_type='~'
+  AND d.history_date=cl.logdate
 WHERE d.history_id IS NULL;
 EOF
 
@@ -823,7 +820,7 @@ WHERE contract.proposal_id IS NULL
   AND p.number=contract.proposal_number;
 EOF
 
-psql <<EOF
+has_table contract_logs && psql <<EOF
 INSERT INTO contract_log(
   contract_id, contract_number, note, logged_on)
 SELECT

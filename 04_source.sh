@@ -31,7 +31,7 @@ ON CONFLICT (code) DO UPDATE SET
   notes, last_registration, generate_from, generate_to,
   contract_no, c_year, coordinator_id)
 = ROW (
-  COALESCE(source.is_active, EXCLUDED.is_active),
+  source.is_active OR EXCLUDED.is_active,
   COALESCE(source.institution, EXCLUDED.institution),
   COALESCE(source.legal_name, EXCLUDED.legal_name),
   COALESCE(source.alt_name, EXCLUDED.alt_name),
@@ -88,7 +88,7 @@ ON CONFLICT (code) DO UPDATE SET (
   notes,
   coordinator_id)
 = ROW (
-  COALESCE(source.is_active, EXCLUDED.is_active),
+  source.is_active OR EXCLUDED.is_active,
   COALESCE(source.institution, EXCLUDED.institution),
   COALESCE(source.legal_name, EXCLUDED.legal_name),
   COALESCE(source.alt_name, EXCLUDED.alt_name),
@@ -137,7 +137,7 @@ ON CONFLICT (code) DO UPDATE SET
   last_registration, generate_from, generate_to,
   contract_no, c_year, coordinator_id)
 = ROW (
-  COALESCE(source.is_active, EXCLUDED.is_active),
+  source.is_active OR EXCLUDED.is_active,
   COALESCE(source.institution, EXCLUDED.institution),
   COALESCE(source.legal_name, EXCLUDED.legal_name),
   COALESCE(source.coordinator_code, EXCLUDED.coordinator_code),
