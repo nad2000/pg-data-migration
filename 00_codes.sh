@@ -1781,3 +1781,40 @@ FROM "${SCHEMA}".source_ror
 WHERE countryiso IS NOT NULL
 ON CONFLICT (code) DO NOTHING;
 EOF
+
+psql <<EOF
+INSERT INTO field_of_research(
+  code,
+  division,
+  "group",
+  rcc,
+  description,
+  definition,
+  source,
+  is_active)
+SELECT DISTINCT ON (s.code)
+  s.code,
+  left(s.code, 4),
+  left(s.code, 2),
+  s.rcc,
+  s.description,
+  s.description,
+  s.source,
+  (s.source='ANZSRC2020 FOR' OR s.source='ANZSRC2008 FOR') AS is_active
+FROM rcc AS s LEFT JOIN field_of_research AS d ON d.code=s.code AND d.rcc=s.rcc AND d.source=s.source
+WHERE d.code IS NULL
+ORDER BY s.code
+ON CONFLICT(code) DO UPDATE SET (
+  rcc,
+  description,
+  definition,
+  source,
+  is_active
+) = ROW (
+  COALESCE(EXCLUDED.rcc, field_of_research.rcc),
+  COALESCE(field_of_research.description, EXCLUDED.description),
+  COALESCE(field_of_research.definition, EXCLUDED.definition),
+  COALESCE(field_of_research.source, EXCLUDED.source),
+  field_of_research.is_active OR EXCLUDED.is_active
+);
+EOF

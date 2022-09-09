@@ -10,6 +10,10 @@ ALTER TABLE  "${SCHEMA}"."${table}"
 ALTER COLUMN contract TYPE varchar(20);
 
 UPDATE "${SCHEMA}"."${table}"
+SET contract=replace(contract, 'NIWA', 'NIW')
+WHERE contract ~ 'NIWA';
+
+UPDATE "${SCHEMA}"."${table}"
 SET contract='${DEFAULT_FUND3}-'||contract
 WHERE NOT contract ~ '^${DEFAULT_FUND3}-%' AND NOT contract ~ '-';
 
@@ -533,6 +537,7 @@ ALTER TABLE "${SCHEMA}".teamsplit_merged
 
 UPDATE "${SCHEMA}".teamsplit_merged SET source='LVL' WHERE source='LVL (TO CHANGE)';
 UPDATE "${SCHEMA}".teamsplit_merged SET source='NIW' WHERE source='NIWA';
+UPDATE "${SCHEMA}".teamsplit_merged SET source='VUW' WHERE source='UVUW';
 UPDATE "${SCHEMA}".teamsplit_merged
 SET source=upper(source)
 WHERE source IS NOT NULL AND source != upper(source);

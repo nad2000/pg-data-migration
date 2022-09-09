@@ -246,11 +246,17 @@ class PersonAdmin(ModelAdmin):
         view_on_site = False
         classes = ["collapse"]
 
+    class ForInline(admin.TabularInline):
+        model = models.PersonFor
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
     inlines = [
         PersonAddressInline,
         PersonContactNumberInline,
         PersonEmailAddressInline,
-        RccInline,
+        ForInline,
         EthnicityInline,
         CommitteeInline,
         PersonIdentifierInline,

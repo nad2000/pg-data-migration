@@ -243,6 +243,10 @@ FROM person AS p
   LEFT JOIN person_rcc AS d ON d.person_id=p.id AND d.rcc_id=r.id
 WHERE d.id IS NULL
 ORDER BY 1, 2;
+
+INSERT INTO person_for(person_id, code)
+SELECT s.person_id, r.code FROM person_rcc AS s JOIN rcc AS r ON  r.id=s.rcc_id
+ON CONFLICT DO NOTHING;
 EOF
 
 has_table people-ethnicity &&  psql <<EOF

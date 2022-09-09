@@ -226,6 +226,23 @@ class PersonRcc(models.Model):
         verbose_name_plural = "person RCCs"
 
 
+class PersonFor(models.Model):
+    person = models.ForeignKey("Person", on_delete=models.CASCADE)
+    code = models.ForeignKey(
+        "FieldOfResearch", db_column="code", on_delete=models.CASCADE, verbose_name="FOR"
+    )
+
+    def __str__(self):
+        return self.code
+
+    class Meta:
+        # auto_created = True
+        db_table = "person_for"
+        unique_together = (("person", "code"),)
+        verbose_name = "person FOR"
+        verbose_name_plural = "person FORs"
+
+
 class PersonEthnicity(models.Model):
     person = models.ForeignKey("Person", on_delete=models.CASCADE)
     ethnicity = models.ForeignKey("Ethnicity", on_delete=models.CASCADE, db_column="ethnicity")
@@ -277,11 +294,11 @@ class Qualification(models.Model):
 
 
 class FieldOfResearch(models.Model):
-    code = models.CharField(max_length=6, primary_key=True)
+    code = models.CharField(max_length=6, primary_key=True, verbose_name="field")
     description = models.CharField(max_length=120, blank=True, null=True)
+    definition = models.CharField(max_length=200, null=True, blank=True)
     division = models.CharField(max_length=4)
     division_description = models.CharField(max_length=60, blank=True, null=True)
-    definition = models.CharField(max_length=200, null=True, blank=True)
     group = models.CharField(max_length=2)
     group_description = models.CharField(max_length=60, blank=True, null=True)
     rcc = models.CharField(max_length=8, null=True, blank=True)
@@ -297,13 +314,14 @@ class FieldOfResearch(models.Model):
 
 
 class FieldOfStudy(models.Model):
-    code = models.CharField(max_length=6, primary_key=True, verbose_name=_("code"))
+    code = FixedCharField(max_length=6, primary_key=True, verbose_name=_("code"))
     description = models.CharField(_("description"), max_length=100)
-    division = models.CharField(max_length=4)
+    division = FixedCharField(max_length=4)
     division_description = models.CharField(max_length=100)
-    group = models.CharField(max_length=2)
-    group_description = models.CharField(max_length=60)
+    group = FixedCharField(max_length=2)
+    group_description = models.CharField(max_length=100)
     definition = models.CharField(max_length=200, null=True, blank=True)
+    source = models.CharField(max_length=255, blank=True, null=True)
 
     def __str__(self):
         return self.description
@@ -377,7 +395,7 @@ class Recognition(models.Model):
 
 
 class Source(models.Model):
-    code = models.CharField(unique=True, max_length=15)
+    code = FixedCharField(unique=True, max_length=3)
     is_active = models.BooleanField()
     institution = models.CharField(max_length=255, blank=True, null=True)
     legal_name = models.CharField(max_length=255, blank=True, null=True)
@@ -429,8 +447,7 @@ class SourceRor(models.Model):
 
     class Meta:
         managed = False
-        db_table = 'source_ror'
-
+        db_table = "source_ror"
 
 
 class PersonIdentifierType(models.Model):
@@ -636,6 +653,7 @@ class Person(models.Model):
     ref_update_request = models.BooleanField(null=True, blank=True)
     date_update_request = models.DateField(blank=True, null=True)
     rccs = models.ManyToManyField("Rcc", through=PersonRcc, verbose_name="RCCs")
+    fors = models.ManyToManyField("FieldOfResearch", through=PersonFor, verbose_name="FORs")
     ethnicities = models.ManyToManyField("Ethnicity", through=PersonEthnicity)
     iwies = models.ManyToManyField(Iwi, through=PersonIwi)
 
@@ -975,6 +993,22 @@ class ProposalRcc(models.Model):
         verbose_name_plural = "proposal RCCs"
 
 
+class ProposalFor(models.Model):
+
+    proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
+    code = models.ForeignKey(
+        FieldOfResearch, on_delete=models.CASCADE, db_column="code", verbose_name="FOR"
+    )
+    share = models.IntegerField(null=True, blank=True, default=None)
+
+    class Meta:
+        # auto_created = True
+        db_table = "proposal_for"
+        unique_together = (("proposal", "code"),)
+        verbose_name = "proposal FOR"
+        verbose_name_plural = "proposal FORs"
+
+
 class ProposalToa(models.Model):
 
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
@@ -1041,6 +1075,13 @@ class Proposal(ProposalMixin, models.Model):
     # rcc = models.FloatField(blank=True, null=True)
     rccs = models.ManyToManyField(
         Rcc, blank=True, through=ProposalRcc, related_name="proposals", verbose_name="RCCs"
+    )
+    fors = models.ManyToManyField(
+        FieldOfResearch,
+        blank=True,
+        through=ProposalFor,
+        related_name="proposals",
+        verbose_name="FORs",
     )
     seos = models.ManyToManyField(
         Seo, blank=True, through=ProposalSeo, related_name="proposals", verbose_name="SEOs"
@@ -1343,6 +1384,12 @@ class Contract(ContractMixin, models.Model):
     rccs = models.ManyToManyField(
         Rcc, blank=True, db_table="contract_rcc", related_name="contracts"
     )
+    fors = models.ManyToManyField(
+        FieldOfResearch,
+        blank=True,
+        related_name="contracts",
+        through="ContractFor",
+    )
     seos = models.ManyToManyField(
         Seo, blank=True, db_table="contract_seo", related_name="contracts", verbose_name="SEOs"
     )
@@ -1378,6 +1425,24 @@ class Contract(ContractMixin, models.Model):
 
     class Meta:
         db_table = "contract"
+
+
+class ContractFor(models.Model):
+
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
+    code = models.ForeignKey(
+        "FieldOfResearch", db_column="code", on_delete=models.CASCADE, verbose_name="FOR"
+    )
+
+    def __str__(self):
+        return self.code
+
+    class Meta:
+        # auto_created = True
+        db_table = "contract_for"
+        unique_together = (("contract", "code"),)
+        verbose_name = "contract FOR"
+        verbose_name_plural = "contract FORs"
 
 
 simple_history.register(
