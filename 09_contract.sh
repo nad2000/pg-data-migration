@@ -891,3 +891,13 @@ LEFT JOIN contract_team AS d
   ON d.contract_number=c.number AND d.person_code=c.coordinator_code AND d."role"='SU'
 WHERE (c.coordinator_id IS NOT NULL OR c.coordinator_code IS NOT NULL) AND d.id IS NULL;
 EOF
+
+has_table rcc_contract && psql <<EOF
+INSERT INTO contract_rcc(contract_id, rcc_id)
+SELECT DISTINCT c.id, r.id
+FROM "${SCHEMA}".rcc_contract AS s
+  JOIN contract AS c ON c.number=s.contract
+  JOIN rcc AS r ON r.rcc=s.rcc
+  LEFT JOIN contract_rcc AS d ON d.rcc_id=r.id AND d.contract_id=c.id
+WHERE d.id IS NULL;
+EOF

@@ -233,7 +233,7 @@ class PersonFor(models.Model):
     )
 
     def __str__(self):
-        return self.code
+        return self.code_id
 
     class Meta:
         # auto_created = True
@@ -286,7 +286,7 @@ class Qualification(models.Model):
     )
 
     def __str__(self):
-        return self.description
+        return self.description or self.code
 
     class Meta:
         db_table = "qualification"
@@ -302,12 +302,15 @@ class FieldOfResearch(models.Model):
     division_description = models.CharField(max_length=60, blank=True, null=True)
     group = models.CharField(max_length=2)
     group_description = models.CharField(max_length=60, blank=True, null=True)
-    rcc = models.CharField(max_length=8, null=True, blank=True)
+    rcc_code = models.CharField(max_length=8, null=True, blank=True, db_column="rcc")
+    rcc = models.OneToOneField(
+        "Rcc", on_delete=models.CASCADE, verbose_name="RCC", null=True, blank=True
+    )
     source = models.CharField(max_length=255, blank=True, null=True)
     is_active = models.BooleanField(default=True)
 
     def __str__(self):
-        return self.description
+        return self.description or self.code
 
     class Meta:
         db_table = "field_of_research"
@@ -1002,6 +1005,9 @@ class ProposalFor(models.Model):
     )
     share = models.IntegerField(null=True, blank=True, default=None)
 
+    def __str__(self):
+        return self.code_id
+
     class Meta:
         # auto_created = True
         db_table = "proposal_for"
@@ -1436,7 +1442,7 @@ class ContractFor(models.Model):
     )
 
     def __str__(self):
-        return self.code
+        return self.code_id
 
     class Meta:
         # auto_created = True

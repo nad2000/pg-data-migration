@@ -593,6 +593,7 @@ class ContractAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
         extra = 0
         view_on_site = False
         autocomplete_fields = ["person", "country"]
+        exclude = ["contract_number"]
         classes = ["collapse"]
 
     class ReportingInline(admin.StackedInline):
@@ -646,7 +647,15 @@ class ContractAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
         readonly_fields = ["contract_number"]
         classes = ["collapse"]
 
+    class ForInline(admin.TabularInline):
+        model = models.ContractFor
+        extra = 0
+        view_on_site = False
+        autocomplete_fields = ["code"]
+        classes = ["collapse"]
+
     inlines = [
+        ForInline,
         TeamInline,
         AllocationInline,
         PanelAllocationInline,

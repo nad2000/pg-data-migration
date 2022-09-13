@@ -15,8 +15,8 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("contenttypes", "0002_remove_content_type_name"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
+        ("contenttypes", "0002_remove_content_type_name"),
     ]
 
     operations = [
@@ -255,7 +255,10 @@ class Migration(migrations.Migration):
                 ("division_description", models.CharField(blank=True, max_length=60, null=True)),
                 ("group", models.CharField(max_length=2)),
                 ("group_description", models.CharField(blank=True, max_length=60, null=True)),
-                ("rcc", models.CharField(blank=True, max_length=8, null=True)),
+                (
+                    "rcc_code",
+                    models.CharField(blank=True, db_column="rcc", max_length=8, null=True),
+                ),
                 ("source", models.CharField(blank=True, max_length=255, null=True)),
                 ("is_active", models.BooleanField(default=True)),
             ],
@@ -2540,6 +2543,17 @@ class Migration(migrations.Migration):
                 "db_table": "fund_type",
                 "unique_together": {("category", "grant")},
             },
+        ),
+        migrations.AddField(
+            model_name="fieldofresearch",
+            name="rcc",
+            field=models.OneToOneField(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.CASCADE,
+                to="stage.rcc",
+                verbose_name="RCC",
+            ),
         ),
         migrations.CreateModel(
             name="CoordinatorRoleFund",

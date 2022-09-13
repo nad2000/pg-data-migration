@@ -3765,6 +3765,7 @@ INSERT INTO field_of_research(
   division,
   "group",
   rcc,
+  rcc_id,
   description,
   definition,
   source,
@@ -3777,7 +3778,8 @@ SELECT DISTINCT ON (s.code)
   END AS version,
   left(s.code, 4),
   left(s.code, 2),
-  s.rcc,
+  s.rcc AS rcc,
+  s.id AS rcc_id,
   s.description,
   s.description,
   s.source,
@@ -3788,6 +3790,7 @@ ORDER BY s.code
 ON CONFLICT(code) DO UPDATE SET (
   version,
   rcc,
+  rcc_id,
   description,
   definition,
   source,
@@ -3795,6 +3798,7 @@ ON CONFLICT(code) DO UPDATE SET (
 ) = ROW (
   COALESCE(field_of_research.version, EXCLUDED.version),
   COALESCE(EXCLUDED.rcc, field_of_research.rcc),
+  COALESCE(EXCLUDED.rcc_id, field_of_research.rcc_id),
   COALESCE(field_of_research.description, EXCLUDED.description),
   COALESCE(field_of_research.definition, EXCLUDED.definition),
   COALESCE(field_of_research.source, EXCLUDED.source),
