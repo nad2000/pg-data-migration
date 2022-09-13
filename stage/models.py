@@ -295,6 +295,7 @@ class Qualification(models.Model):
 
 class FieldOfResearch(models.Model):
     code = models.CharField(max_length=6, primary_key=True, verbose_name="field")
+    version = models.CharField(max_length=10, blank=True, null=True)
     description = models.CharField(max_length=120, blank=True, null=True)
     definition = models.CharField(max_length=200, null=True, blank=True)
     division = models.CharField(max_length=4)
