@@ -240,14 +240,15 @@ class PersonAdmin(ModelAdmin):
         view_on_site = False
         classes = ["collapse"]
 
-    class RccInline(admin.TabularInline):
-        model = models.PersonRcc
-        extra = 0
-        view_on_site = False
-        classes = ["collapse"]
+    # class RccInline(admin.TabularInline):
+    #     model = models.PersonRcc
+    #     extra = 0
+    #     view_on_site = False
+    #     classes = ["collapse"]
 
     class ForInline(admin.TabularInline):
         model = models.PersonFor
+        autocomplete_fields = ["code"]
         extra = 0
         view_on_site = False
         classes = ["collapse"]
@@ -464,9 +465,9 @@ class ProposalAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
         view_on_site = False
         exclude = ["state"]
 
-    class RccInline(admin.TabularInline):
-        model = models.ProposalRcc
-        autocomplete_fields = ["rcc"]
+    class ForInline(admin.TabularInline):
+        model = models.ProposalFor
+        autocomplete_fields = ["code"]
         extra = 0
         view_on_site = False
         classes = ["collapse"]
@@ -484,7 +485,7 @@ class ProposalAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
         view_on_site = False
         classes = ["collapse"]
 
-    inlines = [TeamInline, FundsRequestedInline, ToaInline, SeoInline, RccInline]
+    inlines = [TeamInline, FundsRequestedInline, ToaInline, SeoInline, ForInline]
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)
