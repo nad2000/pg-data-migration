@@ -150,11 +150,19 @@ SET "share"=EXCLUDED."share"
 WHERE EXCLUDED."share" IS NOT NULL;
 EOF
 
+echo '***** %_for ... ****'
 psql  <<EOF
 INSERT INTO contract_for(contract_id, code)
 SELECT DISTINCT s.contract_id, f.code
 FROM contract_rcc AS s
 JOIN field_of_research AS f ON f.rcc_id=s.rcc_id
 LEFT JOIN contract_for AS d ON d.code=f.code AND d.contract_id=s.contract_id
+WHERE d.id IS NULL;
+
+INSERT INTO proposal_for(proposal_id, share, code)
+SELECT DISTINCT s.proposal_id, s.share, f.code
+FROM proposal_rcc AS s
+JOIN field_of_research AS f ON f.rcc_id=s.rcc_id
+LEFT JOIN proposal_for AS d ON d.code=f.code AND d.proposal_id=s.proposal_id
 WHERE d.id IS NULL;
 EOF
