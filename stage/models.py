@@ -2,6 +2,7 @@ import re
 
 import simple_history
 from django.contrib import admin
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -17,6 +18,7 @@ from taggit.managers import TaggableManager
 from taggit.models import GenericTaggedItemBase, TagBase, TaggedItemBase
 
 ORCID_ID_REGEX = re.compile(r"^([X\d]{4}-?){3}[X\d]{4}$")
+User = get_user_model()
 
 
 def validate_orcid_id(value):
@@ -1598,11 +1600,36 @@ class ContractVisit(models.Model):
         db_table = "contract_visit"
 
 
+def default_user():
+    if (
+        (c := simple_history.models.HistoricalRecords.context)
+        and (r := getattr(c, "request", None))
+        and (u := r.user)
+    ):
+        return u
+
+
 class ContractLog(models.Model):
+    STATUS = Choices("new", "draft", "active", "archived", "resolved")
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE, blank=True, null=True)
     contract_number = models.CharField(max_length=40, blank=True, null=True)
-    logged_on = models.DateField(blank=True, null=True)
-    note = models.CharField(max_length=250, blank=True, null=True)
+    logged_on = models.DateField(blank=True, null=True, auto_now_add=True)
+    logged_by = models.ForeignKey(
+        User,
+        blank=True,
+        null=True,
+        related_name="+",
+        on_delete=models.PROTECT,
+        default=default_user,
+    )
+    note = models.TextField(max_length=250, blank=True, null=True)
+    due_date = models.DateField(blank=True, null=True)
+    state = StatusField(default="new")
+
+    def save(self, *args, **kwargs):
+        if not self.logged_by:
+            self.logged_by = default_user
+        return super().save(*args, **kwargs)
 
     class Meta:
         db_table = "contract_log"

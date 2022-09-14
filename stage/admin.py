@@ -645,7 +645,8 @@ class ContractAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
         extra = 0
         view_on_site = False
         # autocomplete_fields = ["from_country", "to_country"]
-        readonly_fields = ["contract_number"]
+        readonly_fields = ["contract_number", "logged_by", "logged_on"]
+        exclude = ["contract_number"]
         classes = ["collapse"]
 
     class ForInline(admin.TabularInline):

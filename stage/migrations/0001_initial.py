@@ -15,8 +15,8 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
         ("contenttypes", "0002_remove_content_type_name"),
+        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
     operations = [
@@ -2674,8 +2674,24 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("contract_number", models.CharField(blank=True, max_length=40, null=True)),
-                ("logged_on", models.DateField(blank=True, null=True)),
-                ("note", models.CharField(blank=True, max_length=250, null=True)),
+                ("logged_on", models.DateField(auto_now_add=True, null=True)),
+                ("note", models.TextField(blank=True, max_length=250, null=True)),
+                ("due_date", models.DateField(blank=True, null=True)),
+                (
+                    "state",
+                    model_utils.fields.StatusField(
+                        choices=[
+                            ("new", "new"),
+                            ("draft", "draft"),
+                            ("active", "active"),
+                            ("archived", "archived"),
+                            ("resolved", "resolved"),
+                        ],
+                        default="new",
+                        max_length=100,
+                        no_check_for_status=True,
+                    ),
+                ),
                 (
                     "contract",
                     models.ForeignKey(
@@ -2683,6 +2699,17 @@ class Migration(migrations.Migration):
                         null=True,
                         on_delete=django.db.models.deletion.CASCADE,
                         to="stage.contract",
+                    ),
+                ),
+                (
+                    "logged_by",
+                    models.ForeignKey(
+                        blank=True,
+                        default=stage.models.default_user,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
                     ),
                 ),
             ],

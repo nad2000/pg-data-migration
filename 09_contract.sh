@@ -827,9 +827,9 @@ EOF
 
 has_table contract_logs && psql <<EOF
 INSERT INTO contract_log(
-  contract_id, contract_number, note, logged_on)
+  contract_id, contract_number, note, logged_on, state)
 SELECT
-  c.id, s.contract, s.lognote, s.logdate
+  c.id, s.contract, s.lognote, s.logdate, 'new'
 FROM "${SCHEMA}".contract_logs AS s
 LEFT JOIN contract AS c ON c.number=s.contract
 LEFT JOIN contract_log AS d ON
