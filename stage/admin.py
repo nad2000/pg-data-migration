@@ -380,7 +380,7 @@ class ProposalAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
         # "principal",
         "category",
         "fund",
-        "quartile",
+        # "quartile",
     )
     list_filter = ("active", ("fund", admin.RelatedOnlyFieldListFilter), "state")
     filter_horizontal = ["panels", "rccs"]
@@ -428,7 +428,7 @@ class ProposalAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
                     ("fund_type", "fund"),
                     "abstract",
                     "summary",
-                    "quartile",
+                    # "quartile",
                     "part_time",
                     "return_to_nz",
                     "is_employed",
