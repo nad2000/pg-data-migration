@@ -333,7 +333,7 @@ class FundAdmin(ModelAdmin):
 class PanelAdmin(ModelAdmin):
     show_close_button = True
     list_display = ("code", "state", "description", "is_active", "fund")
-    list_filter = ("state",)
+    list_filter = (("fund", admin.RelatedOnlyFieldListFilter), "state",)
     search_fields = ["code", "description"]
     fields = (("state", "is_active"), "code", "description", "fund")
     readonly_fields = ("is_active",)
@@ -343,6 +343,10 @@ class PanelAdmin(ModelAdmin):
 
     is_active.boolean = True
     is_active.short_description = "Is active?"
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.select_related("fund")
 
     class PanellistInline(admin.StackedInline):
         extra = 0
@@ -378,7 +382,7 @@ class ProposalAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
         "fund",
         "quartile",
     )
-    list_filter = ("active", "fund", "state")
+    list_filter = ("active", ("fund", admin.RelatedOnlyFieldListFilter), "state")
     filter_horizontal = ["panels", "rccs"]
     autocomplete_fields = [
         "principal",
@@ -515,7 +519,7 @@ class ContractAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
         "fund",
         "state",
     )
-    list_filter = ("fund", "state")
+    list_filter = (("fund", admin.RelatedOnlyFieldListFilter), "state")
     search_fields = ["number", "project_title"]
     autocomplete_fields = [
         "principal",
