@@ -1115,7 +1115,7 @@ class Proposal(ProposalMixin, models.Model):
     summary = models.TextField(blank=True, null=True)
     abstract = models.TextField(blank=True, null=True)
 
-    quartile = models.CharField(max_length=50, blank=True, null=True)
+    # quartile = models.CharField(max_length=50, blank=True, null=True)
     vms = models.ManyToManyField(
         VisionMatauranga,
         blank=True,
