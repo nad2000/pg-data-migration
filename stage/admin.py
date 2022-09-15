@@ -208,6 +208,7 @@ class PersonAdmin(ModelAdmin):
         extra = 0
         view_on_site = False
         classes = ["collapse"]
+        exclude = ["person_code"]
         readonly_fields = ["institution"]
 
     class PersonAddressInline(admin.StackedInline):
