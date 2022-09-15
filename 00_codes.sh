@@ -92,6 +92,7 @@ WHERE status IS NOT NULL
 ON CONFLICT (code) DO NOTHING
 EOF
 
+echo '**** Load v1 FoR **********************************************************************'
 psql <<EOF
 WITH d(code, description, division, division_description, "group", group_description, definition)
 AS (VALUES
@@ -1338,6 +1339,7 @@ SELECT code, '1.0.0' AS version, description, "group", group_description, divisi
 ON CONFLICT DO NOTHING;
 EOF
 
+echo '**** Load v2 FoR **********************************************************************'
 psql <<EOF
 WITH d(code, description, definition, "group", group_description, division, division_description)
 AS (VALUES

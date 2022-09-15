@@ -298,12 +298,12 @@ class Qualification(models.Model):
 class FieldOfResearch(models.Model):
     code = models.CharField(max_length=6, primary_key=True, verbose_name="field")
     version = models.CharField(max_length=10, blank=True, null=True)
-    description = models.CharField(max_length=120, blank=True, null=True)
-    definition = models.CharField(max_length=200, null=True, blank=True)
+    description = models.CharField(max_length=200, blank=True, null=True)
+    definition = models.CharField(max_length=260, null=True, blank=True)
     division = models.CharField(max_length=4)
-    division_description = models.CharField(max_length=60, blank=True, null=True)
+    division_description = models.CharField(max_length=100, blank=True, null=True)
     group = models.CharField(max_length=2)
-    group_description = models.CharField(max_length=60, blank=True, null=True)
+    group_description = models.CharField(max_length=100, blank=True, null=True)
     rcc_code = models.CharField(max_length=8, null=True, blank=True, db_column="rcc")
     rcc = models.OneToOneField(
         "Rcc", on_delete=models.CASCADE, verbose_name="RCC", null=True, blank=True

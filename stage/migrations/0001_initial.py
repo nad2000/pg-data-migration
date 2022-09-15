@@ -15,8 +15,8 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ("contenttypes", "0002_remove_content_type_name"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
+        ("contenttypes", "0002_remove_content_type_name"),
     ]
 
     operations = [
@@ -249,12 +249,12 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 ("version", models.CharField(blank=True, max_length=10, null=True)),
-                ("description", models.CharField(blank=True, max_length=120, null=True)),
-                ("definition", models.CharField(blank=True, max_length=200, null=True)),
+                ("description", models.CharField(blank=True, max_length=200, null=True)),
+                ("definition", models.CharField(blank=True, max_length=260, null=True)),
                 ("division", models.CharField(max_length=4)),
-                ("division_description", models.CharField(blank=True, max_length=60, null=True)),
+                ("division_description", models.CharField(blank=True, max_length=100, null=True)),
                 ("group", models.CharField(max_length=2)),
-                ("group_description", models.CharField(blank=True, max_length=60, null=True)),
+                ("group_description", models.CharField(blank=True, max_length=100, null=True)),
                 (
                     "rcc_code",
                     models.CharField(blank=True, db_column="rcc", max_length=8, null=True),
@@ -667,7 +667,6 @@ class Migration(migrations.Migration):
                 ("seo_keyword_list", models.CharField(blank=True, max_length=800, null=True)),
                 ("summary", models.TextField(blank=True, null=True)),
                 ("abstract", models.TextField(blank=True, null=True)),
-                ("quartile", models.CharField(blank=True, max_length=50, null=True)),
                 (
                     "pi_title",
                     models.CharField(
@@ -2193,7 +2192,6 @@ class Migration(migrations.Migration):
                 ("seo_keyword_list", models.CharField(blank=True, max_length=800, null=True)),
                 ("summary", models.TextField(blank=True, null=True)),
                 ("abstract", models.TextField(blank=True, null=True)),
-                ("quartile", models.CharField(blank=True, max_length=50, null=True)),
                 (
                     "pi_title",
                     models.CharField(
