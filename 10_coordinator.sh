@@ -3,7 +3,7 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 has_table coor_roles && psql <<EOF
-INSERT INTO public.coordinator_role(code, description)
+INSERT INTO coordinator_role(code, description)
 SELECT "role", description FROM "${SCHEMA}".coor_roles
 ON CONFLICT (code) DO UPDATE SET description = EXCLUDED.description;
 EOF

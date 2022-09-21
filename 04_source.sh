@@ -4,6 +4,7 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 
 if has_table source ; then
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".source
   ADD COLUMN IF NOT EXISTS notes text default null,
   ADD COLUMN IF NOT EXISTS address text default null,
@@ -14,6 +15,7 @@ ALTER TABLE "${SCHEMA}".source
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO source(
   code, is_active, institution,
   legal_name, alt_name, grid, coordinator_code, address,
@@ -50,6 +52,7 @@ EOF
 fi
 
 has_table source_ror && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO source(
   code, is_active, institution,
   legal_name, alt_name,
@@ -108,6 +111,7 @@ EOF
 
 if has_table source_original ; then
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".source_original
   ADD COLUMN IF NOT EXISTS notes text default null,
   ADD COLUMN IF NOT EXISTS address text default null,
@@ -118,6 +122,8 @@ ALTER TABLE "${SCHEMA}".source_original
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
+SET search_path TO stage,"\$user",public;
 INSERT INTO source(
   code, is_active, institution,
   legal_name, alt_name, grid, coordinator_code, address,
@@ -153,6 +159,7 @@ fi
 
 if has_table rdf_source ; then
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".rdf_source
   ADD COLUMN IF NOT EXISTS notes text default null,
   ADD COLUMN IF NOT EXISTS address text default null,
@@ -163,6 +170,7 @@ ALTER TABLE "${SCHEMA}".rdf_source
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO source(
   code, is_active, institution,
   legal_name, alt_name, grid, coordinator_code, address,
@@ -190,6 +198,7 @@ EOF
 fi
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 UPDATE person
 SET source_id=s.id
 FROM "source" AS s
@@ -198,6 +207,7 @@ WHERE s.code=person.source_code AND
 EOF
 
 has_table "source type" && psql <<EOF
+SET search_path TO stage,"\$user",public;
 DELETE FROM "${SCHEMA}"."source type" WHERE source='LVL' AND institution='Lincoln Ventures Limited';
 
 UPDATE source SET sector=s.sector, provider_type=s."provider type"
@@ -205,6 +215,7 @@ FROM "${SCHEMA}"."source type" AS s WHERE s.source=source.code;
 EOF
 
 has_table ar_persons && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO source(code, institution, is_active)
 SELECT DISTINCT left(institution, 3), institution, true FROM "${SCHEMA}".ar_persons
 WHERE institution IS NOT NULL AND trim(institution) != '' AND

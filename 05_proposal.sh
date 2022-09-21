@@ -4,6 +4,7 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 
 # Adjust "app_id" - add fund code3 prefix:
 has_column ar_proposals fund_type && psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".ar_proposals
   ADD COLUMN IF NOT EXISTS fund varchar(10) default NULL;
 
@@ -22,6 +23,7 @@ EOF
 # EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 CREATE OR REPLACE FUNCTION new_proposal_number(varchar) RETURNS varchar AS $\$
 WITH parts AS (
   SELECT
@@ -64,6 +66,7 @@ do
   if [ -n "${table}" ] && ! has_column "${table}" proposal ; then
     echo "**** \"${SCHEMA}\".\"${table}\""
     psql <<EOF
+SET search_path TO stage,"\$user",public;
 -- ALTER TABLE  "${SCHEMA}"."${table}" ALTER COLUMN app_id TYPE varchar(40);
 ALTER TABLE  "${SCHEMA}"."${table}" ADD COLUMN IF NOT EXISTS proposal varchar(40);
 
@@ -101,6 +104,7 @@ psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name
 do
   if [ -n "${table}" ] && ! has_column "${table}" app_id; then
     psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE  "${SCHEMA}"."${table}"
 ALTER COLUMN proposal TYPE varchar(40);
 
@@ -124,6 +128,7 @@ has_column ar_proposal_full panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_propo
 has_column ar_proposal_preliminary panel && psql -c "ALTER TABLE \"${SCHEMA}\".ar_proposal_preliminary RENAME COLUMN  panel TO panels"
 
 has_table ar_proposal_full && has_table ar_proposal_preliminary && psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".ar_proposal_preliminary
   ADD COLUMN IF NOT EXISTS app_year varchar(100),
   ADD COLUMN IF NOT EXISTS abstract varchar(100),
@@ -208,6 +213,7 @@ SET (
 EOF
 
 has_table proposal_full && has_table proposal_preliminary && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 WITH proposals AS (
   SELECT
     COALESCE(f.proposal, p.proposal) AS proposal,
@@ -281,12 +287,14 @@ SET (
 EOF
 
 has_table ar_proposals && psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".ar_proposals RENAME TO ar_proposal;
 EOF
 
 if has_table ar_proposal ; then
 
 has_column ar_proposal org_id && psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".ar_proposal RENAME COLUMN org_id TO source;
 EOF
 
@@ -295,14 +303,17 @@ EOF
 # EOF
 
 has_column ar_proposal prelim_summary_txt && psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".ar_proposal RENAME COLUMN prelim_summary_txt TO summary;
 EOF
 
 has_column ar_proposal prelim_title && psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".ar_proposal RENAME COLUMN prelim_title TO title;
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".ar_proposal
   ADD COLUMN IF NOT EXISTS duration_years integer default NULL,
   ADD COLUMN IF NOT EXISTS duration_months integer default NULL,
@@ -473,6 +484,7 @@ EOF
 fi
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO proposal_history(
   id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
@@ -551,6 +563,7 @@ EOF
 # EOF
 
 has_table proposal_preliminary && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH proposals AS (
   SELECT proposal, principal, coordinator, project, decision, active, panels,
     category, keywords,
@@ -589,6 +602,7 @@ WHERE proposal.number=s.proposal AND proposal.state NOT IN ('accepted', 'archive
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO proposal_history(
   id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,

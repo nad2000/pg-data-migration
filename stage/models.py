@@ -910,7 +910,7 @@ class Panel(models.Model):
 # class Panel_Proposal(models.Model):
 
 #     class Meta:
-#         db_table = 'stage\".\"panel'
+#         db_table = "stage\".\"panel"
 
 
 class Keyword(TagBase):
@@ -1047,6 +1047,15 @@ class ProposalSeo(models.Model):
         verbose_name_plural = "proposal SEOs"
 
 
+# class ProposalKeyword(ProposalMixin, models.Model):
+#     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
+#     keyword = models.ForeignKey(Keyword, on_delete=models.CASCADE)
+
+#     class Meta:
+#         db_table = 'stage\".\"proposal_keyword'
+#         unique_together = (("proposal", "keyword"),)
+
+
 class Proposal(ProposalMixin, models.Model):
 
     state = StatusField(choices_name="STATUS")
@@ -1106,13 +1115,19 @@ class Proposal(ProposalMixin, models.Model):
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
     # keywords = TaggableManager(verbose_name="Keywords", through=KeywordedItem, blank=True, related_name="proposals")
-    seo_keywords = models.ManyToManyField(
-        Keyword, verbose_name="Keywords", db_table='stage\".\"proposal_keyword', related_name="proposals"
+    keywords = models.ManyToManyField(
+        Keyword,
+        verbose_name="Keywords",
+        db_table='stage\".\"proposal_keyword',
+        related_name="proposals",
     )
     keyword_list = models.CharField(max_length=255, blank=True, null=True)
     seo_keyword_list = models.CharField(max_length=800, blank=True, null=True)
     seo_keywords = models.ManyToManyField(
-        Keyword, verbose_name="SEO Keywords", db_table='stage\".\"proposal_seo_keyword', related_name="+"
+        Keyword,
+        verbose_name="SEO Keywords",
+        db_table='stage\".\"proposal_seo_keyword',
+        related_name="+",
     )
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
 
@@ -1126,7 +1141,7 @@ class Proposal(ProposalMixin, models.Model):
         through=ProposalVisionMatauranga,
         related_name="proposals",
     )
-    # from 'ar_additional_app_info_preliminary':
+    # from "ar_additional_app_info_preliminary":
     pi_title = models.CharField(
         max_length=255,
         null=True,
@@ -1324,6 +1339,15 @@ class ProposalPerson(models.Model):
         unique_together = (("person", "proposal", "source", "first_name", "family_name"),)
 
 
+# class ContractKeyword(models.Model):
+#     contract = models.ForeignKey("Contract", on_delete=models.CASCADE)
+#     keyword = models.ForeignKey(Keyword, on_delete=models.CASCADE)
+
+#     class Meta:
+#         db_table = 'stage\".\"conract_keyword'
+#         unique_together = (("contract", "keyword"),)
+
+
 class ContractMixin:
     STATUS = Choices(
         "new", "draft", "preliminary", "submitted", "accepted", "archived", "withdrawn"
@@ -1404,17 +1428,29 @@ class Contract(ContractMixin, models.Model):
         through="ContractFor",
     )
     seos = models.ManyToManyField(
-        Seo, blank=True, db_table='stage\".\"contract_seo', related_name="contracts", verbose_name="SEOs"
+        Seo,
+        blank=True,
+        db_table='stage\".\"contract_seo',
+        related_name="contracts",
+        verbose_name="SEOs",
     )
     seo_list = models.CharField(max_length=255, blank=True, null=True)
     category = models.CharField(max_length=2, blank=True, null=True)
     # keywords = models.CharField(max_length=255, blank=True, null=True)
     keyword_list = models.CharField(max_length=255, blank=True, null=True)
-    keywords = TaggableManager(verbose_name="Keywords", through=KeywordedItem, related_name="contracts")
+    # keywords = TaggableManager(
+    keywords = models.ManyToManyField(
+        Keyword,
+        db_table='stage\".\"contract_keyword',
+        related_name="contracts",
+    )
     # fund = models.CharField(max_length=4, blank=True, null=True)
     seo_keyword_list = models.CharField(max_length=800, blank=True, null=True)
     seo_keywords = models.ManyToManyField(
-        Keyword, verbose_name="SEO Keywords", db_table='stage\".\"contract_seo_keyword', related_name="+"
+        Keyword,
+        verbose_name="SEO Keywords",
+        db_table='stage\".\"contract_seo_keyword',
+        related_name="+",
     )
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
     fund_code = models.CharField(max_length=4, blank=True, null=True)
@@ -1779,7 +1815,7 @@ class Coordinator(models.Model):
 
 #     class Meta:
 #         managed = False
-#         db_table = 'stage\".\"source_type'
+#         db_table = "stage\".\"source_type"
 
 
 class Referee(models.Model):
@@ -1845,7 +1881,7 @@ class Referee(models.Model):
 #     notes = models.CharField(max_length=255, blank=True, null=True)
 
 #     class Meta:
-#         db_table = 'stage\".\"contract_reporting'
+#         db_table = "stage\".\"contract_reporting"
 
 
 class ContractReporting(models.Model):

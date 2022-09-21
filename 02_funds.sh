@@ -3,6 +3,7 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 has_table fund_activity &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO "fund"(id, code, code3, description, cost_centre, catalyst_cost_centre)
 SELECT
   s."id",

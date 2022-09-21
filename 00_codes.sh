@@ -3,6 +3,7 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 # psql -tq -c "SELECT 1 FROM rcc LIMIT 1" &>/dev/null || psql  <<EOF
+# SET search_path TO stage,"\$user",public;
 # -- DROP TABLE IF EXISTS rcc;
 
 # CREATE TABLE IF NOT EXISTS rcc
@@ -26,7 +27,9 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 # EOF
 
 # psql -XSn10ztq -c "\dt \"${SCHEMA}\".rcc_master" >&/dev/null &&  psql  <<EOF
+# SET search_path TO stage,"\$user",public;
 # psql  <<EOF
+# SET search_path TO stage,"\$user",public;
 # DO \$$
 # BEGIN
 #   IF EXISTS(SELECT 1  FROM information_schema.tables WHERE table_name='rcc_master' AND table_schema='fm') THEN
@@ -40,12 +43,14 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 # EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 CREATE OR REPLACE FUNCTION count_substr(value varchar, sub_str varchar) RETURNS int AS $\$
 SELECT ((CHAR_LENGTH(\$1) - CHAR_LENGTH(REPLACE(\$1, \$2, ''))) / CHAR_LENGTH(\$2))::integer;
 $\$ LANGUAGE sql;
 EOF
 
 has_table contract_status && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_status(code, description)
 SELECT abrstatus, status
 FROM "${SCHEMA}".contract_status
@@ -53,6 +58,7 @@ ON CONFLICT (code) DO UPDATE SET description=EXCLUDED.description;
 EOF
 
 has_table report_type && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO report_type(code, description)
 SELECT reptype, reporttype
 FROM "${SCHEMA}".report_type
@@ -60,6 +66,7 @@ ON CONFLICT (code) DO UPDATE SET description=EXCLUDED.description;
 EOF
 
 has_table role_type && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO role_type(code, name, description)
 SELECT CASE code WHEN 'NZPI' THEN 'NP' ELSE code END AS code, "role", description
 FROM "${SCHEMA}".role_type
@@ -68,6 +75,7 @@ SET (name, description)=ROW (EXCLUDED.name, EXCLUDED.description);
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s(code, description) AS (VALUES
             ('ASD', 'Awaiting start date'),
             ('COM', 'Completed'),
@@ -85,6 +93,7 @@ ON CONFLICT (code) DO UPDATE SET description=EXCLUDED.description;
 EOF
 
 has_column contract status && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_status(code)
 SELECT DISTINCT status
 FROM "${SCHEMA}".contract
@@ -94,6 +103,7 @@ EOF
 
 echo '**** Load v1 FoR **********************************************************************'
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH d(code, description, division, division_description, "group", group_description, definition)
 AS (VALUES
   ('010101', 'Algebra and Number Theory', '0101', 'Pure Mathematics', '01', 'Mathematical Sciences', 'Mathematical Sciences/Pure Mathematics/Algebra and Number Theory'),
@@ -1341,6 +1351,7 @@ EOF
 
 echo '**** Load v2 FoR **********************************************************************'
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH d(code, description, definition, "group", group_description, division, division_description)
 AS (VALUES
   ('300101', 'Agricultural biotechnology diagnostics (incl. biosensors)', 'Agricultural, Veterinary And Food Sciences/Agricultural biotechnology/Agricultural biotechnology diagnostics (incl. biosensors)', '30', 'Agricultural, Veterinary And Food Sciences', '3001', 'Agricultural biotechnology'),
@@ -3317,6 +3328,7 @@ ON CONFLICT DO NOTHING;
 EOF
 
 has_table rcc_master &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO rcc(rcc, description, source, code)
 SELECT s.rcc, s.description, s.source, s.code
 FROM "${SCHEMA}".rcc_master AS s LEFT JOIN rcc AS d ON d.rcc=d.rcc
@@ -3324,6 +3336,7 @@ WHERE d.id IS NULL;
 EOF
 
 has_table fund_type &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO fund_type(id, category, "grant")
 SELECT id, category, "grant" FROM "${SCHEMA}".fund_type
 ON CONFLICT (id) DO UPDATE
@@ -3331,6 +3344,7 @@ SET (category, "grant") = ROW (EXCLUDED.category, EXCLUDED."grant");
 EOF
 
 has_table categories_master &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO category(code, description)
 SELECT category, description FROM "${SCHEMA}".categories_master
 ON CONFLICT (code) DO UPDATE
@@ -3338,6 +3352,7 @@ SET description = EXCLUDED.description;
 EOF
 
 has_table event_type &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO event_type(code, description)
 SELECT "code", "type" FROM "${SCHEMA}".event_type
 ON CONFLICT (code) DO UPDATE
@@ -3345,6 +3360,7 @@ SET description = EXCLUDED.description;
 EOF
 
 # psql -tq -c "SELECT 1 FROM ethnicity LIMIT 1" &>/dev/null || psql  <<EOF
+# SET search_path TO stage,"\$user",public;
 # CREATE TABLE IF NOT EXISTS ethnicity
 # (
 #     id serial NOT NULL,
@@ -3355,6 +3371,7 @@ EOF
 # EOF
 
 has_table ethnicity_master &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO ethnicity(code, "group")
 SELECT s.ethniccode, s.ethnicgroup
 FROM "${SCHEMA}".ethnicity_master AS s LEFT JOIN ethnicity AS d ON d.code=s.ethniccode
@@ -3362,6 +3379,7 @@ WHERE d.code IS NULL;
 EOF
 
 has_table iwi_master &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO iwi(code, description)
 SELECT s.iwi, s.iwi_desc
 FROM "${SCHEMA}".iwi_master AS s LEFT JOIN iwi AS d ON d.code=s.iwi
@@ -3369,6 +3387,7 @@ WHERE d.id IS NULL;
 EOF
 
 has_table seo_master &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO socio_economic_objective(
 	code, description, source)
 SELECT seo, description, source
@@ -3380,6 +3399,7 @@ SET (description, source)
 EOF
 
 has_table toa_master &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO type_of_activity(
   code, description, source)
 SELECT toa, description, source
@@ -3391,6 +3411,7 @@ SET (description, source)
 EOF
 
 has_table vm_master &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO vision_matauranga(code, framework, description)
 SELECT code, framework, description FROM "${SCHEMA}".vm_master
 ON CONFLICT (code) DO UPDATE SET (framework, description)
@@ -3398,6 +3419,7 @@ ON CONFLICT (code) DO UPDATE SET (framework, description)
 EOF
 
 has_table countrycodes && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO country(
 	code, code3, name, num, itu, fips, ioc, fifa, ds, wmo, gaul, marc, dial, independent)
 SELECT "a-2", "a-3", countryname, num, itu, fips, ioc, fifa, ds, wmo, gaul, marc, dial, independent
@@ -3410,6 +3432,7 @@ SET (code3, name, num, itu, fips, ioc, fifa, ds, wmo, gaul, marc, dial, independ
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
@@ -3723,6 +3746,7 @@ ON CONFLICT (code) DO NOTHING;
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH pit(code, description, definition) AS (VALUES
   ('05', 'ResearcherID', 'ResearcherID individual identifier'),
   ('99', 'Other Identifier', 'An identifier not otherwise identified'),
@@ -3753,6 +3777,7 @@ ON CONFLICT (code) DO NOTHING;
 EOF
 
 has_table source_ror && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO country (code, code3, name)
 SELECT DISTINCT countryiso, '?'||countryiso, countryiso
 FROM "${SCHEMA}".source_ror
@@ -3761,6 +3786,7 @@ ON CONFLICT (code) DO NOTHING;
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO field_of_research(
   code,
   version,

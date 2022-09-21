@@ -3,6 +3,7 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 has_table panel_master && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO "panel"(
   "id", "state", code, description,
   -- active,

@@ -47,7 +47,7 @@ SET "share"=EXCLUDED."share";
 EOF
 
 has_column ar_vm notes && psql <<EOF
-INSERT INTO public.proposal_vm_notes(
+INSERT INTO proposal_vm_notes(
   proposal_number, notes, proposal_id)
 SELECT s.proposal, s.notes, p.id FROM "${SCHEMA}".ar_vm AS s
 LEFT JOIN proposal AS p ON p."number"=s.proposal

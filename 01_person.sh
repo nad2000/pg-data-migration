@@ -3,6 +3,7 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 CREATE OR REPLACE FUNCTION person_code(
   firstname varchar, lastname varchar, initials varchar
 ) RETURNS varchar AS \$$
@@ -33,6 +34,7 @@ SELECT COALESCE(NULLIF(TRIM(pc1), ''), NULLIF(TRIM(pc2), ''));
 EOF
 
 has_table ar_collaborationpartners &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 UPDATE "${SCHEMA}".ar_collaborationpartners
 SET person_id=person_code(firstname, lastname, initials)
 WHERE (person_id IS NULL OR trim(person_id)='');
@@ -51,6 +53,7 @@ ON CONFLICT (code) DO NOTHING;
 EOF
 
 has_table people && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO person(
   code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
   label_name, source_code, "position", address, delivery, postcode, city, country_name, country, phone, extension,
@@ -86,6 +89,7 @@ SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly
 EOF
 
 has_table ar_people &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO person(
   code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
   label_name, source_code, "position", address, delivery, postcode, city, country_name, country, phone, extension,
@@ -123,6 +127,7 @@ SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly
 EOF
 
 has_table author &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO author(
   id, person_code, lastname, firstname, initials, name,
   isi_loc, seq, pid)
@@ -139,6 +144,7 @@ SET (person_code, lastname, firstname, initials, name,
 EOF
 
 has_table ar_persons && psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".ar_persons ADD COLUMN IF NOT EXISTS portal_app_id varchar(40);
 
 UPDATE "${SCHEMA}".ar_persons
@@ -225,6 +231,7 @@ ON CONFLICT (person_id, ethnicity) DO NOTHING;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO person_email_address(person_id, email, "primary", source_id)
 SELECT DISTINCT ON (p.email) p.id, p.email, true, p.source_id
 FROM person AS p LEFT JOIN person_email_address AS pea
@@ -235,6 +242,7 @@ ON CONFLICT (email) DO NOTHING;
 EOF
 
 has_table rcc_people &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO person_rcc(person_id, rcc_id)
 SELECT DISTINCT p.id, r.id
 FROM person AS p
@@ -250,6 +258,7 @@ ON CONFLICT DO NOTHING;
 EOF
 
 has_table people-ethnicity &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO person_ethnicity(
   rank, last_change, who, ethnicity, person_id)
 SELECT
@@ -263,6 +272,7 @@ ORDER BY p.id, s.ethnicity;
 EOF
 
 has_table people-iwi &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO person_iwi(
   rank, last_change, who, iwi_id, person_id)
 SELECT
@@ -276,6 +286,7 @@ ORDER BY p.id, c.id;
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
     SELECT 'primary'::varchar AS type, phone AS "number", NULL::varchar AS "extension", id AS person_id FROM person
     WHERE phone IS NOT NULL AND trim(phone)!=''
@@ -307,6 +318,7 @@ ON CONFLICT (type, "number", extension, person_id
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
     SELECT id AS person_id, 'primary'::varchar AS type, address AS "lines",
     postcode, city, country, country_name
@@ -330,6 +342,7 @@ WHERE d.id IS NULL;
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO person_identifier(value, code_id, person_id)
 SELECT p.orcid, (SELECT id FROM person_identifier_type WHERE code='02' LIMIT 1), p.id
 FROM person AS p LEFT JOIN person_identifier AS pi

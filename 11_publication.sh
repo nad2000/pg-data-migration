@@ -11,7 +11,7 @@ SET description=EXCLUDED.description;
 EOF
 
 has_table publication_status && psql <<EOF
-INSERT INTO public.publication_status(
+INSERT INTO publication_status(
 	code, description, type_id)
 SELECT pstatus, s.description, t.id
 FROM "${SCHEMA}".publication_status AS s LEFT JOIN publication_type AS t

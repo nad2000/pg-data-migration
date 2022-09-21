@@ -19,6 +19,8 @@ function has_column() {
   psql -XSn10ztq -c "SELECT \"$2\" FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null && echo "*** \"${SCHEMA}\".\"$1\".\"$2\""; return $?;
 }
 
+
+
 declare -A fund
 fund["cor"]="CO:COR"
 fund["fm"]="MF:MFP"
@@ -87,3 +89,6 @@ IFS=':' read DEFAULT_FUND DEFAULT_FUND3 <<< "${fund["$SCHEMA"]}"
 #     ;;
 # esac
 # export DEFAULT_FUND3=$(psql -0t -c "SELECT code3 FROM fund WHERE code=${DEFAULT_FUND} LIMIT 1")
+
+# psql -XSn10ztq -c "ALTER ROLE rfda SET search_path='stage,\"$user\",public';"
+# >&/dev/null && echo "*** \"${SCHEMA}\".\"$1\""; return $?
