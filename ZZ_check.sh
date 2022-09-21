@@ -28,6 +28,7 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 # );
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 CREATE OR REPLACE TEMPORARY VIEW proposal_counts AS
 SELECT 'jcf' AS table_schema, 'ar_proposal' AS table_name, count(*) AS c FROM "jcf"."ar_proposal"
 UNION ALL
@@ -70,5 +71,3 @@ FROM i, s;
 SELECT table_schema, sum(c) AS c FROM proposal_counts GROUP BY table_schema;
 
 EOF
-
-
