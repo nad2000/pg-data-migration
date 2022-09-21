@@ -19,6 +19,7 @@ ALTER TABLE "${SCHEMA}".ar_seo_full ADD COLUMN IF NOT EXISTS seo_share varchar(2
 EOF
 
 has_table ar_seo_preliminary && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
   SELECT proposal, seo, seo_share FROM "${SCHEMA}".ar_seo_preliminary
 )
@@ -31,6 +32,7 @@ ON CONFLICT (proposal_id, seo_id) DO UPDATE SET share=EXCLUDED.share;
 EOF
 
 has_table ar_seo_full && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
   SELECT proposal, seo, seo_share FROM "${SCHEMA}".ar_seo_full
 )
@@ -43,6 +45,7 @@ ON CONFLICT (proposal_id, seo_id) DO UPDATE SET share=EXCLUDED.share;
 EOF
 
 has_table seo_preliminary && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
   SELECT proposal, seo, seo_share FROM "${SCHEMA}".seo_preliminary
 )
@@ -55,6 +58,7 @@ ON CONFLICT (proposal_id, seo_id) DO UPDATE SET share=EXCLUDED.share;
 EOF
 
 has_table seo_full && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
   SELECT proposal, seo, seo_share FROM "${SCHEMA}".seo_full
 )
@@ -67,6 +71,7 @@ ON CONFLICT (proposal_id, seo_id) DO UPDATE SET share=EXCLUDED.share;
 EOF
 
 has_table ar_seo && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
   SELECT proposal, seo_code, seo_share FROM "${SCHEMA}".ar_seo
 )
@@ -79,6 +84,7 @@ ON CONFLICT (proposal_id, seo_id) DO NOTHING;
 EOF
 
 has_table ar_seo_proposal_tabular && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
   SELECT proposal, seo, seo_share FROM "${SCHEMA}".ar_seo_proposal_tabular
 )

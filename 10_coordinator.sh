@@ -3,12 +3,14 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 has_table coor_roles && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO coordinator_role(code, description)
 SELECT "role", description FROM "${SCHEMA}".coor_roles
 ON CONFLICT (code) DO UPDATE SET description = EXCLUDED.description;
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH r AS (
 SELECT CASE code
   WHEN 'MF' THEN 'MAR'
@@ -24,6 +26,7 @@ ON CONFLICT (coordinator_role, fund_id) DO NOTHING;
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH c AS (
   SELECT DISTINCT ON (p.source_id, p.coordinator_id, p.fund_id)
     upper(s.code) AS source_code,
@@ -46,6 +49,7 @@ ON CONFLICT (role, person_id, source_id) DO NOTHING;
 EOF
 
 has_table mwf_coordinators && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO coordinator(
   source_code,
   -- is_active,

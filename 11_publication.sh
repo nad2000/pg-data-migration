@@ -3,6 +3,7 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 has_table publication_type && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO publication_type(code, description)
 SELECT ptype, description
 FROM "${SCHEMA}".publication_type
@@ -11,6 +12,7 @@ SET description=EXCLUDED.description;
 EOF
 
 has_table publication_status && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO publication_status(
 	code, description, type_id)
 SELECT pstatus, s.description, t.id
@@ -21,6 +23,7 @@ SET description=EXCLUDED.description;
 EOF
 
 has_table publication && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO "publication"(
   id, rsnz_ref, contract_number, status_date,
   title, title2, host, journal, publisher, editor, "location",

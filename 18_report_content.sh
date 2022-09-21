@@ -28,6 +28,7 @@ if has_table report_content ; then
 # EOF
 
   has_column report_content report_id && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO report_content(
   report_id, ja, cp, bk, bc, international_collaborations, awards,
   international_exchanges, natinal_conference_presenations,

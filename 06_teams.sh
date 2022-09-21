@@ -4,6 +4,7 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 
 if has_table ar_proposal_full_team && has_table ar_proposal_prelim_team ; then
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 WITH pt0 AS (
   SELECT proposal, code, person, role, postdoc, fte FROM  "${SCHEMA}".ar_proposal_prelim_team
   UNION
@@ -34,6 +35,7 @@ WHERE d.id IS NULL;*/
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO proposal_team_history(
   id, proposal_id, period, position, person_id, role, is_postdoc, fte,
   history_type, history_date, history_change_reason)
@@ -47,6 +49,7 @@ WHERE pth.id IS NULL;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 WITH pt AS (
   SELECT proposal, person FROM  "${SCHEMA}".ar_proposal_prelim_team
   UNION
@@ -77,6 +80,7 @@ WHERE pth.id IS NULL;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 WITH pt AS (
   SELECT proposal, person FROM  "${SCHEMA}".ar_proposal_prelim_team
   UNION
@@ -98,6 +102,7 @@ EOF
 fi
 
 has_table ar_persons &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO proposal_team(
   proposal_id,
   proposal_number,

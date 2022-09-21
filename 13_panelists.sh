@@ -3,6 +3,7 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".panellist LIMIT 0" >&/dev/null &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO panellist(
   "role", elected_on, expires_on,
   is_active, fund_type,

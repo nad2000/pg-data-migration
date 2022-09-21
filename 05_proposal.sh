@@ -155,7 +155,7 @@ WITH s AS (
     f.notation,
     COALESCE(f.category, p.category) AS category,
     COALESCE(f.keywords, p.keywords) AS keywords,
-    NULL AS quartile,
+    -- NULL AS quartile,
     p.summary,
     COALESCE(f.fund, '$DEFAULT_FUND') AS fund,
     f.abstract,
@@ -166,7 +166,7 @@ WITH s AS (
 INSERT INTO proposal(
   state, "number", project_title, decision, active, panel_list,
   category, keyword_list, summary, abstract,
-  funds_requested, notes, quartile,
+  funds_requested, notes, -- quartile,
   coordinator_id,
   coordinator_code,
   principal_id,
@@ -177,7 +177,7 @@ INSERT INTO proposal(
 SELECT DISTINCT ON (s.proposal)
   'submitted', s.proposal, s.project_title, s.decision, s.active, s.panels,
   s.category, s.keywords, s.summary, s.abstract,
-  s.fundsrequested, s.notation, s.quartile,
+  s.fundsrequested, s.notation, -- s.quartile,
   c.id AS coordinator_id, s.coordinator,
   p.id AS principal_id, s.principal,
   f.id AS fund_id,
@@ -194,7 +194,7 @@ ON CONFLICT ("number") DO UPDATE
 SET (
   state, "number", project_title, decision, active, panel_list,
   category, keyword_list, summary, abstract,
-  funds_requested, notes, quartile,
+  funds_requested, notes, -- quartile,
   coordinator_id,
   principal_id,
   fund_id,
@@ -204,7 +204,7 @@ SET (
   EXCLUDED.state, EXCLUDED."number", EXCLUDED.project_title, EXCLUDED.decision,
   EXCLUDED.active, EXCLUDED.panel_list,
   EXCLUDED.category, EXCLUDED.keyword_list, EXCLUDED.summary, EXCLUDED.abstract,
-  EXCLUDED.funds_requested, EXCLUDED.notes, EXCLUDED.quartile,
+  EXCLUDED.funds_requested, EXCLUDED.notes, -- EXCLUDED.quartile,
   EXCLUDED.coordinator_id,
   EXCLUDED.principal_id,
   EXCLUDED.fund_id,
@@ -228,7 +228,7 @@ WITH proposals AS (
     f.notation,
     COALESCE(f.category, p.category) AS category,
     COALESCE(f.keywords, p.keywords) AS keywords,
-    p.quartile,
+    -- p.quartile,
     p.summary,
     COALESCE(f.fund, '$DEFAULT_FUND') AS fund,
     f.abstract
@@ -635,6 +635,7 @@ WHERE state='accepted' AND id NOT IN (
 EOF
 
 has_table ar_proposal_full && has_table ar_proposal_preliminary && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 UPDATE proposal SET state='archived'
 WHERE state!='archived' AND number IN (
   SELECT proposal FROM "${SCHEMA}".ar_proposal_full
@@ -643,12 +644,14 @@ WHERE state!='archived' AND number IN (
 EOF
 
 has_table ar_proposal && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 UPDATE proposal SET state='archived'
 WHERE state!='archived' AND number IN (
   SELECT proposal FROM "${SCHEMA}".ar_proposal);
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO proposal_history(
   id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
@@ -680,6 +683,7 @@ EOF
 
 if has_table ar_panel_full && has_table ar_panel_preliminary ; then
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH pp AS (
   SELECT proposal, panel  FROM  "${SCHEMA}".ar_panel_preliminary
   UNION
@@ -695,6 +699,7 @@ WHERE prh.id IS NULL;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO panel_proposal_history(
   id, proposal_id, panel_id, history_type, history_date, history_change_reason)
 SELECT
@@ -709,6 +714,7 @@ WHERE pph.id IS NULL;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 WITH pp AS (
     SELECT proposal, panel  FROM  "${SCHEMA}".ar_panel_preliminary
     EXCEPT
@@ -732,6 +738,7 @@ WHERE pph.id IS NULL;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 WITH pp AS (
     SELECT proposal, panel  FROM  "${SCHEMA}".ar_panel_preliminary
     EXCEPT
@@ -749,27 +756,30 @@ EOF
 fi
 
 psql <<EOF
-CREATE TABLE IF NOT EXISTS proposal_keyword(
+SET search_path TO stage,"\$user",public;
+CREATE TABLE IF NOT EXISTS stage_proposal_keyword(
   proposal_id bigint,
   name varchar(2000),
   slug varchar(2000));
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 WITH r AS (
   SELECT unnest(string_to_array(replace(replace(keyword_list, ';', ','), '\r\n', ','), ',')) AS kw, id
   FROM proposal
   WHERE keyword_list IS NOT NULL AND trim(keyword_list)!=''),
-  k AS (SELECt DISTINCT id AS proposal_id, trim(kw) AS kw FROM r EXCEPT SELECT proposal_id, name FROM proposal_keyword),
+  k AS (SELECt DISTINCT id AS proposal_id, trim(kw) AS kw FROM r EXCEPT SELECT proposal_id, name FROM stage_proposal_keyword),
   ks AS (SELECT proposal_id, kw, replace(kw, ' ', '-') slug FROM k)
-INSERT INTO proposal_keyword(proposal_id, name, slug)
+INSERT INTO stage_proposal_keyword(proposal_id, name, slug)
 SELECT proposal_id, kw, slug FROM ks;
 -- WHERE length(kw)>100;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO keyword(name, slug)
-SELECT DISTINCT ON (slug) name, slug FROM proposal_keyword
+SELECT DISTINCT ON (slug) name, slug FROM stage_proposal_keyword
 WHERE length(name) <= 100
 EXCEPT SELECT name, slug FROM keyword
 ORDER BY name, slug
@@ -777,9 +787,10 @@ ON CONFLICT ON CONSTRAINT keyword_slug_key DO NOTHING;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO keyworded_item(object_id, content_type_id, tag_id)
 SELECT pk.proposal_id, (SELECT id FROM  django_content_type WHERE app_label='stage' AND model='proposal' LIMIT 1), k.id
-FROM keyword AS k JOIN proposal_keyword AS pk ON pk.name=k.name
+FROM keyword AS k JOIN stage_proposal_keyword AS pk ON pk.name=k.name
 EXCEPT SELECT object_id, content_type_id, tag_id FROM keyworded_item;
 /*
 LEFT JOIN keyworded_item AS ki
@@ -791,6 +802,7 @@ WHERE ki.is IS NULL
 EOF
 
 has_table ar_additional_app_info_preliminary && psql <<EOF
+SET search_path TO stage,"\$user",public;
 UPDATE proposal
 SET
   pi_title=s.pi_title,
@@ -806,6 +818,7 @@ WHERE proposal."number"=s.app_id;
 EOF
 
 has_table ar_persons && psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".ar_persons ADD COLUMN IF NOT EXISTS portal_app_id varchar(255);
 
 INSERT INTO proposal_person(
@@ -854,6 +867,7 @@ JOIN source AS s ON s.institution=pp.institution;
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 UPDATE proposal_person
 SET proposal_id=p.id
 FROM proposal AS p
@@ -863,6 +877,7 @@ WHERE proposal_person.proposal_id IS NULL
 EOF
 
 has_table collaborator_countries && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO collaborator_country(
   proposal_number, country_name, role_code, app_status,
   source_code, country, proposal_id, source_id)
@@ -883,6 +898,7 @@ SET (proposal_number, country_name, role_code, app_status, source_code)
 EOF
 
 has_table ar_collaborationpartners &&  psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO collaboration_partner(
   role_code, app_status, person_id, proposal_id)
 SELECT s.rolecode, s.app_status, p.id, pr.id
@@ -901,6 +917,7 @@ ON CONFLICT (person_id, proposal_id, "role", start_date, end_date) DO NOTHING;
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO affiliation(person_id, "role", source_id, department, institution)
 SELECT p.id, p.position, p.source_id, p.department, p.institution FROM person AS p
 LEFT JOIN affiliation AS a ON a.person_id=p.id

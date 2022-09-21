@@ -5,6 +5,7 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 ### ARCHIVED:
 
 has_column ar_proposal funding1 && has_column ar_proposal funding2 && has_column ar_proposal funding3 && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
   SELECT 1 AS period, proposal, funding1 AS requested FROM "${SCHEMA}".ar_proposal WHERE funding1 IS NOT NULL AND funding1!=0
   UNION ALL
@@ -23,6 +24,7 @@ EOF
 
 if has_table ar_funds_requested ; then
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO funds_requested(
   period, year, requested, proposal_id, state)
 SELECT
@@ -36,6 +38,7 @@ WHERE d.id IS NULL;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO funds_requested_history(
   id, period, year, requested, proposal_id, state,
   history_type, history_date, history_change_reason)
@@ -52,6 +55,7 @@ WHERE h.id IS NULL;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 UPDATE funds_requested AS d
 SET state='archived'
 FROM proposal AS p
@@ -63,6 +67,7 @@ WHERE p.id=d.proposal_id AND d.state!='archived'
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO funds_requested_history(
   id, period, year, requested, proposal_id, state,
   history_type, history_date, history_change_reason)
@@ -84,6 +89,7 @@ fi
 
 if has_table funds_requested ; then
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO funds_requested(
   period, year, requested, proposal_id, state)
 SELECT
@@ -97,6 +103,7 @@ WHERE d.id IS NULL;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO funds_requested_history(
   id, period, year, requested, proposal_id, state,
   history_type, history_date, history_change_reason)

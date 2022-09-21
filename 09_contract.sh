@@ -46,6 +46,7 @@ ALTER TABLE "${SCHEMA}".contract_old RENAME COLUMN person TO principal;
 EOF
 
 has_column contract refcode && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 CREATE TABLE IF NOT EXISTS "${SCHEMA}".contract_refcode_proposal(
   refcode varchar(40) PRIMARY KEY, proposal varchar(40));
 
@@ -76,6 +77,7 @@ WHERE contract.proposal IS NULL AND contract.refcode IS NOT NULL
 EOF
 
 has_column contract_old refcode && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 CREATE TABLE IF NOT EXISTS "${SCHEMA}".contract_refcode_proposal(
   refcode varchar(40) PRIMARY KEY, proposal varchar(40));
 WITH s AS (
@@ -105,6 +107,7 @@ WHERE contract_old.proposal IS NULL AND contract_old.refcode IS NOT NULL
 EOF
 
 has_table contract_old && psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".contract_old
   ADD COLUMN IF NOT EXISTS notation text default NULL,
   ADD COLUMN IF NOT EXISTS duration integer default NULL,
@@ -134,6 +137,7 @@ WHERE proposal IS NOT NULL AND year IS NULL AND  trim(proposal) != '' AND propos
 EOF
 
 has_table contract && psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".contract
   ADD COLUMN IF NOT EXISTS duration integer default NULL,
   ADD COLUMN IF NOT EXISTS finreceived boolean default NULL,
@@ -294,6 +298,7 @@ SET (
 EOF
 
 has_column contract refcode && psql <<EOF
+SET search_path TO stage,"\$user",public;
 UPDATE contract SET refcode=s.refcode
 FROM "${SCHEMA}".contract AS s
 WHERE contract.refcode IS NULL
@@ -302,6 +307,7 @@ WHERE contract.refcode IS NULL
 EOF
 
 has_column contract_old refcode && psql <<EOF
+SET search_path TO stage,"\$user",public;
 UPDATE contract SET refcode=s.refcode
 FROM "${SCHEMA}".contract_old AS s
 WHERE contract.refcode IS NULL
@@ -310,6 +316,7 @@ WHERE contract.refcode IS NULL
 EOF
 
 has_column contract amountyear1 && has_column contract amountyear2 && has_column contract "amountyear 3" && has_column contract amountyear4 && has_column contract amountyear5 && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
   SELECT contract, year, amountyear1 AS amount
   FROM "${SCHEMA}".contract
@@ -340,27 +347,30 @@ SET amount=EXCLUDED.amount;
 EOF
 
 psql <<EOF
-CREATE TABLE IF NOT EXISTS contract_keyword(
+SET search_path TO stage,"\$user",public;
+CREATE TABLE IF NOT EXISTS state_contract_keyword(
   contract_id int,
   name varchar(2000),
   slug varchar(2000));
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 WITH r AS (
   SELECT unnest(string_to_array(replace(replace(keyword_list, ';', ','), '\r\n', ','), ',')) AS kw, id
   FROM contract
   WHERE keyword_list IS NOT NULL AND trim(keyword_list)!=''),
-  k AS (SELECt DISTINCT id AS contract_id, trim(kw) AS kw FROM r EXCEPT SELECT contract_id, name FROM contract_keyword),
+  k AS (SELECt DISTINCT id AS contract_id, trim(kw) AS kw FROM r EXCEPT SELECT contract_id, name FROM state_contract_keyword),
   ks AS (SELECT contract_id, kw, replace(kw, ' ', '-') slug FROM k)
-INSERT INTO contract_keyword(contract_id, name, slug)
+INSERT INTO state_contract_keyword(contract_id, name, slug)
 SELECT contract_id, kw, slug FROM ks;
 -- WHERE length(kw)>100;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO keyword(name, slug)
-SELECT DISTINCT ck.name, ck.slug FROM contract_keyword AS ck
+SELECT DISTINCT ck.name, ck.slug FROM state_contract_keyword AS ck
 LEFT JOIN keyword AS k ON k.name=ck.name OR k.slug=ck.slug
 WHERE k.id IS NULL AND length(ck.name) <= 100
 ORDER BY ck.name, ck.slug
@@ -368,9 +378,10 @@ ON CONFLICT ON CONSTRAINT keyword_slug_key DO NOTHING;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO keyworded_item(object_id, content_type_id, tag_id)
 SELECT pk.contract_id, (SELECT id FROM  django_content_type WHERE app_label='${APP}' AND model='contract' LIMIT 1), k.id
-FROM keyword AS k JOIN contract_keyword AS pk ON pk.name=k.name
+FROM keyword AS k JOIN state_contract_keyword AS pk ON pk.name=k.name
 EXCEPT SELECT object_id, content_type_id, tag_id FROM keyworded_item;
 /*
 LEFT JOIN keyworded_item AS ki
@@ -382,6 +393,7 @@ WHERE ki.is IS NULL
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_history(
   id,
   -- state,
@@ -405,6 +417,7 @@ WHERE d.history_id IS NULL;
 EOF
 
 has_table contract_logs && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_history(
   id,
   -- state,
@@ -434,15 +447,18 @@ WHERE d.history_id IS NULL;
 EOF
 
 has_column contract_allocations id && psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".contract_allocations RENAME COLUMN "id" TO "recno";
 EOF
 
 has_column contract_allocations nzallocation && psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".contract_allocations RENAME COLUMN "nzallocation" TO "allocation";
 EOF
 
 if has_table contract_allocations ; then
   psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".contract_allocations
   ADD COLUMN IF NOT EXISTS reptype varchar(1) default NULL,
   ADD COLUMN IF NOT EXISTS duration integer default NULL,
@@ -492,6 +508,7 @@ EOF
 fi
 
 has_table contract_panel_allocations && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_panel_allocation(
   id, contract_number, period, allocation, panel_code, contract_id, panel_id)
 SELECT DISTINCT ON(s.id) s.id, s.contract, s.period, s.allocation, s.panel, c.id, p.id
@@ -506,6 +523,7 @@ SET (contract_number, period, panel_code, contract_id, panel_id)
 EOF
 
 has_table contract_team && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_team(
   contract_number, period, contract_date,
   code, "role", is_postdoc, fte,
@@ -529,6 +547,7 @@ EOF
 
 if has_table teamsplit_merged ; then
   psql << EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".teamsplit_merged
   ADD COLUMN IF NOT EXISTS firstname varchar(255),
   ADD COLUMN IF NOT EXISTS lastname varchar(255),
@@ -633,6 +652,7 @@ EOF
 fi
 
 has_table contract_visits && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_visit(
   contract_number, proposed_on, visited,
   visited_on, visit_type, is_completed, contract_id)
@@ -648,6 +668,7 @@ WHERE d.id IS NULL;
 EOF
 
 has_table panel_contract && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO panel_contract(contract_id, panel_id)
 SELECT contract.id, panel.id
   FROM "${SCHEMA}".panel_contract AS s
@@ -657,6 +678,7 @@ ON CONFLICT (contract_id, panel_id) DO NOTHING;
 EOF
 
 has_table seo_contract && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_seo(contract_id, seo_id)
 SELECT c.id, seo.id FROM "${SCHEMA}".seo_contract AS s
 JOIN contract AS c ON c.number=s.contract
@@ -693,6 +715,7 @@ ALTER TABLE "${SCHEMA}".contract_reporting RENAME COLUMN requestinfodate TO date
 EOF
 
 has_table contract_reporting && psql <<EOF
+SET search_path TO stage,"\$user",public;
 -- ALTER TABLE "${SCHEMA}".contract_reporting ADD COLUMN IF NOT EXISTS datefirstremind date;
 ALTER TABLE "${SCHEMA}".contract_reporting
   ADD COLUMN IF NOT EXISTS datefirstremind date,
@@ -743,6 +766,7 @@ SET (report_id,
 EOF
 
 has_table contract_allocations && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_reporting(
   "period",
   type,
@@ -776,6 +800,7 @@ SET (
 EOF
 
 has_table contract_host && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_host(
   source_id, source_code, coordinator_id, coordinator_code, grant_type)
 SELECT
@@ -788,6 +813,7 @@ DO UPDATE SET grant_type=EXCLUDED.grant_type;
 EOF
 
 has_table contract_events && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_event(
   id, contract_number, event_no, event_name, city,
   from_country_code3, to_country_code3, start_date, end_date,
@@ -816,6 +842,7 @@ SET (contract_number, event_no, event_name, city,
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 UPDATE contract
 SET proposal_id=p.id
 FROM proposal AS p
@@ -826,6 +853,7 @@ WHERE contract.proposal_id IS NULL
 EOF
 
 has_table contract_logs && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_log(
   contract_id, contract_number, note, logged_on, state)
 SELECT
@@ -839,6 +867,7 @@ WHERE d.id IS NULL;
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_team(
   contract_id, contract_number,
   person_id,
@@ -866,6 +895,7 @@ WHERE (c.supervisor_id IS NOT NULL OR c.supervisor_code IS NOT NULL) AND d.id IS
 EOF
 
 psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_team(
   contract_id, contract_number,
   person_id,
@@ -893,6 +923,7 @@ WHERE (c.coordinator_id IS NOT NULL OR c.coordinator_code IS NOT NULL) AND d.id 
 EOF
 
 has_table rcc_contract && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_rcc(contract_id, rcc_id)
 SELECT DISTINCT c.id, r.id
 FROM "${SCHEMA}".rcc_contract AS s

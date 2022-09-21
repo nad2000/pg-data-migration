@@ -3,6 +3,7 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 has_table ar_rcc_preliminary && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".ar_rcc_preliminary ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
 WITH s AS (
   SELECT proposal, rcc, rcc_share FROM  "${SCHEMA}".ar_rcc_preliminary)
@@ -18,6 +19,7 @@ WHERE EXCLUDED."share" IS NOT NULL;
 EOF
 
 has_table ar_rcc_full && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".ar_rcc_full ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
 WITH pr AS (
   SELECT proposal, rcc, rcc_share FROM  "${SCHEMA}".ar_rcc_full)
@@ -33,6 +35,7 @@ WHERE EXCLUDED."share" IS NOT NULL;
 EOF
 
 has_table rcc_preliminary && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".rcc_preliminary ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
 WITH pr AS (
   SELECT proposal, rcc, rcc_share FROM  "${SCHEMA}".rcc_preliminary)
@@ -48,6 +51,7 @@ WHERE EXCLUDED."share" IS NOT NULL;
 EOF
 
 has_table rcc_full && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".rcc_full ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
 WITH pr AS (
   SELECT proposal, rcc, rcc_share FROM  "${SCHEMA}".rcc_full)
@@ -63,6 +67,7 @@ WHERE EXCLUDED."share" IS NOT NULL;
 EOF
 
 has_table ar_rcc && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO proposal_rcc(proposal_id, rcc_id, share)
 SELECT DISTINCT ON (proposal.id, rcc.id) proposal.id, rcc.id, s.rcc_share::int
 FROM "${SCHEMA}".ar_rcc AS s
@@ -75,6 +80,7 @@ WHERE EXCLUDED."share" IS NOT NULL;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO proposal_rcc_history(
   id, proposal_id, rcc_id, share, history_type, history_date, history_change_reason)
 SELECT
@@ -87,6 +93,7 @@ EOF
 
 if has_table rcc_preliminary && has_table ar_rcc_preliminary && has_table rcc_full && has_table ar_rcc_full ; then
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 WITH pr AS (
   SELECT proposal, rcc  FROM  "${SCHEMA}".ar_rcc_preliminary
   UNION
@@ -115,6 +122,7 @@ WHERE prh.id IS NULL;
 EOF
 
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 WITH pr AS (
   SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_preliminary
   UNION
@@ -136,6 +144,7 @@ EOF
 fi
 
 has_table ar_rcc_propoposal_tabular && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 -- ALTER TABLE "${SCHEMA}".ar_rcc_propoposal_tabular ADD COLUMN IF NOT EXISTS rcc_share varchar(255) default null;
 WITH s AS (
   SELECT proposal, rcc, rcc_share FROM  "${SCHEMA}".ar_rcc_propoposal_tabular)
@@ -152,6 +161,7 @@ EOF
 
 echo '***** %_for ... ****'
 psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO contract_for(contract_id, code)
 SELECT DISTINCT s.contract_id, f.code
 FROM contract_rcc AS s

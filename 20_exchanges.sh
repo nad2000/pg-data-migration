@@ -3,6 +3,7 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 has_table ar_exchanges && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO proposal_exchange (
   id, proposal_number, traveller, country_name,
   start_date, duration_days, country,
@@ -19,6 +20,7 @@ ON CONFLICT (id) DO NOTHING;
 EOF
 
 has_table exchanges && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 UPDATE "${SCHEMA}".exchanges SET start_date='12/09/2018' WHERE start_date='12/091/2018';
 UPDATE "${SCHEMA}".exchanges SET start_date='13/11/2019' WHERE start_date='11/13/2019';
 INSERT INTO contract_exchange (

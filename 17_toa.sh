@@ -19,6 +19,7 @@ ALTER TABLE "${SCHEMA}".ar_toa_full ADD COLUMN IF NOT EXISTS toa_share varchar(2
 EOF
 
 has_table ar_toa_preliminary && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
   SELECT proposal, toa, toa_share FROM "${SCHEMA}".ar_toa_preliminary
 )
@@ -31,6 +32,7 @@ SET share=EXCLUDED.share;
 EOF
 
 has_table ar_toa && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
   SELECT DISTINCT toa FROM "${SCHEMA}".ar_toa
 )

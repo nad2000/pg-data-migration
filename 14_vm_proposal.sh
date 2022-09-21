@@ -3,6 +3,7 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 has_table ar_vm_preliminary && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
   SELECT vmcode, proposal, share FROM "${SCHEMA}".ar_vm_preliminary
 )
@@ -26,6 +27,7 @@ EOF
 # EOF
 
 has_column ar_vm app_id && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
   SELECT 'ECS' AS vmcode, proposal, economy_share AS "share" FROM "${SCHEMA}".ar_vm WHERE economy
   UNION
@@ -47,6 +49,7 @@ SET "share"=EXCLUDED."share";
 EOF
 
 has_column ar_vm notes && psql <<EOF
+SET search_path TO stage,"\$user",public;
 INSERT INTO proposal_vm_notes(
   proposal_number, notes, proposal_id)
 SELECT s.proposal, s.notes, p.id FROM "${SCHEMA}".ar_vm AS s
@@ -62,6 +65,7 @@ ALTER TABLE "${SCHEMA}".vm_preliminary ADD COLUMN IF NOT EXISTS "share" varchar(
 EOF
 
 has_table vm_preliminary && psql <<EOF
+SET search_path TO stage,"\$user",public;
 WITH s AS (
   SELECT vmcode, proposal, NULL AS share FROM "${SCHEMA}".vm_preliminary
 )
@@ -75,6 +79,7 @@ SET "share"=EXCLUDED."share";
 EOF
 
 has_table visionmatauranga && psql <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE  "${SCHEMA}".visionmatauranga ALTER COLUMN id TYPE varchar(40);
 
 UPDATE "${SCHEMA}".visionmatauranga

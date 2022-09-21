@@ -3,6 +3,7 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 has_table referees && psql  <<EOF
+SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".referees
   ADD COLUMN IF NOT EXISTS acknowledged character varying(1) DEFAULT NULL,
   ADD COLUMN IF NOT EXISTS url character varying(100) DEFAULT NULL;
