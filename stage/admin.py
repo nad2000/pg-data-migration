@@ -273,12 +273,20 @@ class RccAdmin(ModelAdmin):
     list_display = ("code", "description", "source", "code")
     search_fields = ["code", "description", "rcc"]
 
+    def has_module_permission(self, request):
+        return False
+
 
 @admin.register(models.FieldOfResearch)
 class FieldOfResearchAdmin(ModelAdmin):
     show_close_button = True
     list_display = ("code", "definition", "rcc", "is_active")
     search_fields = ["code", "description", "rcc"]
+    autocomplete_fields = ["rcc"]
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+        return qs.select_related("rcc")
 
 
 @admin.register(models.Seo)
