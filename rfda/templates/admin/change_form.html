@@ -16,6 +16,19 @@
     min-width: 60px;
     line-height: 1;
 }
+div.help,
+form .aligned div.help,
+form .aligned input + div.help,
+form .aligned input + p.help,
+form .aligned p.help,
+form .aligned select + div.help,
+form .aligned select + p.help,
+form .aligned textarea + div.help,
+form .aligned textarea + p.help,
+p.help {
+    margin-left: 100px;
+    padding-left: 4px;
+}
 </style>
 {% endblock %}
 
@@ -26,6 +39,30 @@
     border-top: none;
 }
 </style>
+{% endblock %}
+
+{% block submit_buttons_top %}
+  {{ block.super }}
+  <div class="submit-row">
+    <a
+       href="../password"
+       title="Raw passwords are not stored, so there is no way to see this user’s password, but you can change the password using this form."
+    >
+      Change Password
+    </a>
+  </div>
+{% endblock %}
+
+{% block submit_buttons_bottom %}
+  {{ block.super }}
+  <div class="submit-row">
+    <a
+       href="../password"
+       title="Raw passwords are not stored, so there is no way to see this user’s password, but you can change the password using this form."
+    >
+      Change Password
+    </a>
+  </div>
 {% endblock %}
 
 {% block admin_change_form_document_ready %}

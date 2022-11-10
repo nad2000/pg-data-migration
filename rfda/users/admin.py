@@ -11,6 +11,7 @@ User = get_user_model()
 @admin.register(User)
 class UserAdmin(auth_admin.UserAdmin):
 
+    save_on_top = True
     form = UserAdminChangeForm
     add_form = UserAdminCreationForm
     fieldsets = (
