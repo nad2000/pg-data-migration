@@ -8,6 +8,7 @@ User = get_user_model()
 
 
 class UserAdminChangeForm(admin_forms.UserChangeForm):
+
     class Meta(admin_forms.UserChangeForm.Meta):
         model = User
 

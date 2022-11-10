@@ -19,11 +19,11 @@
                             {{ field.field }}
                         {% endif %}
                     {% endif %}
-                    {% comment %}
+                    {#% comment %#}
                     {% if field.field.help_text %}
                         <div class="help">{{ field.field.help_text|safe }}</div>
                     {% endif %}
-                    {% endcomment %}
+                    {#% endcomment %#}
                 </div>
             {% endfor %}
         </div>
