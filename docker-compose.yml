@@ -16,6 +16,9 @@ services:
       # NB! create directory "pgadmin" in the project root directory
       - ./init-user-db.sh:/docker-entrypoint-initdb.d/init-user-db.sh
       - ./pgdata:/var/lib/postgresql/data
+      - ./backup:/backup
+      - ./archive:/archive
+      - ${HOME}:${HOME}
 
   # web:
   #   restart: always

@@ -18,6 +18,8 @@ ssl = on
 EOF
 sed -i 's/#ssl = off/ssl = on/' $PGDATA/postgresql.conf
 
+sed -i "s@#unix_socket_directories = '/var/run/postgresql'@unix_socket_directories = '/var/run/postgresql,$PGDATA'@" $PGDATA/postgresql.conf
+
 cat >>$PGDATA/_recovery.conf <<EOF
 # rename this file to recovery.conf and change master DB server IP address:
 standby_mode = 'on'
