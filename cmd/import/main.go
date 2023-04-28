@@ -10,9 +10,9 @@ import (
 )
 
 type config struct {
-	DatabaseURL string `cfg:"database_url" cfgRequired:"true" cfgHelper:"DB connetion string"`
+	DatabaseURL string `cfg:"database_url" cfgRequired:"true" cfgHelper:"DB connetion string, e.g., postgresql://postgres@/rfda?host=$HOME/rfda/pgdata"`
 	Page        int    `cfg:"page" cfgRequired:"false" cfgDefault:"10" cfgHelper:"The nubmer of the page"`
-	Source      string `cfg:"source" cfgRequired:"false" cfgHelper:"The source table name"`
+	Source      string `cfg:"source" cfgRequired:"false" cfgHelper:"The source schema name"`
 	Limit       int    `cfg:"limit" cfgRequired:"false" cfgDefault:"10" cfgHelper:"Number of records on the page"`
 }
 
