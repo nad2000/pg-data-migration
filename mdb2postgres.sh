@@ -128,7 +128,7 @@ while IFS= read -r T ; do
   psql -U $DBUSER -c "DROP TABLE IF EXISTS \"${SCHEMA}\".\"${T}\";"
 done <<<"$IGNORE"
 
-psql -t0 -c "SELECT table_name FROM information_schema.tables WHERE table_name ~* '^~tmp' AND table_schema='${SCHEMA}'" | while read -r table
+psql -t0 -c "SELECT table_name FROM information_schema.tables WHERE table_name ~* '(^~tmp)|(copy of)|(_old$)' AND table_schema='${SCHEMA}'" | while read -r table
 do
   [ -n "${table}" ] && psql -a <<EOF
 DROP TABLE IF EXISTS "${SCHEMA}"."${table}"

@@ -148,6 +148,9 @@ class Country(models.Model):
     dial = models.CharField(max_length=255, blank=True, null=True)
     independent = models.CharField(max_length=255, blank=True, null=True)
 
+    def natural_key(self):
+        return (self.code,)
+
     def __str__(self):
         return f"{self.code}/{self.code3}: {self.name}"
 
@@ -848,6 +851,9 @@ class Fund(models.Model):
 
     def __str__(self):
         return f"{self.code}: {self.description}"
+
+    def natural_key(self):
+        return (self.code,)
 
     class Meta:
         db_table = 'stage\".\"fund'
@@ -1679,6 +1685,9 @@ class PublicationType(models.Model):
     code = models.CharField(unique=True, max_length=2)
     description = models.CharField(max_length=100, blank=True, null=True)
 
+    def natural_key(self):
+        return (self.code,)
+
     def __str__(self):
         return f"{self.code}: {self.description}"
 
@@ -1691,6 +1700,9 @@ class PublicationStatus(models.Model):
     type = models.ForeignKey(PublicationType, on_delete=models.DO_NOTHING)
     code = models.CharField(max_length=3, db_index=True)
     description = models.CharField(max_length=100, blank=True, null=True)
+
+    def natural_key(self):
+        return (self.type, self.code,)
 
     def __str__(self):
         return f"{self.type.code}/{self.code}: {self.description}"
