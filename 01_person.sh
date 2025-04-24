@@ -145,7 +145,11 @@ EOF
 
 has_table ar_persons && psql <<EOF
 SET search_path TO stage,"\$user",public;
-ALTER TABLE "${SCHEMA}".ar_persons ADD COLUMN IF NOT EXISTS portal_app_id varchar(40);
+ALTER TABLE IF EXISTS "${SCHEMA}".ar_persons
+  ADD COLUMN IF NOT EXISTS portal_app_id varchar(40),
+  ADD COLUMN IF NOT EXISTS phd_exemption_requested  boolean,
+  ADD COLUMN IF NOT EXISTS phd_exemption_granted boolean,
+  ADD COLUMN IF NOT EXISTS phd_exemption_reason text;
 
 UPDATE "${SCHEMA}".ar_persons
 SET person_id=p.code
