@@ -333,7 +333,7 @@ class FundAdmin(ModelAdmin):
         "code3",
         "description",
     ]
-    filter_horizontal = ("coordinator_roles",)
+    # filter_horizontal = ("coordinator_roles",)
 
     inlines = [PanelInline, CommitteeInline, CoordinatorRolesInline]
 
@@ -392,7 +392,8 @@ class ProposalAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
         # "quartile",
     )
     list_filter = ("active", ("fund", admin.RelatedOnlyFieldListFilter), "state")
-    filter_horizontal = ["panels", "rccs"]
+    # filter_horizontal = ["panels", "rccs"]
+    filter_horizontal = ["panels"]
     autocomplete_fields = [
         "principal",
         "coordinator",
@@ -689,7 +690,7 @@ class CoordinatorRoleAdmin(ModelAdmin):
         "code",
         "description",
     )
-    filter_horizontal = ("funds",)
+    # filter_horizontal = ("funds",)
     search_fields = ["code", "description"]
 
 

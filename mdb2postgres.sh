@@ -6,7 +6,8 @@
 
 DBMS=postgres
 DBUSER=rfda
-if [ ! -S /run/postgresql/.s.PGSQL.5432 ] ; then
+PGPORT=${PGPORT:-5432}
+if [ ! -S /run/postgresql/.s.PGSQL.${PGPORT} ] ; then
   export PGHOST=localhost
 fi
 export PGDATABASE=${2:-rfda}
