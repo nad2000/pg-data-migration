@@ -42,9 +42,9 @@ fi
 ## createdb -U postgres -O $DBUSER ${SCHEMA}
 # mdb-schema "${MDB}" ${DBMS} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${SCHEMA}
 psql -U $DBUSER -c "CREATE SCHEMA IF NOT EXISTS \"${SCHEMA}\";"
-mdb-schema "${MDB}" ${DBMS} > "${SCHEMA}/db-schema.sql"
+mdb-schema "${MDB}" -N "${SCHEMA}" ${DBMS} > "${SCHEMA}/db-schema.sql"
 sed -i "/SET / a SET search_path=\"${SCHEMA}\",public;" "${SCHEMA}/db-schema.sql"
-sed -i "s/CREATE TABLE IF NOT EXISTS /\0 \"${SCHEMA}\"./" "${SCHEMA}/db-schema.sql"
+#" sed -i "s/CREATE TABLE IF NOT EXISTS /\0 \"${SCHEMA}\"./" "${SCHEMA}/db-schema.sql"
 psql -U $DBUSER -f "${SCHEMA}/db-schema.sql"
 psql -U postgres -d "${PGDATABASE}" <<END
 UPDATE pg_cast SET castcontext = 'a' WHERE oid IN (
