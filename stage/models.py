@@ -848,6 +848,7 @@ class Fund(models.Model):
     description = models.CharField(max_length=255, blank=True, null=True)
     cost_centre = models.IntegerField(blank=True, null=True)
     catalyst_cost_centre = models.IntegerField(blank=True, null=True)
+    is_active = models.BooleanField(default=True)
 
     def __str__(self):
         return f"{self.code}: {self.description}"
@@ -2107,3 +2108,16 @@ class CollaborationPartner(models.Model):
     class Meta:
         db_table = 'stage\".\"collaboration_partner'
         unique_together = (("person", "proposal"),)
+
+
+
+class VariationLookup(models.Model):
+    level = models.IntegerField(blank=True, null=True)
+    description = models.TextField(blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.level}: {self.description}"
+
+    class Meta:
+        db_table = 'stage\".\"variation_lookup'
+

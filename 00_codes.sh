@@ -3833,3 +3833,50 @@ ON CONFLICT(code) DO UPDATE SET (
   field_of_research.is_active OR EXCLUDED.is_active
 );
 EOF
+
+has_column tbl_variationlookup variation_level01 && psql <<EOF
+SET search_path TO stage,"\$user",public;
+INSERT INTO variation_lookup("id", "level", "description")
+SELECT
+    s."id", 
+    1 AS "level", 
+    "variation_level01" AS "description" 
+FROM "${SCHEMA}"."tbl_variationlookup" s 
+LEFT JOIN stage.variation_lookup vl ON vl.id=s.id
+WHERE vl.id IS NULL
+AND s.variation_level01 IS NOT NULL AND trim(s.variation_level01) != '';
+-- "variation_lookup_id_seq",
+SELECT setval(
+    pg_get_serial_sequence('variation_lookup', 'id'),
+    (SELECT coalesce(max("id"), 0) FROM variation_lookup) + 1, false);
+--
+INSERT INTO variation_lookup("level", "description")
+SELECT
+    2 AS "level", 
+    "variation_level02" AS "description" 
+FROM "${SCHEMA}"."tbl_variationlookup" s 
+LEFT JOIN stage.variation_lookup vl 
+    ON vl.level=2 and vl.description=s.variation_level02
+WHERE vl.id IS NULL
+AND s.variation_level02 IS NOT NULL AND trim(s.variation_level02) != '';
+--
+INSERT INTO variation_lookup("level", "description")
+SELECT
+    3 AS "level", 
+    "variation_level03" AS "description" 
+FROM "${SCHEMA}"."tbl_variationlookup" s 
+LEFT JOIN stage.variation_lookup vl 
+    ON vl.level=3 and vl.description=s.variation_level03
+WHERE vl.id IS NULL 
+AND s.variation_level03 IS NOT NULL AND trim(s.variation_level03) != '';
+EOF
+
+has_column tbl_variationlookup level && psql <<EOF
+SET search_path TO stage,"\$user",public;
+INSERT INTO variation_lookup("level", "description")
+SELECT s."level", s."description" 
+FROM "${SCHEMA}"."tbl_variationlookup" s 
+LEFT JOIN variation_lookup AS vl 
+    ON vl.level=s.level and vl.description=s.description
+WHERE vl.id IS NULL AND vl.description IS NOT NULL AND trim(vl.description) != '' ;
+EOF

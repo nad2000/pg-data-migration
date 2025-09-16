@@ -41,6 +41,7 @@ p.help {
 </style>
 {% endblock %}
 
+{% comment %}
 {% block submit_buttons_top %}
   {{ block.super }}
   <div class="submit-row">
@@ -64,6 +65,7 @@ p.help {
     </a>
   </div>
 {% endblock %}
+{% endcomment %}
 
 {% block admin_change_form_document_ready %}
 {{ block.super }}

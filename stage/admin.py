@@ -327,6 +327,7 @@ class FundAdmin(ModelAdmin):
         "description",
         "cost_centre",
         "catalyst_cost_centre",
+        "is_active",
     )
     search_fields = [
         "code",
@@ -822,5 +823,11 @@ class TypeOfActivityAdmin(ModelAdmin):
 
 @admin.register(models.FundType)
 class FundTypeAdmin(ModelAdmin):
+    ##Activitylist_display = ("code", "description", "source")
+    pass
+
+
+@admin.register(models.VariationLookup)
+class VariationLookupAdmin(ModelAdmin):
     ##Activitylist_display = ("code", "description", "source")
     pass
