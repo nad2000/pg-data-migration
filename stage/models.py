@@ -997,7 +997,7 @@ class ProposalRcc(models.Model):
 
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
     rcc = models.ForeignKey(Rcc, on_delete=models.CASCADE, verbose_name="RCC")
-    share = models.IntegerField(null=True, blank=True, default=None)
+    share = models.PositiveSmallIntegerField(default=True, null=True, blank=True)
 
     class Meta:
         # auto_created = True
@@ -1013,7 +1013,7 @@ class ProposalFor(models.Model):
     code = models.ForeignKey(
         FieldOfResearch, on_delete=models.CASCADE, db_column="code", verbose_name="FOR"
     )
-    share = models.IntegerField(null=True, blank=True, default=None)
+    share = models.PositiveSmallIntegerField(default=True, null=True, blank=True)
 
     def __str__(self):
         return self.code_id
@@ -1030,7 +1030,7 @@ class ProposalToa(models.Model):
 
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
     toa = models.ForeignKey(TypeOfActivity, on_delete=models.CASCADE, verbose_name="TOA")
-    share = models.IntegerField(null=True, blank=True, default=None)
+    share = models.PositiveSmallIntegerField(default=True, null=True, blank=True)
 
     class Meta:
         # auto_created = True
@@ -1044,7 +1044,7 @@ class ProposalSeo(models.Model):
 
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
     seo = models.ForeignKey(Seo, on_delete=models.CASCADE, verbose_name="SEO")
-    share = models.IntegerField(null=True, blank=True, default=None)
+    share = models.PositiveSmallIntegerField(default=True, null=True, blank=True)
 
     class Meta:
         # auto_created = True
@@ -1426,7 +1426,9 @@ class Contract(ContractMixin, models.Model):
     notes = models.TextField(blank=True, null=True)
     completed_on = models.DateField(blank=True, null=True)
     rccs = models.ManyToManyField(
-        Rcc, blank=True, db_table='stage\".\"contract_rcc', related_name="contracts"
+        Rcc, blank=True, 
+        through="ContractFor", 
+        related_name="contracts"
     )
     fors = models.ManyToManyField(
         FieldOfResearch,
@@ -1483,8 +1485,25 @@ class Contract(ContractMixin, models.Model):
         db_table = 'stage\".\"contract'
 
 
-class ContractFor(models.Model):
+class ContractRcc(models.Model):
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
+    rcc = models.ForeignKey(
+        Rcc, on_delete=models.CASCADE, verbose_name="RCC"
+    )
+    share = models.PositiveSmallIntegerField(default=True, null=True, blank=True)
 
+    def __str__(self):
+        return f"{self.rcc}"
+
+    class Meta:
+        # auto_created = True
+        db_table = 'stage\".\"contract_rcc'
+        unique_together = (("contract", "code"),)
+        verbose_name = "contract RCC"
+        verbose_name_plural = "contract RCCs"
+
+
+class ContractFor(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
     code = models.ForeignKey(
         "FieldOfResearch", db_column="code", on_delete=models.CASCADE, verbose_name="FOR"

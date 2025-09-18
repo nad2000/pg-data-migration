@@ -170,8 +170,8 @@ EOF
 echo '***** %_for ... ****'
 psql  <<EOF
 SET search_path TO stage,"\$user",public;
-INSERT INTO contract_for(contract_id, code)
-SELECT DISTINCT s.contract_id, f.code
+INSERT INTO contract_for(contract_id, code, share)
+SELECT DISTINCT s.contract_id, f.code, s.share
 FROM contract_rcc AS s
 JOIN field_of_research AS f ON f.rcc_id=s.rcc_id
 LEFT JOIN contract_for AS d ON d.code=f.code AND d.contract_id=s.contract_id

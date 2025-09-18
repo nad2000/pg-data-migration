@@ -922,13 +922,32 @@ LEFT JOIN contract_team AS d
 WHERE (c.coordinator_id IS NOT NULL OR c.coordinator_code IS NOT NULL) AND d.id IS NULL;
 EOF
 
+has_column rcc_contract share || has_table rcc_contract && psql <<EOF
+ALTER TABLE "${SCHEMA}".rcc_contract
+ADD COLUMN IF NOT EXISTS share smallint NULL;
+EOF
+
 has_table rcc_contract && psql <<EOF
 SET search_path TO stage,"\$user",public;
-INSERT INTO contract_rcc(contract_id, rcc_id)
-SELECT DISTINCT c.id, r.id
+/*
+INSERT INTO contract_rcc(contract_id, rcc_id, share)
+SELECT DISTINCT c.id, r.id, s.share
 FROM "${SCHEMA}".rcc_contract AS s
   JOIN contract AS c ON c.number=s.contract
   JOIN rcc AS r ON r.rcc=s.rcc
   LEFT JOIN contract_rcc AS d ON d.rcc_id=r.id AND d.contract_id=c.id
 WHERE d.id IS NULL;
+*/
+MERGE INTO contract_rcc AS d
+-- (contract_id, rcc_id, share)
+USING (
+    SELECT DISTINCT 
+        c.id AS contract_id, r.id AS rcc_id, s.share
+    FROM "${SCHEMA}".rcc_contract AS s
+    JOIN contract AS c ON c.number=s.contract
+    JOIN rcc AS r ON r.rcc=s.rcc
+    -- LEFT JOIN contract_rcc AS d ON d.rcc_id=r.id AND d.contract_id=c.id
+) AS s ON d.rcc_id=s.rcc_id AND d.contract_id=s.contract_id
+WHEN MATCHED AND s.share IS NOT NULL THEN UPDATE SET share = s.share
+WHEN NOT MATCHED THEN INSERT (contract_id, rcc_id, share) VALUES (s.contract_id, s.rcc_id, s.share);
 EOF
