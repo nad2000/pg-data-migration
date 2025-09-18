@@ -8,6 +8,7 @@ SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".source
   ADD COLUMN IF NOT EXISTS notes text default null,
   ADD COLUMN IF NOT EXISTS address text default null,
+  ADD COLUMN IF NOT EXISTS ror varchar(100) default null,
   ADD COLUMN IF NOT EXISTS coordinator varchar(100) default null,
   ADD COLUMN IF NOT EXISTS altname varchar(100) default null,
   ADD COLUMN IF NOT EXISTS grid varchar(15) default null,
@@ -20,16 +21,16 @@ INSERT INTO source(
   code, is_active, institution,
   legal_name, alt_name, grid, coordinator_code, address,
   notes, last_registration, generate_from, generate_to,
-  contract_no, c_year, coordinator_id)
+  contract_no, c_year, ror, coordinator_id)
 SELECT upper(source), isactive, s.institution,
   s.legalname, s.altname, s.grid, s.coordinator, s.address,
   s.notes, s.lastregistration, s.generatefrom, s.generateto,
-  s.contractno, s.cyear, p.id
+  s.contractno, s.cyear, s.ror, p.id
 FROM "${SCHEMA}".source AS s LEFT JOIN person AS p
 	ON p.code=s.coordinator
 ON CONFLICT (code) DO UPDATE SET
   (is_active, institution,
-  legal_name, alt_name, grid, coordinator_code, address,
+  legal_name, alt_name, grid, ror, coordinator_code, address,
   notes, last_registration, generate_from, generate_to,
   contract_no, c_year, coordinator_id)
 = ROW (
@@ -38,6 +39,7 @@ ON CONFLICT (code) DO UPDATE SET
   COALESCE(source.legal_name, EXCLUDED.legal_name),
   COALESCE(source.alt_name, EXCLUDED.alt_name),
   COALESCE(source.grid, EXCLUDED.grid),
+  COALESCE(source.ror, EXCLUDED.ror),
   COALESCE(source.coordinator_code, EXCLUDED.coordinator_code),
   COALESCE(source.address, EXCLUDED.address),
   COALESCE(source.notes, EXCLUDED.notes),
@@ -96,14 +98,16 @@ ON CONFLICT (code) DO UPDATE SET (
   COALESCE(source.legal_name, EXCLUDED.legal_name),
   COALESCE(source.alt_name, EXCLUDED.alt_name),
   COALESCE(source.coordinator_code, EXCLUDED.coordinator_code),
-  EXCLUDED.ror,
-  EXCLUDED.gst,
-  EXCLUDED.nzbn,
-  EXCLUDED.charities_registration,
+  COALESCE(source.ror, EXCLUDED.ror),
+  COALESCE(source.gst, EXCLUDED.gst),
+  COALESCE(source.nzbn, EXCLUDED.nzbn),
+  COALESCE(source.charities_registration, EXCLUDED.charities_registration),
   COALESCE(source.address, EXCLUDED.address),
-  EXCLUDED.nz_ris_type,
-  EXCLUDED.city, EXCLUDED.country,
-  EXCLUDED.description, EXCLUDED.website,
+  COALESCE(source.nz_ris_type, EXCLUDED.nz_ris_type),
+  COALESCE(source.city, EXCLUDED.city), 
+  COALESCE(source.country, EXCLUDED.country),
+  COALESCE(source.description, EXCLUDED.description), 
+  COALESCE(source.website, EXCLUDED.website),
   COALESCE(source.notes, EXCLUDED.notes),
   COALESCE(source.coordinator_id, EXCLUDED.coordinator_id)
 );
