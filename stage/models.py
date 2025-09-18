@@ -1439,7 +1439,7 @@ class Contract(ContractMixin, models.Model):
     seos = models.ManyToManyField(
         Seo,
         blank=True,
-        db_table='stage\".\"contract_seo',
+        through="ContractSeo",
         related_name="contracts",
         verbose_name="SEOs",
     )
@@ -1485,6 +1485,24 @@ class Contract(ContractMixin, models.Model):
         db_table = 'stage\".\"contract'
 
 
+class ContractSeo(models.Model):
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
+    code = models.ForeignKey(
+        Seo, db_column="code", on_delete=models.CASCADE, verbose_name="SEO"
+    )
+    share = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    def __str__(self):
+        return self.code_id
+
+    class Meta:
+        db_table = 'stage\".\"contract_seo',
+        unique_together = (("contract", "code"),)
+        verbose_name = "contract SEO"
+        verbose_name_plural = "contract SEOs"
+
+
+
 class ContractRcc(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
     rcc = models.ForeignKey(
@@ -1508,6 +1526,7 @@ class ContractFor(models.Model):
     code = models.ForeignKey(
         "FieldOfResearch", db_column="code", on_delete=models.CASCADE, verbose_name="FOR"
     )
+    share = models.PositiveSmallIntegerField(null=True, blank=True)
 
     def __str__(self):
         return self.code_id

@@ -677,13 +677,23 @@ JOIN contract ON contract.proposal_number=s.proposal
 ON CONFLICT (contract_id, panel_id) DO NOTHING;
 EOF
 
+has_column seo_contract seo_percent && psql <<EOF
+ALTER TABLE "${SCHEMA}".seo_contract  RENAME COLUMN seo_percent TO "share";
+EOF
+
+has_column seo_contract seo_code && psql <<EOF
+ALTER TABLE "${SCHEMA}".seo_contract RENAME COLUMN seo_code TO "seo";
+EOF
+
 has_table seo_contract && psql <<EOF
 SET search_path TO stage,"\$user",public;
-INSERT INTO contract_seo(contract_id, seo_id)
-SELECT c.id, seo.id FROM "${SCHEMA}".seo_contract AS s
+ALTER TABLE "${SCHEMA}".seo_contract ADD COLUMN IF NOT EXISTS "share" smallint NULL;
+INSERT INTO contract_seo(contract_id, seo_id, share)
+SELECT c.id, seo.id, s.share 
+FROM "${SCHEMA}".seo_contract AS s
 JOIN contract AS c ON c.number=s.contract
 JOIN socio_economic_objective AS seo ON seo.code=s.seo
-ON CONFLICT (contract_id, seo_id) DO NOTHING;
+ON CONFLICT (contract_id, seo_id) DO UPDATE SET share=EXCLUDED.share;
 EOF
 
 has_column contract_reporting reportnotes && psql <<EOF

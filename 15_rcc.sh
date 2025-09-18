@@ -12,7 +12,7 @@ done
 
 has_table ar_rcc_preliminary && psql  <<EOF
 SET search_path TO stage,"\$user",public;
-ALTER TABLE "${SCHEMA}".ar_rcc_preliminary ADD COLUMN IF NOT EXISTS "share" varchar(255) default null;
+ALTER TABLE "${SCHEMA}".ar_rcc_preliminary ADD COLUMN IF NOT EXISTS "share" smallint default null;
 WITH s AS (
   SELECT proposal, rcc, "share" FROM  "${SCHEMA}".ar_rcc_preliminary)
 INSERT INTO proposal_rcc(proposal_id, rcc_id, share)
@@ -28,7 +28,7 @@ EOF
 
 has_table ar_rcc_full && psql  <<EOF
 SET search_path TO stage,"\$user",public;
-ALTER TABLE "${SCHEMA}".ar_rcc_full ADD COLUMN IF NOT EXISTS "share" varchar(255) default null;
+ALTER TABLE "${SCHEMA}".ar_rcc_full ADD COLUMN IF NOT EXISTS "share" smallint default null;
 WITH pr AS (
   SELECT proposal, rcc, "share" FROM  "${SCHEMA}".ar_rcc_full)
 INSERT INTO proposal_rcc(proposal_id, rcc_id, share)
@@ -44,7 +44,7 @@ EOF
 
 has_table rcc_preliminary && psql  <<EOF
 SET search_path TO stage,"\$user",public;
-ALTER TABLE "${SCHEMA}".rcc_preliminary ADD COLUMN IF NOT EXISTS "share" varchar(255) default null;
+ALTER TABLE "${SCHEMA}".rcc_preliminary ADD COLUMN IF NOT EXISTS "share" smallint default null;
 WITH pr AS (
   SELECT proposal, rcc, "share" FROM  "${SCHEMA}".rcc_preliminary)
 INSERT INTO proposal_rcc(proposal_id, rcc_id, share)
@@ -60,7 +60,7 @@ EOF
 
 has_table rcc_full && psql  <<EOF
 SET search_path TO stage,"\$user",public;
-ALTER TABLE "${SCHEMA}".rcc_full ADD COLUMN IF NOT EXISTS "share" varchar(255) default null;
+ALTER TABLE "${SCHEMA}".rcc_full ADD COLUMN IF NOT EXISTS "share" smallint default null;
 WITH pr AS (
   SELECT proposal, rcc, "share" FROM  "${SCHEMA}".rcc_full)
 INSERT INTO proposal_rcc(proposal_id, rcc_id, share)
@@ -103,13 +103,13 @@ if has_table rcc_preliminary && has_table ar_rcc_preliminary && has_table rcc_fu
 psql  <<EOF
 SET search_path TO stage,"\$user",public;
 WITH pr AS (
-  SELECT proposal, rcc  FROM  "${SCHEMA}".ar_rcc_preliminary
+  SELECT proposal, rcc, share::int FROM  "${SCHEMA}".ar_rcc_preliminary
   UNION
-  SELECT proposal, rcc  FROM  "${SCHEMA}".rcc_preliminary
+  SELECT proposal, rcc, share::int FROM  "${SCHEMA}".rcc_preliminary
   EXCEPT
-  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full
+  SELECT proposal, rcc, share::int FROM "${SCHEMA}".ar_rcc_full
   EXCEPT
-  SELECT proposal, rcc FROM "${SCHEMA}".rcc_full),
+  SELECT proposal, rcc, share::int FROM "${SCHEMA}".rcc_full),
   deleted_pr AS (
     SELECT d.*
     FROM pr
@@ -132,13 +132,13 @@ EOF
 psql  <<EOF
 SET search_path TO stage,"\$user",public;
 WITH pr AS (
-  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_preliminary
+  SELECT proposal, rcc, share::int FROM "${SCHEMA}".ar_rcc_preliminary
   UNION
-  SELECT proposal, rcc  FROM  "${SCHEMA}".rcc_preliminary
+  SELECT proposal, rcc, share::int FROM  "${SCHEMA}".rcc_preliminary
   EXCEPT
-  SELECT proposal, rcc FROM "${SCHEMA}".ar_rcc_full
+  SELECT proposal, rcc, share::int FROM "${SCHEMA}".ar_rcc_full
   EXCEPT
-  SELECT proposal, rcc FROM "${SCHEMA}".rcc_full),
+  SELECT proposal, rcc, share::int FROM "${SCHEMA}".rcc_full),
   deleted_pr AS (
     SELECT d.id
     FROM pr
