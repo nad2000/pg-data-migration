@@ -2,6 +2,12 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
+psql <<EOF
+SET search_path TO stage,"\$user",public;
+ALTER TABLE stage.contract ADD COLUMN IF NOT EXISTS source_db VARCHAR(10) NULL;
+-- ALTER TABLE stage.contract ADD COLUMN IF NOT EXISTS is_preliminary boolean NULL;
+EOF
+
 # Adjust the proposal number:
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='contract' AND table_schema='${SCHEMA}'" | while read -r table
 do
@@ -229,6 +235,7 @@ WITH s AS  (
     'withdrawn' AS "state" FROM "${SCHEMA}".contracts_withdrawn AS c
 )
 INSERT INTO contract(
+  source_db,
   total_amount, currency, actual_amount,
   -- state,
   "number", status, proposal_number, project_title, mf_round_yr,
@@ -243,6 +250,7 @@ INSERT INTO contract(
   principal_code, coordinator_code, supervisor_code,
   principal_id, coordinator_id, source_id, supervisor_id)
 SELECT DISTINCT ON (s.contract)
+  '${SCHEMA}' AS source_db,
   s.totalamount, s.currency, s.actualamount,
   -- s.state,
   contract, s.status, s.proposal, s.project,

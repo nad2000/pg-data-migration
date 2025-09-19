@@ -943,12 +943,12 @@ class KeywordedItem(GenericTaggedItemBase, TaggedItemBase):
 
 class ProposalVisionMatauranga(models.Model):
 
-    proposal_number = models.CharField(max_length=40, blank=True, null=True)
-    proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE)
+    number = models.CharField("proposal number", max_length=40)
+    proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE, blank=True, null=True)
     vision_matauranga = models.ForeignKey(
         VisionMatauranga, on_delete=models.CASCADE, db_column="vision_matauranga"
     )
-    share = models.PositiveSmallIntegerField(default=100, null=True, blank=True)
+    share = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         # verbose_name = ""
@@ -960,7 +960,7 @@ class ProposalVisionMatauranga(models.Model):
 
 class ProposalVisionMataurangaNotes(models.Model):
 
-    proposal_number = models.CharField(max_length=40, blank=True, null=True)
+    number = models.CharField("proposal number", max_length=40)
     proposal = models.OneToOneField("Proposal", on_delete=models.CASCADE, blank=True, null=True)
     notes = models.TextField(null=True, blank=True)
 
@@ -1427,7 +1427,7 @@ class Contract(ContractMixin, models.Model):
     completed_on = models.DateField(blank=True, null=True)
     rccs = models.ManyToManyField(
         Rcc, blank=True, 
-        through="ContractFor", 
+        through="ContractRcc", 
         related_name="contracts"
     )
     fors = models.ManyToManyField(
@@ -1485,6 +1485,33 @@ class Contract(ContractMixin, models.Model):
         db_table = 'stage\".\"contract'
 
 
+class ContractVisionMatauranga(models.Model):
+
+    number = models.CharField("contract number", max_length=40, blank=True, null=True)
+    contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
+    vision_matauranga = models.ForeignKey(
+        VisionMatauranga, on_delete=models.CASCADE, db_column="vision_matauranga"
+    )
+    share = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    class Meta:
+        # verbose_name = ""
+        # verbose_name_plural = ""
+        db_table = 'stage\".\"contract_vm'
+        # auto_created = True
+        unique_together = (("contract", "vision_matauranga"),)
+
+
+class ContractVisionMataurangaNotes(models.Model):
+
+    number = models.CharField("contract number", max_length=40, unique=True)
+    contract = models.OneToOneField(Contract, on_delete=models.CASCADE, blank=True, null=True)
+    notes = models.TextField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'stage\".\"contract_vm_notes'
+
+
 class ContractSeo(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
     code = models.ForeignKey(
@@ -1496,7 +1523,7 @@ class ContractSeo(models.Model):
         return self.code_id
 
     class Meta:
-        db_table = 'stage\".\"contract_seo',
+        db_table = 'stage\".\"contract_seo'
         unique_together = (("contract", "code"),)
         verbose_name = "contract SEO"
         verbose_name_plural = "contract SEOs"
@@ -1516,7 +1543,7 @@ class ContractRcc(models.Model):
     class Meta:
         # auto_created = True
         db_table = 'stage\".\"contract_rcc'
-        unique_together = (("contract", "code"),)
+        unique_together = (("contract", "rcc"),)
         verbose_name = "contract RCC"
         verbose_name_plural = "contract RCCs"
 

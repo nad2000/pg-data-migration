@@ -2,8 +2,17 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
+psql <<EOF
+SET search_path TO stage,"\$user",public;
+ALTER TABLE stage.proposal ADD COLUMN IF NOT EXISTS source_db VARCHAR(10) NULL;
+ALTER TABLE stage.proposal ADD COLUMN IF NOT EXISTS is_preliminary boolean NULL DEFAULT false;
+ALTER TABLE stage.proposal_history ADD COLUMN IF NOT EXISTS source_db VARCHAR(10) NULL;
+ALTER TABLE stage.proposal_history ADD COLUMN IF NOT EXISTS is_preliminary boolean NULL DEFAULT false;
+EOF
+
 # Adjust "app_id" - add fund code3 prefix:
 has_column ar_proposals fund_type && psql <<EOF
+\echo -- "${SCHEMA}".ar_proposals
 SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".ar_proposals
   ADD COLUMN IF NOT EXISTS fund varchar(10) default NULL;
@@ -70,6 +79,7 @@ SET search_path TO stage,"\$user",public;
 -- ALTER TABLE  "${SCHEMA}"."${table}" ALTER COLUMN app_id TYPE varchar(40);
 ALTER TABLE  "${SCHEMA}"."${table}" ADD COLUMN IF NOT EXISTS proposal varchar(40);
 
+\echo -- "${SCHEMA}"."${table}"
 UPDATE "${SCHEMA}"."${table}"
 SET proposal=new_proposal_number(app_id)
 -- WHERE "${table}".app_id ~ '^[0-9][0-9]';
@@ -108,6 +118,7 @@ SET search_path TO stage,"\$user",public;
 ALTER TABLE  "${SCHEMA}"."${table}"
 ALTER COLUMN proposal TYPE varchar(40);
 
+\echo -- "${SCHEMA}"."${table}" (Adjust the proposal number)
 UPDATE "${SCHEMA}"."${table}"
 SET proposal='${DEFAULT_FUND3}-'||proposal
 WHERE proposal ~ '^[0-9][0-9]';
@@ -140,6 +151,7 @@ ALTER TABLE "${SCHEMA}".ar_proposal_full
   ADD COLUMN IF NOT EXISTS title varchar(100),
   ADD COLUMN IF NOT EXISTS "portal proposal id" varchar(100);
 
+\echo -- "${SCHEMA}"."ar_proposal_full"
 WITH s AS (
   SELECT
     COALESCE(f.proposal, p.proposal) AS proposal,
@@ -164,6 +176,7 @@ WITH s AS (
     ON f.proposal=p.proposal
 )
 INSERT INTO proposal(
+  source_db, is_preliminary,
   state, "number", project_title, decision, active, panel_list,
   category, keyword_list, summary, abstract,
   funds_requested, notes, -- quartile,
@@ -175,6 +188,7 @@ INSERT INTO proposal(
   source_id,
   year)
 SELECT DISTINCT ON (s.proposal)
+  '${SCHEMA}' AS source_db, true AS is_preliminary,
   'submitted', s.proposal, s.project_title, s.decision, s.active, s.panels,
   s.category, s.keywords, s.summary, s.abstract,
   s.fundsrequested, s.notation, -- s.quartile,
@@ -214,6 +228,7 @@ EOF
 
 has_table proposal_full && has_table proposal_preliminary && psql  <<EOF
 SET search_path TO stage,"\$user",public;
+\echo -- "${SCHEMA}"."proposal_preliminary"
 WITH proposals AS (
   SELECT
     COALESCE(f.proposal, p.proposal) AS proposal,
@@ -236,6 +251,7 @@ WITH proposals AS (
     ON f.proposal=p.proposal
 )
 INSERT INTO proposal(
+  source_db, is_preliminary,
   state, "number", project_title, decision, active, panel_list,
   category, keyword_list, summary, abstract,
   funds_requested, notes,
@@ -246,6 +262,7 @@ INSERT INTO proposal(
   source_id,
   year)
 SELECT DISTINCT ON (s.proposal)
+  '${SCHEMA}' AS source_db, true AS is_preliminary,
   'submitted', s.proposal, s.project_title, s.decision, s.active, s.panels,
   s.category, s.keywords, s.summary, s.abstract,
   s.fundsrequested, s.notation,
@@ -335,6 +352,7 @@ ALTER TABLE "${SCHEMA}".ar_proposal
   ADD COLUMN IF NOT EXISTS abstract text default NULL,
   ADD COLUMN IF NOT EXISTS title text default NULL;
 
+\echo -- "${SCHEMA}"."ar_proposal"
 WITH s AS (
   SELECT
     fund_period,
@@ -376,6 +394,7 @@ WITH s AS (
   FROM "${SCHEMA}".ar_proposal
 )
 INSERT INTO proposal(
+  source_db,
   state, "number", project_title,
   -- decision,
   active,
@@ -400,6 +419,7 @@ INSERT INTO proposal(
   duration,
   fund_type)
 SELECT DISTINCT ON (s.proposal)
+  '${SCHEMA}' AS source_db,
   COALESCE(s.state, 'submitted'), s.proposal, s.project_title,
   -- s.decision,
   true,
@@ -486,6 +506,7 @@ fi
 psql  <<EOF
 SET search_path TO stage,"\$user",public;
 INSERT INTO proposal_history(
+  source_db,
   id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
   abstract,
@@ -497,6 +518,7 @@ INSERT INTO proposal_history(
   history_date,
   history_change_reason)
 SELECT
+  '${SCHEMA}' AS source_db,
   id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
   abstract,
@@ -564,8 +586,16 @@ EOF
 
 has_table proposal_preliminary && psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo -- "${SCHEMA}"."proposal_preliminary"
 WITH proposals AS (
-  SELECT proposal, principal, coordinator, project, decision, active, panels,
+  SELECT 
+    '${SCHEMA}' AS source_db, 
+    true AS is_preliminary,
+    proposal, 
+    principal, 
+    coordinator, 
+    project, 
+    decision, active, panels,
     category, keywords,
     NULL AS quartile,
     NULL AS summary,
@@ -573,7 +603,10 @@ WITH proposals AS (
     abstract
   FROM "${SCHEMA}".proposal_full
   UNION ALL
-  SELECT proposal, principal, coordinator, project, decision, active, panels,
+  SELECT 
+    '${SCHEMA}', true,
+    proposal, 
+    principal, coordinator, project, decision, active, panels,
     category, keywords,
     quartile,
     summary, '$DEFAULT_FUND' AS fund,
@@ -582,6 +615,8 @@ WITH proposals AS (
 )
 UPDATE proposal
 SET
+  source_db=COALESCE(proposal.source_db, s.source_db),
+  is_preliminary=COALESCE(proposal.is_preliminary, s.is_preliminary),
   state='accepted',
   project_title=s.project,
   decision=s.decision,
@@ -604,6 +639,7 @@ EOF
 psql  <<EOF
 SET search_path TO stage,"\$user",public;
 INSERT INTO proposal_history(
+  source_db,
   id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
   category, keyword_list, summary,
@@ -616,6 +652,7 @@ INSERT INTO proposal_history(
   history_date,
   history_change_reason)
 SELECT
+  '${SCHEMA}' AS source_db,
   id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
   category, keyword_list, summary,
@@ -645,6 +682,7 @@ EOF
 
 has_table ar_proposal && psql  <<EOF
 SET search_path TO stage,"\$user",public;
+\echo -- "${SCHEMA}"."ar_proposal"
 UPDATE proposal SET state='archived'
 WHERE state!='archived' AND number IN (
   SELECT proposal FROM "${SCHEMA}".ar_proposal);
@@ -653,6 +691,7 @@ EOF
 psql  <<EOF
 SET search_path TO stage,"\$user",public;
 INSERT INTO proposal_history(
+  source_db,
   id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
   category, keyword_list, summary,
@@ -665,6 +704,7 @@ INSERT INTO proposal_history(
   history_date,
   history_change_reason)
 SELECT
+  '${SCHEMA}' AS source_db,
   id, state, "number", project_title, decision, active, panel_list,
   funds_requested, notes,
   category, keyword_list, summary,
@@ -801,11 +841,13 @@ WHERE ki.is IS NULL
 */
 EOF
 
+
 has_table ar_additional_app_info_preliminary && psql <<EOF
 SET search_path TO stage,"\$user",public;
 UPDATE proposal
 SET
   pi_title=s.pi_title,
+  is_preliminary=true,
   part_time=UPPER(s.parttime)='YES',
   return_to_nz=UPPER(s.returntonz)='YES',
   is_employed=UPPER(s.employed)='YES',
@@ -868,6 +910,7 @@ EOF
 
 psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo -- proposal_person
 UPDATE proposal_person
 SET proposal_id=p.id
 FROM proposal AS p
@@ -878,6 +921,7 @@ EOF
 
 has_table collaborator_countries && psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo -- "${SCHEMA}"."collaborator_countries"
 INSERT INTO collaborator_country(
   proposal_number, country_name, role_code, app_status,
   source_code, country, proposal_id, source_id)
@@ -899,6 +943,7 @@ EOF
 
 has_table ar_collaborationpartners &&  psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo -- "${SCHEMA}"."ar_collaborationpartners"
 INSERT INTO collaboration_partner(
   role_code, app_status, person_id, proposal_id)
 SELECT s.rolecode, s.app_status, p.id, pr.id
