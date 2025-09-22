@@ -418,6 +418,7 @@ class Migration(migrations.Migration):
                 ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('number', models.CharField(max_length=40, unique=True, verbose_name='contract number')),
                 ('notes', models.TextField(blank=True, null=True)),
+                ('not_applicable', models.BooleanField(null=True, blank=True)),
                 ('contract', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='stage.contract')),
             ],
             options={
@@ -724,7 +725,7 @@ class Migration(migrations.Migration):
                 ('role', models.CharField(blank=True, max_length=200, null=True, verbose_name='Position/Job Title')),
                 ('start_date', models.DateField(blank=True, null=True)),
                 ('end_date', models.DateField(blank=True, null=True)),
-                ('department', models.CharField(blank=True, max_length=100, null=True)),
+                ('department', models.CharField(blank=True, max_length=120, null=True)),
                 ('person', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='sources', to='stage.person')),
             ],
             options={
@@ -977,6 +978,7 @@ class Migration(migrations.Migration):
                 ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('number', models.CharField(blank=True, max_length=40, null=True)),
                 ('notes', models.TextField(blank=True, null=True)),
+                ('not_applicable', models.BooleanField(null=True, blank=True)),
                 ('proposal', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.CASCADE, to='stage.proposal')),
             ],
             options={

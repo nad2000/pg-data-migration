@@ -538,7 +538,7 @@ class Affiliation(models.Model):
     )
     start_date = models.DateField(blank=True, null=True)
     end_date = models.DateField(blank=True, null=True)
-    department = models.CharField(max_length=100, blank=True, null=True)
+    department = models.CharField(max_length=120, blank=True, null=True)
 
     class Meta:
         db_table = 'stage\".\"affiliation'
@@ -945,8 +945,8 @@ class ProposalVisionMatauranga(models.Model):
 
     number = models.CharField("proposal number", max_length=40)
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE, blank=True, null=True)
-    vision_matauranga = models.ForeignKey(
-        VisionMatauranga, on_delete=models.CASCADE, db_column="vision_matauranga"
+    code = models.ForeignKey(
+        VisionMatauranga, on_delete=models.CASCADE, db_column="code"
     )
     share = models.PositiveSmallIntegerField(null=True, blank=True)
 
@@ -955,13 +955,14 @@ class ProposalVisionMatauranga(models.Model):
         # verbose_name_plural = ""
         db_table = 'stage\".\"proposal_vm'
         # auto_created = True
-        unique_together = (("proposal", "vision_matauranga"),)
+        unique_together = (("proposal", "code"),)
 
 
 class ProposalVisionMataurangaNotes(models.Model):
 
     number = models.CharField("proposal number", max_length=40)
     proposal = models.OneToOneField("Proposal", on_delete=models.CASCADE, blank=True, null=True)
+    not_applicable = models.BooleanField(default=False)
     notes = models.TextField(null=True, blank=True)
 
     class Meta:
@@ -1489,8 +1490,8 @@ class ContractVisionMatauranga(models.Model):
 
     number = models.CharField("contract number", max_length=40, blank=True, null=True)
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
-    vision_matauranga = models.ForeignKey(
-        VisionMatauranga, on_delete=models.CASCADE, db_column="vision_matauranga"
+    code = models.ForeignKey(
+        VisionMatauranga, on_delete=models.CASCADE, db_column="code"
     )
     share = models.PositiveSmallIntegerField(null=True, blank=True)
 
@@ -1499,13 +1500,14 @@ class ContractVisionMatauranga(models.Model):
         # verbose_name_plural = ""
         db_table = 'stage\".\"contract_vm'
         # auto_created = True
-        unique_together = (("contract", "vision_matauranga"),)
+        unique_together = (("contract", "code"),)
 
 
 class ContractVisionMataurangaNotes(models.Model):
 
     number = models.CharField("contract number", max_length=40, unique=True)
     contract = models.OneToOneField(Contract, on_delete=models.CASCADE, blank=True, null=True)
+    not_applicable = models.BooleanField(default=False)
     notes = models.TextField(null=True, blank=True)
 
     class Meta:
