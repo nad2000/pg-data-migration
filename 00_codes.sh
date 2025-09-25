@@ -41,6 +41,13 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 # END;
 # \$$;
 # EOF
+#
+# -- change all contraints to ON DELETE CASCADE...
+# SELECT
+#     'ALTER TABLE stage.' || cl.relname ||' DROP CONSTRAINT ' || con.conname || ',' ||' ADD CONSTRAINT ' || con.conname || ' ' || 
+# 	REPLACE(pg_get_constraintdef(con.oid), ' DEFERRABLE', ' ON DELETE CASCADE DEFERRABLE ') || ';'
+# FROM pg_constraint con, pg_class cl
+# WHERE con.contype = 'f' AND con.connamespace = 'stage'::regnamespace::oid AND con.conrelid = cl.oid;
 
 psql <<EOF
 SET search_path TO stage,"\$user",public;
