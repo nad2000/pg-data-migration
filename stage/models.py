@@ -1710,8 +1710,9 @@ class ContractVisit(models.Model):
     proposed_on = models.DateField(blank=True, null=True)
     visited = models.BooleanField()
     visited_on = models.DateField(blank=True, null=True)
+    visited_by = models.CharField(max_length=255, blank=True, null=True)
     visit_type = models.CharField(max_length=1, blank=True, null=True, choices=Choices("M", "F"))
-    is_completed = models.BooleanField()
+    is_completed = models.BooleanField(blank=True, null=True)
 
     class Meta:
         db_table = 'stage\".\"contract_visit'

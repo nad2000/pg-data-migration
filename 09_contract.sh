@@ -670,18 +670,42 @@ fi
 
 has_table contract_visits && psql <<EOF
 SET search_path TO stage,"\$user",public;
-INSERT INTO contract_visit(
-  contract_number, proposed_on, visited,
-  visited_on, visit_type, is_completed, contract_id)
-SELECT s.contract, s.dateproposed,
-  s.visited, s.datevisited, s.visittype, s.completed,
-  c.id
-FROM "${SCHEMA}".contract_visits AS s
-LEFT JOIN contract AS c ON c.number=s.contract
-LEFT JOIN contract_visit AS d ON d.contract_number=s.contract
-  AND (d.visited_on=s.datevisited::date OR (d.visited_on IS NULL AND s.datevisited IS NULL))
-  AND (d.proposed_on=s.dateproposed::date OR (d.proposed_on IS NULL AND s.dateproposed IS NULL))
-WHERE d.id IS NULL;
+\echo MERGE INTO contract_visit ...
+ALTER TABLE "${SCHEMA}".contract_visits 
+    ADD COLUMN IF NOT EXISTS "visited by" text NULL,
+    ADD COLUMN IF NOT EXISTS "completed" boolean NULL;
+WITH s AS (
+    SELECT 
+      s.contract AS contract_number,
+      s.dateproposed::date AS proposed_on,
+      s.visited, 
+      s.datevisited::date AS visited_on,
+      s.visittype AS visit_type, 
+      s.completed AS is_completed,
+      c.id AS contract_id,
+      "visited by" AS visited_by
+    FROM "${SCHEMA}".contract_visits AS s
+    LEFT JOIN contract AS c ON c.number=s.contract
+)
+MERGE INTO contract_visit AS d
+USING s ON d.contract_number=s.contract_number
+  AND (d.visited_on=s.visited_on OR (d.visited_on IS NULL AND s.visited_on IS NULL))
+  AND (d.proposed_on=s.proposed_on OR (d.proposed_on IS NULL AND s.proposed_on IS NULL))
+WHEN NOT MATCHED THEN INSERT (
+  contract_number, proposed_on, visited, visited_on, 
+  visit_type, is_completed, contract_id, visited_by)
+VALUES (
+  s.contract_number, s.proposed_on, s.visited, s.visited_on, 
+  s.visit_type, s.is_completed, s.contract_id, s.visited_by)
+WHEN MATCHED THEN UPDATE SET
+  contract_number = COALESCE(d.contract_number, s.contract_number),
+  proposed_on = COALESCE(d.proposed_on, s.proposed_on), 
+  visited = COALESCE(d.visited, s.visited), 
+  visited_on = COALESCE(d.visited_on, s.visited_on), 
+  visit_type = COALESCE(d.visit_type, s.visit_type), 
+  is_completed = COALESCE(d.is_completed, s.is_completed), 
+  contract_id = COALESCE(d.contract_id, s.contract_id),
+  visited_by = COALESCE(d.visited_by, s.visited_by);
 EOF
 
 has_table panel_contract && psql <<EOF
