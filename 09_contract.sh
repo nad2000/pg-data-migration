@@ -305,6 +305,15 @@ SET (
 );
 EOF
 
+psql <<EOF
+SET search_path TO stage,"\$user",public;
+-- Fix contract numbers:
+UPDATE contract AS d
+SET number=f.code||d.number 
+FROM "fund" AS f 
+WHERE d.fund_id=f.id AND d.number ~ '^-';
+EOF
+
 has_column contract refcode && psql <<EOF
 SET search_path TO stage,"\$user",public;
 UPDATE contract SET refcode=s.refcode
@@ -739,6 +748,7 @@ ALTER TABLE "${SCHEMA}".contract_reporting
   ADD COLUMN IF NOT EXISTS datefirstremind date,
   ADD COLUMN IF NOT EXISTS reportid varchar(255),
   ADD COLUMN IF NOT EXISTS assessor varchar(255),
+  ADD COLUMN IF NOT EXISTS principal varchar(255),
   ADD COLUMN IF NOT EXISTS notes text,
   ADD COLUMN IF NOT EXISTS notes2 text,
   ADD COLUMN IF NOT EXISTS "email acknowledgement" varchar(255),
@@ -886,10 +896,12 @@ EOF
 
 psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo INSERT INTO contract_team... (SU)
 INSERT INTO contract_team(
   contract_id, contract_number,
   person_id,
-  person_code, person_name,
+  person_code, 
+  person_name,
   institution,
   is_postdoc,
   -- notes,
@@ -914,6 +926,7 @@ EOF
 
 psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo INSERT INTO contract_team... (CR)
 INSERT INTO contract_team(
   contract_id, contract_number,
   person_id,
@@ -936,7 +949,7 @@ SELECT
 FROM contract AS c
 LEFT JOIN person AS p ON p.code=c.coordinator_code
 LEFT JOIN contract_team AS d
-  ON d.contract_number=c.number AND d.person_code=c.coordinator_code AND d."role"='SU'
+  ON d.contract_number=c.number AND d.person_code=c.coordinator_code AND d."role"='CR'
 WHERE (c.coordinator_id IS NOT NULL OR c.coordinator_code IS NOT NULL) AND d.id IS NULL;
 EOF
 
@@ -947,15 +960,7 @@ EOF
 
 has_table rcc_contract && psql <<EOF
 SET search_path TO stage,"\$user",public;
-/*
-INSERT INTO contract_rcc(contract_id, rcc_id, share)
-SELECT DISTINCT c.id, r.id, s.share
-FROM "${SCHEMA}".rcc_contract AS s
-  JOIN contract AS c ON c.number=s.contract
-  JOIN rcc AS r ON r.rcc=s.rcc
-  LEFT JOIN contract_rcc AS d ON d.rcc_id=r.id AND d.contract_id=c.id
-WHERE d.id IS NULL;
-*/
+\echo MERGE INTO contract_rcc...
 MERGE INTO contract_rcc AS d
 -- (contract_id, rcc_id, share)
 USING (

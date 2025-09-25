@@ -20,10 +20,10 @@ def favicon(request):
 
 urlpatterns = [
     # path("", TemplateView.as_view(template_name="pages/home.html"), name="home"),
-    path("", RedirectView.as_view(url=settings.ADMIN_URL, permanent=False), name="home"),
+    path("", RedirectView.as_view(url="rfda/", permanent=False), name="home"),
     # path("about/", TemplateView.as_view(template_name="pages/about.html"), name="about"),
     # Django Admin, use {% url 'admin:index' %}
-    path(settings.ADMIN_URL, admin.site.urls),
+    path("rfda/", admin.site.urls),
     # User management
     path("users/", include("rfda.users.urls", namespace="users")),
     path("accounts/", include("allauth.urls")),

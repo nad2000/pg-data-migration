@@ -383,16 +383,19 @@ class ContractStatusAdmin(admin.ModelAdmin):
 @admin.register(models.Proposal)
 class ProposalAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
     show_close_button = True
+    date_hierarchy = "start_date"
     list_display = (
         "number",
         "state",
         "active",
+        "is_preliminary",
         # "principal",
         "category",
         "fund",
         # "quartile",
+        "start_date",
     )
-    list_filter = ("active", ("fund", admin.RelatedOnlyFieldListFilter), "state")
+    list_filter = ("active", "year", "source_db", ("fund", admin.RelatedOnlyFieldListFilter), "state", "is_preliminary")
     # filter_horizontal = ["panels", "rccs"]
     filter_horizontal = ["panels"]
     autocomplete_fields = [
@@ -401,7 +404,7 @@ class ProposalAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
         "fund",
         "source",
         "panels",
-        "rccs",
+        # "rccs",
         "seos",
         "keywords",
         "seo_keywords",
@@ -500,7 +503,38 @@ class ProposalAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
         view_on_site = False
         classes = ["collapse"]
 
-    inlines = [TeamInline, FundsRequestedInline, ToaInline, SeoInline, ForInline]
+    class VisionMataurangaInline(admin.TabularInline):
+        model = models.ProposalVisionMatauranga
+        autocomplete_fields = ["code"]
+        exclude = ["number"]
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    class VisionMataurangaNotesInline(admin.StackedInline):
+        model = models.ProposalVisionMataurangaNotes
+        exclude = ["number"]
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    class RccInline(admin.TabularInline):
+        model = models.ProposalRcc
+        autocomplete_fields = ["rcc"]
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    inlines = [
+        TeamInline, 
+        FundsRequestedInline, 
+        ToaInline, 
+        SeoInline, 
+        ForInline, 
+        RccInline, 
+        VisionMataurangaInline,
+        VisionMataurangaNotesInline,
+    ]
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)
@@ -524,13 +558,16 @@ class KeywordedItemAdmin(ModelAdmin):
 @admin.register(models.Contract)
 class ContractAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
     show_close_button = True
+    date_hierarchy = "start_date"
     list_display = (
         "number",
         "category",
         "fund",
         "state",
+        "start_date",
+        "end_date",
     )
-    list_filter = (("fund", admin.RelatedOnlyFieldListFilter), "state")
+    list_filter = ("year", "source_db", ("fund", admin.RelatedOnlyFieldListFilter), "state")
     search_fields = ["number", "project_title"]
     autocomplete_fields = [
         "principal",
@@ -671,8 +708,41 @@ class ContractAdmin(RFDAModelAdminMixin, SimpleHistoryAdmin):
         autocomplete_fields = ["code"]
         classes = ["collapse"]
 
+    class VisionMataurangaInline(admin.TabularInline):
+        model = models.ContractVisionMatauranga
+        autocomplete_fields = ["code"]
+        exclude = ["number"]
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    class VisionMataurangaNotesInline(admin.StackedInline):
+        model = models.ContractVisionMataurangaNotes
+        exclude = ["number"]
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    class SeoInline(admin.TabularInline):
+        model = models.ContractSeo
+        autocomplete_fields = ["seo"]
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
+    class RccInline(admin.TabularInline):
+        model = models.ContractRcc
+        autocomplete_fields = ["rcc"]
+        extra = 0
+        view_on_site = False
+        classes = ["collapse"]
+
     inlines = [
         ForInline,
+        RccInline, 
+        SeoInline, 
+        VisionMataurangaInline,
+        VisionMataurangaNotesInline,
         TeamInline,
         AllocationInline,
         PanelAllocationInline,
@@ -814,6 +884,7 @@ class CountryAdmin(ModelAdmin):
 @admin.register(models.VisionMatauranga)
 class VisionMataurangaAdmin(ModelAdmin):
     list_display = ("code", "framework", "description")
+    search_fields = ["code", "description"]
 
 
 @admin.register(models.TypeOfActivity)
@@ -829,5 +900,11 @@ class FundTypeAdmin(ModelAdmin):
 
 @admin.register(models.VariationLookup)
 class VariationLookupAdmin(ModelAdmin):
+    ##Activitylist_display = ("code", "description", "source")
+    pass
+
+
+@admin.register(models.ReportContent)
+class ReportContentAdmin(ModelAdmin):
     ##Activitylist_display = ("code", "description", "source")
     pass

@@ -1176,13 +1176,13 @@ class Migration(migrations.Migration):
                 ('id', models.AutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
                 ('share', models.PositiveSmallIntegerField(blank=True, null=True)),
                 ('contract', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='stage.contract')),
-                ('code', models.ForeignKey(db_column='code', on_delete=django.db.models.deletion.CASCADE, to='stage.seo', verbose_name='SEO')),
+                ('seo', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='stage.seo', verbose_name='SEO')),
             ],
             options={
                 'verbose_name': 'contract SEO',
                 'verbose_name_plural': 'contract SEOs',
                 'db_table': 'stage"."contract_seo',
-                'unique_together': {('contract', 'code')},
+                'unique_together': {('contract', 'seo')},
             },
         ),
         migrations.AddField(

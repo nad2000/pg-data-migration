@@ -971,4 +971,10 @@ LEFT JOIN affiliation AS a ON a.person_id=p.id
   AND (a.department=p.department OR (a.department IS NULL AND p.department IS NULL))
   AND (a.institution=p.institution OR (a.institution IS NULL AND p.institution IS NULL))
 WHERE a.id IS NULL and p.source_id IS NOT NULL;
+
+-- Fix proposal numbers:
+UPDATE proposal AS d
+SET number=f.code||d.number 
+FROM "fund" AS f 
+WHERE d.fund_id=f.id AND d.number ~ '^-';
 EOF

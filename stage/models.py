@@ -1067,8 +1067,8 @@ class ProposalSeo(models.Model):
 class Proposal(ProposalMixin, models.Model):
 
     state = StatusField(choices_name="STATUS")
-
     number = models.CharField(unique=True, max_length=40)
+    is_preliminary = models.BooleanField(null=True, blank=True, default=False)
     portal_number = models.CharField(
         max_length=10, blank=True, null=True, verbose_name="Portal proposal ID"
     )
@@ -1172,6 +1172,7 @@ class Proposal(ProposalMixin, models.Model):
     start_date = models.DateField(blank=True, null=True)
     # title = models.CharField(max_length=300, blank=True, null=True)
     fund_type = models.CharField(max_length=10, null=True, blank=True)
+    source_db = models.CharField(max_length=10, null=True, blank=True)
 
     def __str__(self):
         return f"{self.number}: {self.project_title}"
@@ -1478,6 +1479,7 @@ class Contract(ContractMixin, models.Model):
     total_amount = models.IntegerField(null=True, blank=True)
     actual_amount = models.IntegerField(null=True, blank=True)
     currency = models.IntegerField(null=True, blank=True)
+    source_db = models.CharField(max_length=10, null=True, blank=True)
 
     def __str__(self):
         return f"{self.number}: {self.project_title}"
@@ -1516,8 +1518,8 @@ class ContractVisionMataurangaNotes(models.Model):
 
 class ContractSeo(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
-    code = models.ForeignKey(
-        Seo, db_column="code", on_delete=models.CASCADE, verbose_name="SEO"
+    seo = models.ForeignKey(
+        Seo, on_delete=models.CASCADE, verbose_name="SEO"
     )
     share = models.PositiveSmallIntegerField(null=True, blank=True)
 
@@ -1526,7 +1528,7 @@ class ContractSeo(models.Model):
 
     class Meta:
         db_table = 'stage\".\"contract_seo'
-        unique_together = (("contract", "code"),)
+        unique_together = (("contract", "seo"),)
         verbose_name = "contract SEO"
         verbose_name_plural = "contract SEOs"
 
@@ -1644,7 +1646,8 @@ class ContractTeam(models.Model):
     code = models.IntegerField(blank=True, null=True)
     # person_code = models.CharField(max_length=8, blank=True, null=True, editable=False)
     person_name = models.CharField(max_length=255, blank=True, null=True)
-    person_code = models.CharField(max_length=8, blank=True, null=True)
+    # person_code = models.CharField(max_length=8, blank=True, null=True)
+    person_code = models.CharField(max_length=100, blank=True, null=True)
     person = models.ForeignKey(
         Person,
         on_delete=models.CASCADE,
@@ -2012,7 +2015,11 @@ class ReportContent(models.Model):
     bk = models.IntegerField(blank=True, null=True)
     bc = models.IntegerField(blank=True, null=True)
     international_collaborations = models.IntegerField(blank=True, null=True)
-    awards = models.IntegerField(blank=True, null=True)
+    awards = models.IntegerField("Awards/Grants", blank=True, null=True)
+    awards_national = models.SmallIntegerField(blank=True, null=True)
+    awards_international = models.SmallIntegerField(blank=True, null=True)
+    award_notes = models.TextField(help_text="Notes on Awards/Grants", blank=True, null=True)
+    impact = models.TextField(blank=True, null=True)
     international_exchanges = models.IntegerField(blank=True, null=True)
     natinal_conference_presenations = models.IntegerField(blank=True, null=True)
     international_conference_presentations = models.IntegerField(blank=True, null=True)
@@ -2020,6 +2027,15 @@ class ReportContent(models.Model):
     outreach = models.IntegerField(blank=True, null=True)
     media_work = models.IntegerField(blank=True, null=True)
     employment_post_award = models.CharField(max_length=255, blank=True, null=True)
+    achievement_enabled_by_fellowship = models.TextField(blank=True, null=True)
+    progress_comment = models.TextField(blank=True, null=True)
+    principal = models.CharField(max_length=255, blank=True, null=True)
+    vm = models.TextField(blank=True, null=True)
+    data_repositories = models.TextField(db_column='data_repositories', blank=True, null=True)
+    national_conference_presentations = models.SmallIntegerField(blank=True, null=True)
+
+    def __str__(self):
+        return self.report_id or f"ID: {self.pk}"
 
     class Meta:
         db_table = 'stage\".\"report_content'
