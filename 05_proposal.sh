@@ -40,7 +40,8 @@ WITH parts AS (
     split_part(\$1, '-', 2) AS p2,
     split_part(\$1, '-', 3) AS p3,
     split_part(\$1, '-', 4) AS p4,
-    split_part(\$1, '-', 5) AS p5)
+    split_part(\$1, '-', 5) AS p5
+)
 SELECT
   CASE
     WHEN p4 IN ('JPF' ,'JST') OR EXISTS (SELECT 1 FROM fund WHERE code3=p4 OR code=p4) THEN (
@@ -112,10 +113,17 @@ done
 # Adjust the proposal number:
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='proposal' AND table_schema='${SCHEMA}'" | while read -r table
 do
+  if [ -n "${table}" ] ; then psql <<EOF
+    UPDATE "${SCHEMA}"."${table}"
+    SET proposal=substring(proposal,2,100)
+    WHERE left(proposal,1)='-';
+EOF
+  fi
+
   if [ -n "${table}" ] && ! has_column "${table}" app_id; then
     psql <<EOF
 SET search_path TO stage,"\$user",public;
-ALTER TABLE  "${SCHEMA}"."${table}"
+ALTER TABLE "${SCHEMA}"."${table}"
 ALTER COLUMN proposal TYPE varchar(40);
 
 \echo -- "${SCHEMA}"."${table}" (Adjust the proposal number)
@@ -971,10 +979,7 @@ LEFT JOIN affiliation AS a ON a.person_id=p.id
   AND (a.department=p.department OR (a.department IS NULL AND p.department IS NULL))
   AND (a.institution=p.institution OR (a.institution IS NULL AND p.institution IS NULL))
 WHERE a.id IS NULL and p.source_id IS NOT NULL;
-
--- Fix proposal numbers:
-UPDATE proposal AS d
-SET number=f.code||d.number 
-FROM "fund" AS f 
-WHERE d.fund_id=f.id AND d.number ~ '^-';
 EOF
+
+fix_numbers proposal
+

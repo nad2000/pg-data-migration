@@ -354,7 +354,7 @@ class AcademicRecord(models.Model):
         Qualification,
         null=True,
         blank=True,
-        on_delete=models.DO_NOTHING,
+        on_delete=models.CASCADE,
         verbose_name=_("qualification"),
         db_column="qualification",
     )
@@ -480,7 +480,7 @@ class PersonIdentifier(models.Model):
         on_delete=models.CASCADE,
     )
     code = models.ForeignKey(
-        PersonIdentifierType, on_delete=models.DO_NOTHING, verbose_name=_("type")
+        PersonIdentifierType, on_delete=models.CASCADE, verbose_name=_("type")
     )
     value = models.CharField(_("value"), max_length=100)
     put_code = models.PositiveIntegerField(_("put-code"), null=True, blank=True, editable=False)
@@ -611,7 +611,7 @@ class Person(models.Model):
     label_name = models.CharField(max_length=120, blank=True, null=True)
 
     source = models.ForeignKey(
-        Source, on_delete=models.SET_NULL, blank=True, null=True, related_name="people"
+        Source, on_delete=models.CASCADE, blank=True, null=True, related_name="people"
     )
     source_code = models.CharField(max_length=3, blank=True, null=True)
     institution = models.CharField(max_length=120, blank=True, null=True)

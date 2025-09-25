@@ -44,10 +44,50 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 
 psql <<EOF
 SET search_path TO stage,"\$user",public;
+CREATE EXTENSION IF NOT EXISTS plpgsql;
 CREATE OR REPLACE FUNCTION count_substr(value varchar, sub_str varchar) RETURNS int AS $\$
 SELECT ((CHAR_LENGTH(\$1) - CHAR_LENGTH(REPLACE(\$1, \$2, ''))) / CHAR_LENGTH(\$2))::integer;
 $\$ LANGUAGE sql;
 EOF
+
+psql <<EOF
+SET search_path TO stage,"\$user",public;
+CREATE OR REPLACE FUNCTION replace_foreign_key(
+    f_table VARCHAR, 
+    f_column VARCHAR, 
+    new_options VARCHAR, 
+    f_schema VARCHAR DEFAULT 'public') 
+RETURNS VARCHAR
+LANGUAGE plpgsql
+AS $\$
+DECLARE constraint_name varchar;
+DECLARE reftable varchar;
+DECLARE refcolumn varchar;
+BEGIN
+
+SELECT tc.constraint_name, ccu.table_name AS foreign_table_name, ccu.column_name AS foreign_column_name 
+FROM 
+    information_schema.table_constraints AS tc 
+    JOIN information_schema.key_column_usage AS kcu
+      ON tc.constraint_name = kcu.constraint_name
+    JOIN information_schema.constraint_column_usage AS ccu
+      ON ccu.constraint_name = tc.constraint_name
+WHERE constraint_type = 'FOREIGN KEY' 
+   AND tc.table_name= f_table AND kcu.column_name= f_column
+INTO constraint_name, reftable, refcolumn;
+
+EXECUTE 'ALTER TABLE "'||f_schema||'"."' || f_table || '" DROP CONSTRAINT ' || constraint_name || 
+', ADD CONSTRAINT ' || constraint_name || ' FOREIGN KEY (' || f_column || ') ' ||
+' REFERENCES ' || reftable || '(' || refcolumn || ') ' || new_options || ';';
+
+RETURN 'Constraint replaced: ' || constraint_name || ' (' || f_table || '.' || f_column ||
+ ' -> ' || reftable || '.' || refcolumn || '); New options: ' || new_options;
+
+END;
+$\$;
+EOF
+
+exit 
 
 has_table contract_status && psql <<EOF
 SET search_path TO stage,"\$user",public;

@@ -16,6 +16,10 @@ ALTER TABLE  "${SCHEMA}"."${table}"
 ALTER COLUMN contract TYPE varchar(20);
 
 UPDATE "${SCHEMA}"."${table}"
+SET contract=substring(contract,2,100)
+WHERE left(contract,1)='-';
+
+UPDATE "${SCHEMA}"."${table}"
 SET contract=replace(contract, 'NIWA', 'NIW')
 WHERE contract ~ 'NIWA';
 
@@ -305,14 +309,7 @@ SET (
 );
 EOF
 
-psql <<EOF
-SET search_path TO stage,"\$user",public;
--- Fix contract numbers:
-UPDATE contract AS d
-SET number=f.code||d.number 
-FROM "fund" AS f 
-WHERE d.fund_id=f.id AND d.number ~ '^-';
-EOF
+fix_numbers contract
 
 has_column contract refcode && psql <<EOF
 SET search_path TO stage,"\$user",public;
@@ -998,3 +995,5 @@ USING (
 WHEN MATCHED AND s.share IS NOT NULL THEN UPDATE SET share = s.share
 WHEN NOT MATCHED THEN INSERT (contract_id, rcc_id, share) VALUES (s.contract_id, s.rcc_id, s.share);
 EOF
+
+fix_numbers contract

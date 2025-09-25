@@ -20,7 +20,17 @@ function has_column() {
   psql -XSn10ztq -c "SELECT \"$2\" FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null && echo "*** \"${SCHEMA}\".\"$1\".\"$2\""; return $?;
 }
 
-
+function fix_numbers() {
+local table_name=$1
+psql <<EOF
+SET search_path TO stage,"\$user",public;
+-- Fix ${table_name} numbers:
+UPDATE "${table_name}" AS d
+SET number=f.code||d.number 
+FROM "fund" AS f 
+WHERE d.fund_id=f.id AND d.number ~ '^-';
+EOF
+}
 
 declare -A fund
 fund["cor"]="CO:COR"
