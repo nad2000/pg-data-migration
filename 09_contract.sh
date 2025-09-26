@@ -667,17 +667,17 @@ fi
 
 has_table contract_visits && psql <<EOF
 SET search_path TO stage,"\$user",public;
-\echo MERGE INTO contract_visit ...
-ALTER TABLE "${SCHEMA}".contract_visits 
+ALTER TABLE "${SCHEMA}".contract_visits
     ADD COLUMN IF NOT EXISTS "visited by" text NULL,
     ADD COLUMN IF NOT EXISTS "completed" boolean NULL;
+\echo MERGE INTO contract_visit ...
 WITH s AS (
-    SELECT 
+    SELECT
       s.contract AS contract_number,
       s.dateproposed::date AS proposed_on,
-      s.visited, 
+      s.visited,
       s.datevisited::date AS visited_on,
-      s.visittype AS visit_type, 
+      s.visittype AS visit_type,
       s.completed AS is_completed,
       c.id AS contract_id,
       "visited by" AS visited_by
@@ -686,21 +686,26 @@ WITH s AS (
 )
 MERGE INTO contract_visit AS d
 USING s ON d.contract_number=s.contract_number
+  AND d.contract_id=s.contract_id
+  AND (d.is_completed=s.is_completed OR (d.is_completed IS NULL AND s.is_completed IS NULL))
+  AND (d.visited_by=s.visited_by OR (d.visited_by IS NULL AND s.visited_by IS NULL))
+  AND (d.visit_type=s.visit_type OR (d.visit_type IS NULL AND s.visit_type IS NULL))
   AND (d.visited_on=s.visited_on OR (d.visited_on IS NULL AND s.visited_on IS NULL))
+  AND (d.visited=s.visited OR (d.visited IS NULL AND s.visited IS NULL))
   AND (d.proposed_on=s.proposed_on OR (d.proposed_on IS NULL AND s.proposed_on IS NULL))
 WHEN NOT MATCHED THEN INSERT (
-  contract_number, proposed_on, visited, visited_on, 
+  contract_number, proposed_on, visited, visited_on,
   visit_type, is_completed, contract_id, visited_by)
 VALUES (
-  s.contract_number, s.proposed_on, s.visited, s.visited_on, 
+  s.contract_number, s.proposed_on, s.visited, s.visited_on,
   s.visit_type, s.is_completed, s.contract_id, s.visited_by)
 WHEN MATCHED THEN UPDATE SET
   contract_number = COALESCE(d.contract_number, s.contract_number),
-  proposed_on = COALESCE(d.proposed_on, s.proposed_on), 
-  visited = COALESCE(d.visited, s.visited), 
-  visited_on = COALESCE(d.visited_on, s.visited_on), 
-  visit_type = COALESCE(d.visit_type, s.visit_type), 
-  is_completed = COALESCE(d.is_completed, s.is_completed), 
+  proposed_on = COALESCE(d.proposed_on, s.proposed_on),
+  visited = COALESCE(d.visited, s.visited),
+  visited_on = COALESCE(d.visited_on, s.visited_on),
+  visit_type = COALESCE(d.visit_type, s.visit_type),
+  is_completed = COALESCE(d.is_completed, s.is_completed),
   contract_id = COALESCE(d.contract_id, s.contract_id),
   visited_by = COALESCE(d.visited_by, s.visited_by);
 EOF
@@ -727,7 +732,7 @@ has_table seo_contract && psql <<EOF
 SET search_path TO stage,"\$user",public;
 ALTER TABLE "${SCHEMA}".seo_contract ADD COLUMN IF NOT EXISTS "share" smallint NULL;
 INSERT INTO contract_seo(contract_id, seo_id, share)
-SELECT c.id, seo.id, s.share 
+SELECT c.id, seo.id, s.share
 FROM "${SCHEMA}".seo_contract AS s
 JOIN contract AS c ON c.number=s.contract
 JOIN socio_economic_objective AS seo ON seo.code=s.seo
@@ -779,39 +784,77 @@ ALTER TABLE "${SCHEMA}".contract_reporting
   ADD COLUMN IF NOT EXISTS "highlight" boolean,
   ADD COLUMN IF NOT EXISTS "exported" boolean;
 
-INSERT INTO contract_reporting(
+\echo MERGE INTO contract_reporting...
+WITH s AS (
+    SELECT DISTINCT ON (c.id, s.reportid, s.contract, s.period, s.reptype, s.reportdue)
+      contract AS contract_number,
+      reportid AS report_id,
+      period,
+      reptype AS "type",
+      reportdue AS due_date,
+      reported,
+      reporteddate AS reported_date,
+      assessed,
+      assesseddate AS assessed_date,
+      exported,
+      exporteddate AS exported_date,
+      datefirstremind AS date_first_remind,
+      assessor,
+      "email acknowledgement" AS "email_acknowledgement",
+      s.notes, s.notes2,
+      confidential AS is_confidential,
+      highlight AS is_highlighted,
+      c.id AS contract_id
+    FROM "${SCHEMA}".contract_reporting AS s LEFT JOIN contract AS c
+      ON c."number"=s.contract -- AND c."number"=s.contract
+    ORDER BY c.id, s.reportid, s.contract, s.period, s.reptype, s.reportdue, s.id DESC
+)
+MERGE INTO contract_reporting AS d
+USING s ON d.report_id=s.report_id OR
+    d.contract_id=s.contract_id AND d.contract_number=s.contract_number AND d.period=s.period
+    AND d."type"=s."type" AND d.due_date=s.due_date
+WHEN NOT MATCHED THEN INSERT (
   contract_number, report_id,
-  period, type, due_date, reported,
+  period, "type", due_date, reported,
   reported_date, assessed, assessed_date,
   exported, exported_date, date_first_remind,
   assessor, email_acknowledgement, notes, notes2,
   is_confidential, is_highlighted,
   contract_id)
-SELECT DISTINCT ON (c.id, s.contract, s.period, s.reptype, s.reportdue)
-  contract, reportid,
-  period, reptype, reportdue, reported,
-  reporteddate, assessed, assesseddate,
-  exported, exporteddate, datefirstremind,
-  assessor, "email acknowledgement", s.notes, s.notes2,
-  confidential, highlight,
-  c.id
-FROM "${SCHEMA}".contract_reporting AS s LEFT JOIN contract AS c ON c."number"=s.contract
-ORDER BY c.id, s.contract, s.period, s.reptype, s.reportdue, s.id DESC
-ON CONFLICT (contract_id, contract_number, period, type, due_date) DO UPDATE
-SET (report_id,
+VALUES(
+  s.contract_number, s.report_id,
+  s.period, s."type", s.due_date, s.reported,
+  s.reported_date, s.assessed, s.assessed_date,
+  s.exported, s.exported_date, s.date_first_remind,
+  s.assessor, s.email_acknowledgement, s.notes, s.notes2,
+  s.is_confidential, s.is_highlighted,
+  s.contract_id)
+WHEN MATCHED THEN UPDATE SET (
+  report_id,
   period, due_date, reported,
   reported_date, assessed, assessed_date,
   exported, exported_date, date_first_remind,
   assessor, email_acknowledgement,
   is_confidential, is_highlighted,
   notes, notes2)
-= ROW (EXCLUDED.report_id,
-  EXCLUDED.period, EXCLUDED.due_date, EXCLUDED.reported,
-  EXCLUDED.reported_date, EXCLUDED.assessed, EXCLUDED.assessed_date,
-  EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.date_first_remind,
-  EXCLUDED.assessor, EXCLUDED.email_acknowledgement,
-  EXCLUDED.is_confidential, EXCLUDED.is_highlighted,
-  EXCLUDED.notes, EXCLUDED.notes2);
+= ROW (
+  COALESCE(s.report_id, d.report_id),
+  COALESCE(s.period, d.period),
+  COALESCE(s.due_date, d.due_date),
+  COALESCE(s.reported, d.reported),
+  COALESCE(s.reported_date, d.reported_date),
+  COALESCE(s.assessed, d.assessed),
+  COALESCE(s.assessed_date, d.assessed_date),
+  COALESCE(s.exported, d.exported),
+  COALESCE(s.exported_date, d.exported_date),
+  COALESCE(s.date_first_remind, d.date_first_remind),
+  COALESCE(s.assessor, d.assessor),
+  COALESCE(s.email_acknowledgement, d.email_acknowledgement),
+  COALESCE(s.is_confidential, d.is_confidential),
+  COALESCE(s.is_highlighted, d.is_highlighted),
+  COALESCE(s.notes, d.notes),
+  COALESCE(s.notes2, d.notes2)
+);
 EOF
 
 has_table contract_allocations && psql <<EOF
@@ -921,7 +964,7 @@ SET search_path TO stage,"\$user",public;
 INSERT INTO contract_team(
   contract_id, contract_number,
   person_id,
-  person_code, 
+  person_code,
   person_name,
   institution,
   is_postdoc,
@@ -985,7 +1028,7 @@ SET search_path TO stage,"\$user",public;
 MERGE INTO contract_rcc AS d
 -- (contract_id, rcc_id, share)
 USING (
-    SELECT DISTINCT 
+    SELECT DISTINCT
         c.id AS contract_id, r.id AS rcc_id, s.share
     FROM "${SCHEMA}".rcc_contract AS s
     JOIN contract AS c ON c.number=s.contract
