@@ -1172,7 +1172,7 @@ class Proposal(ProposalMixin, models.Model):
     start_date = models.DateField(blank=True, null=True)
     # title = models.CharField(max_length=300, blank=True, null=True)
     fund_type = models.CharField(max_length=10, null=True, blank=True)
-    source_db = models.CharField(max_length=10, null=True, blank=True)
+    source_db = models.CharField(max_length=30, null=True, blank=True)
 
     def __str__(self):
         return f"{self.number}: {self.project_title}"
@@ -1479,7 +1479,7 @@ class Contract(ContractMixin, models.Model):
     total_amount = models.IntegerField(null=True, blank=True)
     actual_amount = models.IntegerField(null=True, blank=True)
     currency = models.IntegerField(null=True, blank=True)
-    source_db = models.CharField(max_length=10, null=True, blank=True)
+    source_db = models.CharField(max_length=30, null=True, blank=True)
 
     def __str__(self):
         return f"{self.number}: {self.project_title}"

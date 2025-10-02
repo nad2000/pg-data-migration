@@ -114,6 +114,7 @@ done
 psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='proposal' AND table_schema='${SCHEMA}'" | while read -r table
 do
   if [ -n "${table}" ] ; then psql <<EOF
+    ALTER TABLE "${SCHEMA}"."${table}" ALTER COLUMN proposal TYPE varchar(40);
     UPDATE "${SCHEMA}"."${table}"
     SET proposal=substring(proposal,2,100)
     WHERE left(proposal,1)='-';
@@ -123,9 +124,6 @@ EOF
   if [ -n "${table}" ] && ! has_column "${table}" app_id; then
     psql <<EOF
 SET search_path TO stage,"\$user",public;
-ALTER TABLE "${SCHEMA}"."${table}"
-ALTER COLUMN proposal TYPE varchar(40);
-
 \echo -- "${SCHEMA}"."${table}" (Adjust the proposal number)
 UPDATE "${SCHEMA}"."${table}"
 SET proposal='${DEFAULT_FUND3}-'||proposal
@@ -136,6 +134,7 @@ VACUUM FULL ANALYZE "${SCHEMA}"."${table}";
 EOF
   fi
 done
+
 
 # # Rename "app_id" to "proposal":
 # psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='app_id' AND table_schema='${SCHEMA}'" | while read -r table
@@ -214,6 +213,7 @@ LEFT JOIN fund AS f ON f.code=s.fund
 ORDER BY s.proposal -- , s.precenece DESC
 ON CONFLICT ("number") DO UPDATE
 SET (
+  source_db,
   state, "number", project_title, decision, active, panel_list,
   category, keyword_list, summary, abstract,
   funds_requested, notes, -- quartile,
@@ -223,6 +223,7 @@ SET (
   source_id,
   year)
 = (
+  '${SCHEMA}',
   EXCLUDED.state, EXCLUDED."number", EXCLUDED.project_title, EXCLUDED.decision,
   EXCLUDED.active, EXCLUDED.panel_list,
   EXCLUDED.category, EXCLUDED.keyword_list, EXCLUDED.summary, EXCLUDED.abstract,
@@ -289,6 +290,7 @@ LEFT JOIN fund AS f ON f.code=s.fund
 ORDER BY s.proposal -- , s.precenece DESC
 ON CONFLICT ("number") DO UPDATE
 SET (
+  source_db, is_preliminary, 
   state, "number", project_title, decision, active, panel_list,
   category, keyword_list, summary, abstract,
   funds_requested, notes,
@@ -299,6 +301,7 @@ SET (
   source_id,
   year)
 = (
+  '${SCHEMA}', true,
   EXCLUDED.state, EXCLUDED."number", EXCLUDED.project_title, EXCLUDED.decision,
   EXCLUDED.active, EXCLUDED.panel_list,
   EXCLUDED.category, EXCLUDED.keyword_list, EXCLUDED.summary, EXCLUDED.abstract,
@@ -461,6 +464,7 @@ LEFT JOIN fund AS f ON (f.code=s.fund OR f.code3=s.fund)
 ORDER BY s.proposal -- , s.precenece DESC
 ON CONFLICT ("number") DO UPDATE
 SET (
+  source_db,
   state, project_title,
   -- decision,
   active,
@@ -485,6 +489,7 @@ SET (
   duration
 )
 = ROW (
+  '${SCHEMA}',
   EXCLUDED.state, EXCLUDED.project_title,
   -- EXCLUDED.decision,
   EXCLUDED.active,
@@ -623,7 +628,7 @@ WITH proposals AS (
 )
 UPDATE proposal
 SET
-  source_db=COALESCE(proposal.source_db, s.source_db),
+  source_db=COALESCE(proposal.source_db, '${SCHEMA}'),
   is_preliminary=COALESCE(proposal.is_preliminary, s.is_preliminary),
   state='accepted',
   project_title=s.project,
@@ -836,10 +841,25 @@ EOF
 
 psql  <<EOF
 SET search_path TO stage,"\$user",public;
+WITH s AS (
+    SELECT 
+        pk.proposal_id AS object_id, 
+        (SELECT id FROM  django_content_type WHERE app_label='stage' AND model='proposal' LIMIT 1) AS content_type_id, 
+        k.id AS tag_id
+    FROM keyword AS k JOIN stage_proposal_keyword AS pk ON pk.name=k.name)
+MERGE INTO keyworded_item AS d
+USING s ON 
+    s.object_id = d.object_id
+    AND s.content_type_id = d.content_type_id
+    AND s.tag_id = d.tag_id
+WHEN NOT MATCHED THEN INSERT (object_id, content_type_id, tag_id) VALUES (s.object_id, s.content_type_id, s.tag_id)
+WHEN MATCHED THEN DO NOTHING;
+/*
 INSERT INTO keyworded_item(object_id, content_type_id, tag_id)
 SELECT pk.proposal_id, (SELECT id FROM  django_content_type WHERE app_label='stage' AND model='proposal' LIMIT 1), k.id
 FROM keyword AS k JOIN stage_proposal_keyword AS pk ON pk.name=k.name
 EXCEPT SELECT object_id, content_type_id, tag_id FROM keyworded_item;
+*/
 /*
 LEFT JOIN keyworded_item AS ki
   ON ki.object_id=pk.proposal_id
@@ -966,7 +986,8 @@ SELECT DISTINCT p.id, s.person_id, pr.source_id, s.department, s.institution
 FROM "${SCHEMA}".ar_collaborationpartners AS s
 LEFT JOIN person AS p ON p.code=s.person_id
 LEFT JOIN proposal AS pr ON pr."number"=s.proposal
-ON CONFLICT (person_id, proposal_id, "role", start_date, end_date) DO NOTHING;
+-- ON CONFLICT (person_id, proposal_id, "role", start_date, end_date) DO NOTHING;
+ON CONFLICT (person_id, "role", start_date, end_date) DO NOTHING;
 EOF
 
 psql <<EOF

@@ -859,6 +859,60 @@ EOF
 
 has_table contract_allocations && psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo MERGE INTO contract_reporting... from "${SCHEMA}".contract_allocations
+WITH s AS (
+    SELECT DISTINCT ON (s.contract, s."period", s.reptype, s.reportdue)
+      s.contract AS contract_number,
+      c.id AS contract_id,
+      "period",
+      reptype AS "type",
+      reportdue AS due_date,
+      reported,
+      reporteddate AS reported_date,
+      assessed,
+      assesseddate AS assessed_date,
+      exported,
+      exporteddate AS exported_date,
+      s.duration
+    FROM "${SCHEMA}".contract_allocations AS s LEFT JOIN contract AS c
+      ON c.number=s.contract
+    WHERE reporteddate IS NOT NULL OR assesseddate IS NOT NULL OR exporteddate IS NOT NULL
+    ORDER BY s.contract, s."period", s.reptype, s.reportdue
+)
+MERGE INTO contract_reporting AS d
+USING s ON s.contract_id=d.contract_id OR 
+    s.contract_number=d.contract_number 
+    AND s.period = d.period 
+    AND s.type = d.type 
+    AND s.due_date = d.due_date
+WHEN NOT MATCHED THEN INSERT (
+  "period", type,
+  due_date, reported, reported_date,
+  assessed, assessed_date,
+  exported, exported_date,
+  duration, contract_id, contract_number)
+VALUES (
+  s."period", s.type,
+  s.due_date, s.reported, s.reported_date,
+  s.assessed, s.assessed_date,
+  s.exported, s.exported_date,
+  s.duration, s.contract_id, s.contract_number)
+WHEN MATCHED THEN UPDATE SET (
+  due_date, reported, reported_date, assessed, assessed_date,
+  exported, exported_date, duration, contract_id, contract_number)
+= ROW (
+  COALESCE(d.due_date, s.due_date),
+  COALESCE(d.reported, s.reported),
+  COALESCE(d.reported_date, s.reported_date),
+  COALESCE(d.assessed, s.assessed),
+  COALESCE(d.assessed_date, s.assessed_date),
+  COALESCE(d.exported, s.exported),
+  COALESCE(d.exported_date, s.exported_date),
+  COALESCE(d.duration, s.duration),
+  COALESCE(d.contract_id, s.contract_id),
+  COALESCE(d.contract_number, s.contract_number)
+);
+/*
 INSERT INTO contract_reporting(
   "period",
   type,
@@ -889,6 +943,7 @@ SET (
   EXCLUDED.assessed, EXCLUDED.assessed_date,
   EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.duration,
   EXCLUDED.contract_id, EXCLUDED.contract_number);
+*/
 EOF
 
 has_table contract_host && psql <<EOF
