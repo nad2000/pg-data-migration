@@ -54,6 +54,7 @@ SET search_path TO stage,"\$user",public;
 
 ALTER TABLE "${SCHEMA}".ar_vm ADD COLUMN IF NOT EXISTS not_applicable boolean NULL;
 
+\echo INSERT INTO proposal_vm_notes...
 INSERT INTO proposal_vm_notes(
   number, notes, proposal_id, not_applicable)
 SELECT s.proposal, s.notes, p.id, s.not_applicable
@@ -61,7 +62,7 @@ FROM "${SCHEMA}".ar_vm AS s
 LEFT JOIN proposal AS p ON p."number"=s.proposal
 WHERE s.notes IS NOT NULL AND trim(s.notes) != ''
 ON CONFLICT (proposal_id) DO UPDATE
-SET (number, notes, proposal_id)
+SET (number, notes, proposal_id, not_applicable)
 = ROW (
     EXCLUDED.number,
     COALESCE(proposal_vm_notes.notes, EXCLUDED.notes),
