@@ -98,18 +98,18 @@ EOF
   has_column report_content report_id && psql <<EOF
 SET search_path TO stage,"\$user",public;
 INSERT INTO report_content(
-  report_id, 
-  ja, 
-  cp, 
-  bk, 
-  bc, 
-  international_collaborations, 
+  report_id,
+  ja,
+  cp,
+  bk,
+  bc,
+  international_collaborations,
   awards,
-  international_exchanges, 
+  international_exchanges,
   national_conference_presentations,
-  international_conference_presentations, 
-  other, 
-  outreach, 
+  international_conference_presentations,
+  other,
+  outreach,
   media_work,
   employment_post_award,
   -----
@@ -148,14 +148,14 @@ SELECT
   ----------
 FROM "${SCHEMA}".report_content
 ON CONFLICT (report_id) DO UPDATE
-SET (ja, cp, bk, bc, 
-  international_collaborations, 
+SET (ja, cp, bk, bc,
+  international_collaborations,
   awards,
   international_exchanges,
   national_conference_presentations,
   international_conference_presentations,
-  other, 
-  outreach, 
+  other,
+  outreach,
   media_work,
   employment_post_award,
   -----

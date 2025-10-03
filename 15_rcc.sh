@@ -3,7 +3,7 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 # Rename '%_share' to 'share' columnt name
-for t in $(psql -A -X -n -t -c "SELECT table_name FROM information_schema.columns WHERE column_name='rcc_share' AND table_name ~ 'rcc' AND table_schema='${SCHEMA}';"); do 
+for t in $(psql -A -X -n -t -c "SELECT table_name FROM information_schema.columns WHERE column_name='rcc_share' AND table_name ~ 'rcc' AND table_schema='${SCHEMA}';"); do
     psql  <<EOF
 ALTER TABLE "${SCHEMA}".$t RENAME COLUMN rcc_share TO "share";
 EOF

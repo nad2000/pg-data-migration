@@ -4,7 +4,7 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 
 psql -t0 -c "SELECT DISTINCT table_name FROM information_schema.columns WHERE column_name ~ 'seo' AND table_schema='${SCHEMA}' AND table_name ~ 'seo'" | while read -r table
 do
-  if [ -n "${table}" ] ; then 
+  if [ -n "${table}" ] ; then
       if has_column "${table}" seo_code ; then psql <<EOF
 SET search_path TO stage,"\$user",public;
 \echo -- "${SCHEMA}"."${table}" ... rename seo_code to seo

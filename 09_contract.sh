@@ -880,10 +880,10 @@ WITH s AS (
     ORDER BY s.contract, s."period", s.reptype, s.reportdue
 )
 MERGE INTO contract_reporting AS d
-USING s ON s.contract_id=d.contract_id OR 
-    s.contract_number=d.contract_number 
-    AND s.period = d.period 
-    AND s.type = d.type 
+USING s ON s.contract_id=d.contract_id OR
+    s.contract_number=d.contract_number
+    AND s.period = d.period
+    AND s.type = d.type
     AND s.due_date = d.due_date
 WHEN NOT MATCHED THEN INSERT (
   "period", type,

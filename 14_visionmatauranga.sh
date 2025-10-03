@@ -63,8 +63,8 @@ WHERE s.notes IS NOT NULL AND trim(s.notes) != ''
 ON CONFLICT (proposal_id) DO UPDATE
 SET (number, notes, proposal_id)
 = ROW (
-    EXCLUDED.number, 
-    COALESCE(proposal_vm_notes.notes, EXCLUDED.notes), 
+    EXCLUDED.number,
+    COALESCE(proposal_vm_notes.notes, EXCLUDED.notes),
     EXCLUDED.proposal_id,
     COALESCE(proposal_vm_notes.not_applicable, EXCLUDED.not_applicable)
 );
@@ -88,7 +88,7 @@ ON CONFLICT (proposal_id, "code") DO UPDATE
 SET "share"=EXCLUDED."share";
 EOF
 
-for source_table in visionmatauranga visionmatauranga_eoi ; do 
+for source_table in visionmatauranga visionmatauranga_eoi ; do
 
 has_table $source_table && psql <<EOF
 SET search_path TO stage,"\$user",public;
@@ -99,7 +99,7 @@ ALTER TABLE "${SCHEMA}".$source_table ADD COLUMN IF NOT EXISTS "innovation_share
 ALTER TABLE "${SCHEMA}".$source_table ADD COLUMN IF NOT EXISTS "taiao_share" smallint NULL;
 ALTER TABLE "${SCHEMA}".$source_table ADD COLUMN IF NOT EXISTS "hauora_share" smallint NULL;
 ALTER TABLE "${SCHEMA}".$source_table ADD COLUMN IF NOT EXISTS "matauranga_share" smallint NULL;
--- 
+--
 
 UPDATE "${SCHEMA}".$source_table
 SET id='${DEFAULT_FUND3}-'||id
@@ -139,8 +139,8 @@ WHERE s.notes IS NOT NULL AND trim(s.notes) != ''
 ON CONFLICT (proposal_id) DO UPDATE
 SET (number, notes, proposal_id, not_applicable)
 = ROW (
-    EXCLUDED.number, 
-    COALESCE(proposal_vm_notes.notes, EXCLUDED.notes), 
+    EXCLUDED.number,
+    COALESCE(proposal_vm_notes.notes, EXCLUDED.notes),
     EXCLUDED.proposal_id,
     COALESCE(proposal_vm_notes.not_applicable, EXCLUDED.not_applicable)
 );
@@ -158,16 +158,16 @@ ALTER TABLE "${SCHEMA}".visionmatauranga_contract ADD COLUMN IF NOT EXISTS "inno
 ALTER TABLE "${SCHEMA}".visionmatauranga_contract ADD COLUMN IF NOT EXISTS "taiao_share" smallint NULL;
 ALTER TABLE "${SCHEMA}".visionmatauranga_contract ADD COLUMN IF NOT EXISTS "hauora_share" smallint NULL;
 ALTER TABLE "${SCHEMA}".visionmatauranga_contract ADD COLUMN IF NOT EXISTS "matauranga_share" smallint NULL;
--- 
+--
 
 UPDATE "${SCHEMA}".visionmatauranga_contract
 SET id='${DEFAULT_FUND3}-'||id
 WHERE id ~ '^[0-9][0-9]';
 
 WITH vms AS (
-SELECT 
-        id AS contract, 
-        'ENS' AS "code", 
+SELECT
+        id AS contract,
+        'ENS' AS "code",
         taiao_share AS "share"
     FROM "${SCHEMA}".visionmatauranga_contract
 	WHERE taiao OR taiao_share IS NOT NULL
@@ -190,7 +190,7 @@ USING (
     JOIN contract AS c ON c."number"=vms.contract
 ) AS s ON d.contract_id=s.contract_id AND d.code=s.code
 WHEN MATCHED AND s.share IS NOT NULL THEN UPDATE SET share = s.share
-WHEN NOT MATCHED THEN INSERT (contract_id, number, "code", "share") 
+WHEN NOT MATCHED THEN INSERT (contract_id, number, "code", "share")
     VALUES (s.contract_id, s.contract, s.code, s.share);
 
 INSERT INTO contract_vm_notes(
@@ -202,8 +202,8 @@ WHERE s.notes IS NOT NULL AND trim(s.notes) != ''
 ON CONFLICT (number) DO UPDATE
 SET (number, notes, contract_id, not_applicable)
 = ROW (
-    EXCLUDED.number, 
-    COALESCE(contract_vm_notes.notes, EXCLUDED.notes), 
+    EXCLUDED.number,
+    COALESCE(contract_vm_notes.notes, EXCLUDED.notes),
     EXCLUDED.contract_id,
     COALESCE(contract_vm_notes.not_applicable, EXCLUDED.not_applicable)
 );

@@ -44,7 +44,7 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 #
 # -- change all contraints to ON DELETE CASCADE...
 # SELECT
-#     'ALTER TABLE stage.' || cl.relname ||' DROP CONSTRAINT ' || con.conname || ',' ||' ADD CONSTRAINT ' || con.conname || ' ' || 
+#     'ALTER TABLE stage.' || cl.relname ||' DROP CONSTRAINT ' || con.conname || ',' ||' ADD CONSTRAINT ' || con.conname || ' ' ||
 # 	REPLACE(pg_get_constraintdef(con.oid), ' DEFERRABLE', ' ON DELETE CASCADE DEFERRABLE ') || ';'
 # FROM pg_constraint con, pg_class cl
 # WHERE con.contype = 'f' AND con.connamespace = 'stage'::regnamespace::oid AND con.conrelid = cl.oid;
@@ -60,10 +60,10 @@ EOF
 psql <<EOF
 SET search_path TO stage,"\$user",public;
 CREATE OR REPLACE FUNCTION replace_foreign_key(
-    f_table VARCHAR, 
-    f_column VARCHAR, 
-    new_options VARCHAR, 
-    f_schema VARCHAR DEFAULT 'public') 
+    f_table VARCHAR,
+    f_column VARCHAR,
+    new_options VARCHAR,
+    f_schema VARCHAR DEFAULT 'public')
 RETURNS VARCHAR
 LANGUAGE plpgsql
 AS $\$
@@ -72,18 +72,18 @@ DECLARE reftable varchar;
 DECLARE refcolumn varchar;
 BEGIN
 
-SELECT tc.constraint_name, ccu.table_name AS foreign_table_name, ccu.column_name AS foreign_column_name 
-FROM 
-    information_schema.table_constraints AS tc 
+SELECT tc.constraint_name, ccu.table_name AS foreign_table_name, ccu.column_name AS foreign_column_name
+FROM
+    information_schema.table_constraints AS tc
     JOIN information_schema.key_column_usage AS kcu
       ON tc.constraint_name = kcu.constraint_name
     JOIN information_schema.constraint_column_usage AS ccu
       ON ccu.constraint_name = tc.constraint_name
-WHERE constraint_type = 'FOREIGN KEY' 
+WHERE constraint_type = 'FOREIGN KEY'
    AND tc.table_name= f_table AND kcu.column_name= f_column
 INTO constraint_name, reftable, refcolumn;
 
-EXECUTE 'ALTER TABLE "'||f_schema||'"."' || f_table || '" DROP CONSTRAINT ' || constraint_name || 
+EXECUTE 'ALTER TABLE "'||f_schema||'"."' || f_table || '" DROP CONSTRAINT ' || constraint_name ||
 ', ADD CONSTRAINT ' || constraint_name || ' FOREIGN KEY (' || f_column || ') ' ||
 ' REFERENCES ' || reftable || '(' || refcolumn || ') ' || new_options || ';';
 
@@ -94,7 +94,7 @@ END;
 $\$;
 EOF
 
-exit 
+exit
 
 has_table contract_status && psql <<EOF
 SET search_path TO stage,"\$user",public;
@@ -3885,10 +3885,10 @@ has_column tbl_variationlookup variation_level01 && psql <<EOF
 SET search_path TO stage,"\$user",public;
 INSERT INTO variation_lookup("id", "level", "description")
 SELECT
-    s."id", 
-    1 AS "level", 
-    "variation_level01" AS "description" 
-FROM "${SCHEMA}"."tbl_variationlookup" s 
+    s."id",
+    1 AS "level",
+    "variation_level01" AS "description"
+FROM "${SCHEMA}"."tbl_variationlookup" s
 LEFT JOIN stage.variation_lookup vl ON vl.id=s.id
 WHERE vl.id IS NULL
 AND s.variation_level01 IS NOT NULL AND trim(s.variation_level01) != '';
@@ -3899,31 +3899,31 @@ SELECT setval(
 --
 INSERT INTO variation_lookup("level", "description")
 SELECT
-    2 AS "level", 
-    "variation_level02" AS "description" 
-FROM "${SCHEMA}"."tbl_variationlookup" s 
-LEFT JOIN stage.variation_lookup vl 
+    2 AS "level",
+    "variation_level02" AS "description"
+FROM "${SCHEMA}"."tbl_variationlookup" s
+LEFT JOIN stage.variation_lookup vl
     ON vl.level=2 and vl.description=s.variation_level02
 WHERE vl.id IS NULL
 AND s.variation_level02 IS NOT NULL AND trim(s.variation_level02) != '';
 --
 INSERT INTO variation_lookup("level", "description")
 SELECT
-    3 AS "level", 
-    "variation_level03" AS "description" 
-FROM "${SCHEMA}"."tbl_variationlookup" s 
-LEFT JOIN stage.variation_lookup vl 
+    3 AS "level",
+    "variation_level03" AS "description"
+FROM "${SCHEMA}"."tbl_variationlookup" s
+LEFT JOIN stage.variation_lookup vl
     ON vl.level=3 and vl.description=s.variation_level03
-WHERE vl.id IS NULL 
+WHERE vl.id IS NULL
 AND s.variation_level03 IS NOT NULL AND trim(s.variation_level03) != '';
 EOF
 
 has_column tbl_variationlookup level && psql <<EOF
 SET search_path TO stage,"\$user",public;
 INSERT INTO variation_lookup("level", "description")
-SELECT s."level", s."description" 
-FROM "${SCHEMA}"."tbl_variationlookup" s 
-LEFT JOIN variation_lookup AS vl 
+SELECT s."level", s."description"
+FROM "${SCHEMA}"."tbl_variationlookup" s
+LEFT JOIN variation_lookup AS vl
     ON vl.level=s.level and vl.description=s.description
 WHERE vl.id IS NULL AND vl.description IS NOT NULL AND trim(vl.description) != '' ;
 EOF

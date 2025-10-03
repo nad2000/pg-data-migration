@@ -290,7 +290,7 @@ LEFT JOIN fund AS f ON f.code=s.fund
 ORDER BY s.proposal -- , s.precenece DESC
 ON CONFLICT ("number") DO UPDATE
 SET (
-  source_db, is_preliminary, 
+  source_db, is_preliminary,
   state, "number", project_title, decision, active, panel_list,
   category, keyword_list, summary, abstract,
   funds_requested, notes,
@@ -601,13 +601,13 @@ has_table proposal_preliminary && psql <<EOF
 SET search_path TO stage,"\$user",public;
 \echo -- "${SCHEMA}"."proposal_preliminary"
 WITH proposals AS (
-  SELECT 
-    '${SCHEMA}' AS source_db, 
+  SELECT
+    '${SCHEMA}' AS source_db,
     true AS is_preliminary,
-    proposal, 
-    principal, 
-    coordinator, 
-    project, 
+    proposal,
+    principal,
+    coordinator,
+    project,
     decision, active, panels,
     category, keywords,
     NULL AS quartile,
@@ -616,9 +616,9 @@ WITH proposals AS (
     abstract
   FROM "${SCHEMA}".proposal_full
   UNION ALL
-  SELECT 
+  SELECT
     '${SCHEMA}', true,
-    proposal, 
+    proposal,
     principal, coordinator, project, decision, active, panels,
     category, keywords,
     quartile,
@@ -842,13 +842,13 @@ EOF
 psql  <<EOF
 SET search_path TO stage,"\$user",public;
 WITH s AS (
-    SELECT 
-        pk.proposal_id AS object_id, 
-        (SELECT id FROM  django_content_type WHERE app_label='stage' AND model='proposal' LIMIT 1) AS content_type_id, 
+    SELECT
+        pk.proposal_id AS object_id,
+        (SELECT id FROM  django_content_type WHERE app_label='stage' AND model='proposal' LIMIT 1) AS content_type_id,
         k.id AS tag_id
     FROM keyword AS k JOIN stage_proposal_keyword AS pk ON pk.name=k.name)
 MERGE INTO keyworded_item AS d
-USING s ON 
+USING s ON
     s.object_id = d.object_id
     AND s.content_type_id = d.content_type_id
     AND s.tag_id = d.tag_id

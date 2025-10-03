@@ -12,7 +12,7 @@ SELECT toa, toa FROM s
 ON CONFLICT (code) DO NOTHING;
 EOF
 
-for table in ar_toa ar_toa_preliminary ar_toa_full toa_preliminary toa_full ; do 
+for table in ar_toa ar_toa_preliminary ar_toa_full toa_preliminary toa_full ; do
     if has_table "${table}" ; then
         # basic_percent, strategic_percent, applied_percent, experimental_percent
         if has_column "${table}" basic_percent ; then psql  <<EOF
@@ -63,10 +63,10 @@ done
 # ON CONFLICT (proposal_id, toa_id) DO UPDATE
 # SET share=EXCLUDED.share;
 # EOF
-# 
+#
 # has_table ar_toa && psql <<EOF
 # SET search_path TO stage,"\$user",public;
-# 
+#
 # WITH s AS (
 #   SELECT proposal, toa, toa_share FROM "${SCHEMA}".ar_toa
 # )

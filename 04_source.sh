@@ -104,9 +104,9 @@ ON CONFLICT (code) DO UPDATE SET (
   COALESCE(source.charities_registration, EXCLUDED.charities_registration),
   COALESCE(source.address, EXCLUDED.address),
   COALESCE(source.nz_ris_type, EXCLUDED.nz_ris_type),
-  COALESCE(source.city, EXCLUDED.city), 
+  COALESCE(source.city, EXCLUDED.city),
   COALESCE(source.country, EXCLUDED.country),
-  COALESCE(source.description, EXCLUDED.description), 
+  COALESCE(source.description, EXCLUDED.description),
   COALESCE(source.website, EXCLUDED.website),
   COALESCE(source.notes, EXCLUDED.notes),
   COALESCE(source.coordinator_id, EXCLUDED.coordinator_id)
