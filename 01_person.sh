@@ -33,7 +33,11 @@ SELECT COALESCE(NULLIF(TRIM(pc1), ''), NULLIF(TRIM(pc2), ''));
 \$$ LANGUAGE sql;
 EOF
 
-has_table ar_collaborationpartners &&  psql <<EOF
+has_column ar_collaborationpartners person_id && psql <<EOF
+ALTER TABLE "${SCHEMA}".ar_collaborationpartners ALTER COLUMN person_id TYPE varchar(10);
+EOF
+
+has_table ar_collaborationpartners && psql <<EOF
 SET search_path TO stage,"\$user",public;
 UPDATE "${SCHEMA}".ar_collaborationpartners
 SET person_id=person_code(firstname, lastname, initials)

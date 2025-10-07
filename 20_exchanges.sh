@@ -30,7 +30,11 @@ INSERT INTO contract_exchange (
   contract_id)
 SELECT s.id, s.contract, s.traveller, s.country, s.reported, s."reporting notes",
   s.start_date,
-  CASE WHEN count_substr(s.start_date, '/')=2 THEN to_date(s.start_date, 'dd/mm/yyyy')::date ELSE NULL::date END,
+  CASE
+    WHEN s.start_date IS NOT NULL AND s.start_date LIKE '?/%' THEN to_date(replace(s.start_date, '?/', '01/'), 'dd/mm/yyyy')::date
+    WHEN count_substr(s.start_date, '/')=2 THEN to_date(s.start_date, 'dd/mm/yyyy')::date
+    ELSE NULL::date
+  END,
   s.duration_days,
   c.code,
   co.id

@@ -8,6 +8,7 @@ if has_table report_content ; then
 ALTER TABLE "${SCHEMA}".report_content ADD COLUMN IF NOT EXISTS "outreach_notes" text NULL;
 ALTER TABLE "${SCHEMA}".report_content ADD COLUMN IF NOT EXISTS "media_work_notes" text NULL;
 ALTER TABLE "${SCHEMA}".report_content ADD COLUMN IF NOT EXISTS "impact" text NULL;
+ALTER TABLE "${SCHEMA}".report_content ADD COLUMN IF NOT EXISTS "awards" int NULL;
 EOF
 
 if [ -n "$(psql -t -n -U rfda  rfda -c "SELECT 'yes' FROM information_schema.columns WHERE table_name='report_content' AND table_schema='${SCHEMA}' AND column_name='outreach' AND data_type ~ 'character'")" ]

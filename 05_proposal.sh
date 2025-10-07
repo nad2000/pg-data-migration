@@ -981,17 +981,19 @@ LEFT JOIN proposal AS pr ON pr."number"=s.proposal
 ON CONFLICT (person_id, proposal_id) DO UPDATE
 SET (role_code, app_status) = ROW (EXCLUDED.role_code, EXCLUDED.app_status);
 
+\echo -- "${SCHEMA}"."ar_collaborationpartners" into affiliation ...
 INSERT INTO affiliation(person_id, person_code, source_id, department, institution)
 SELECT DISTINCT p.id, s.person_id, pr.source_id, s.department, s.institution
 FROM "${SCHEMA}".ar_collaborationpartners AS s
 LEFT JOIN person AS p ON p.code=s.person_id
 LEFT JOIN proposal AS pr ON pr."number"=s.proposal
 -- ON CONFLICT (person_id, proposal_id, "role", start_date, end_date) DO NOTHING;
-ON CONFLICT (person_id, "role", start_date, end_date) DO NOTHING;
+ON CONFLICT (person_id, source_id, "role", start_date, end_date) DO NOTHING;
 EOF
 
 psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo -- insert affiliation from person table with no affiliatons
 INSERT INTO affiliation(person_id, "role", source_id, department, institution)
 SELECT p.id, p.position, p.source_id, p.department, p.institution FROM person AS p
 LEFT JOIN affiliation AS a ON a.person_id=p.id

@@ -105,9 +105,11 @@ LEFT JOIN fund AS f ON s.refcode IS NOT NULL AND trim(s.refcode) != ''
   AND (f.code=p4 OR f.code3=p4)
 WHERE f.id IS NOT NULL OR p4 IN ('JPF' ,'JST');
 
+\echo -- ALTER TABLE "${SCHEMA}".contract_old
 ALTER TABLE "${SCHEMA}".contract_old
   ADD COLUMN IF NOT EXISTS proposal varchar(40) default NULL;
 
+\echo -- UPDATE "${SCHEMA}".contract_old
 UPDATE "${SCHEMA}".contract_old
 SET proposal=crp.proposal
 FROM "${SCHEMA}".contract_refcode_proposal AS crp
@@ -118,6 +120,7 @@ EOF
 
 has_table contract_old && psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo -- ALTER TABLE "${SCHEMA}".contract_old
 ALTER TABLE "${SCHEMA}".contract_old
   ADD COLUMN IF NOT EXISTS notation text default NULL,
   ADD COLUMN IF NOT EXISTS duration integer default NULL,
@@ -141,6 +144,7 @@ ALTER TABLE "${SCHEMA}".contract_old
   ADD COLUMN IF NOT EXISTS currency integer default NULL,
   ADD COLUMN IF NOT EXISTS actualamount integer default NULL;
 
+\echo -- UPDATE "${SCHEMA}".contract_old
 UPDATE "${SCHEMA}".contract_old
 SET year=('19'||split_part(proposal, '-', 2))::integer
 WHERE proposal IS NOT NULL AND year IS NULL AND  trim(proposal) != '' AND proposal ~ '-[89][0-9]-';
@@ -148,11 +152,13 @@ EOF
 
 has_table contract && psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo -- ALTER TABLE "${SCHEMA}".contract
 ALTER TABLE "${SCHEMA}".contract
   ADD COLUMN IF NOT EXISTS duration integer default NULL,
   ADD COLUMN IF NOT EXISTS finreceived boolean default NULL,
   ADD COLUMN IF NOT EXISTS finsupp boolean default NULL,
   ADD COLUMN IF NOT EXISTS source varchar(255) default NULL,
+  ADD COLUMN IF NOT EXISTS refcode varchar(255) default NULL,
   ADD COLUMN IF NOT EXISTS supervisor varchar(255) default NULL,
   ADD COLUMN IF NOT EXISTS panel varchar(10) default NULL,
   ADD COLUMN IF NOT EXISTS rcc varchar(6) default NULL,
@@ -170,10 +176,12 @@ ALTER TABLE "${SCHEMA}".contract
   ADD COLUMN IF NOT EXISTS currency integer default NULL,
   ADD COLUMN IF NOT EXISTS actualamount integer default NULL;
 
+\echo -- UPDATE "${SCHEMA}".contract ... year 19..
 UPDATE "${SCHEMA}".contract
 SET year=('19'||split_part(proposal, '-', 2))::integer
 WHERE proposal IS NOT NULL AND year IS NULL AND  trim(proposal) != '' AND proposal ~ '-[89][0-9]-';
 
+\echo -- UPDATE "${SCHEMA}".contract ... year 20..
 UPDATE "${SCHEMA}".contract
 SET year=('20'||split_part(proposal, '-', 2))::integer
 WHERE proposal IS NOT NULL AND year IS NULL AND trim(proposal) != '' AND proposal ~ '-[012][0-9]-';
@@ -184,6 +192,7 @@ AS SELECT * FROM "${SCHEMA}".contract WHERE 1=0;
 CREATE TABLE IF NOT EXISTS "${SCHEMA}".contract_old
 AS SELECT * FROM "${SCHEMA}".contract WHERE 1=0;
 
+\echo -- ALTER TABLE "${SCHEMA}".contracts_withdrawn
 ALTER TABLE "${SCHEMA}".contracts_withdrawn
   ADD COLUMN IF NOT EXISTS duration integer default NULL,
   ADD COLUMN IF NOT EXISTS finreceived boolean default NULL,
@@ -207,11 +216,13 @@ ALTER TABLE "${SCHEMA}".contracts_withdrawn
   ADD COLUMN IF NOT EXISTS currency integer default NULL,
   ADD COLUMN IF NOT EXISTS actualamount integer default NULL;
 
+\echo -- INSERT INTO contract from "${SCHEMA}".contract, "${SCHEMA}".contract_old, and "${SCHEMA}".contracts_withdrawn
 WITH s AS  (
   SELECT
     -1 AS precedence,
     totalamount, currency, actualamount,
-    contract, proposal, principal, coordinator,
+    contract,
+    proposal, principal, coordinator,
     project, status, mfroundyr, duration, notation, year::varchar,
     startdate, finishdate, completed, category, keywords,
     fund, abstract, url, finreceived, finsupp,
@@ -221,7 +232,8 @@ WITH s AS  (
   SELECT
     1 AS precedence,
     totalamount, currency, actualamount,
-    contract, proposal, principal, coordinator,
+    COALESCE(contract, refcode) AS contract,
+    proposal, principal, coordinator,
     project, status, mfroundyr, duration, notation, year::varchar,
     startdate, finishdate, completed, category, keywords,
     fund, abstract, url, finreceived, finsupp,
@@ -242,7 +254,11 @@ INSERT INTO contract(
   source_db,
   total_amount, currency, actual_amount,
   -- state,
-  "number", status, proposal_number, project_title, mf_round_yr,
+  "number",
+  status,
+  proposal_number,
+  project_title,
+  mf_round_yr,
   duration, notes, "year",
   start_date, end_date,
   completed_on,
@@ -427,7 +443,7 @@ SELECT
   -- s.*,
   coalesce(s.start_date, (coalesce(s.year, s.mf_round_yr)||'-01-01')::date, s.end_date), '+'
 FROM contract AS s LEFT JOIN contract_history AS d ON d.id=s.id AND d.history_type='+'
-WHERE d.history_id IS NULL;
+WHERE d.history_id IS NULL AND NOT (s.start_date IS NULL OR s.year IS NULL OR s.mf_round_yr IS NULL);
 EOF
 
 has_table contract_logs && psql <<EOF
