@@ -269,7 +269,7 @@ has_table people-ethnicity &&  psql <<EOF
 SET search_path TO stage,"\$user",public;
 INSERT INTO person_ethnicity(
   rank, last_change, who, ethnicity, person_id)
-SELECT
+SELECT DISTINCT ON (p.id, s.ethnicity)
   s.rank, s.date_lastchange, s.who, s.ethnicity, p.id
 FROM person AS p
   JOIN "${SCHEMA}"."people-ethnicity" AS s ON s.person=p.code

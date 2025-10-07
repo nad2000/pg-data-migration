@@ -94,8 +94,6 @@ END;
 $\$;
 EOF
 
-exit
-
 has_table contract_status && psql <<EOF
 SET search_path TO stage,"\$user",public;
 INSERT INTO contract_status(code, description)
