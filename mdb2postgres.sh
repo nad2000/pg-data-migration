@@ -42,8 +42,10 @@ fi
 ## createdb -U postgres -O $DBUSER ${SCHEMA}
 # mdb-schema "${MDB}" ${DBMS} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${SCHEMA}
 psql -U $DBUSER -c "CREATE SCHEMA IF NOT EXISTS \"${SCHEMA}\";"
-mdb-schema "${MDB}" -N "${SCHEMA}" ${DBMS} > "${SCHEMA}/db-schema.sql"
-sed -i "/SET / a SET search_path=\"${SCHEMA}\",public;" "${SCHEMA}/db-schema.sql"
+if [ ! -f "${SCHEMA}/db-schema.sql" ] ; then
+    mdb-schema "${MDB}" -N "${SCHEMA}" ${DBMS} > "${SCHEMA}/db-schema.sql"
+    sed -i "/SET / a SET search_path=\"${SCHEMA}\",public;" "${SCHEMA}/db-schema.sql"
+fi
 #" sed -i "s/CREATE TABLE IF NOT EXISTS /\0 \"${SCHEMA}\"./" "${SCHEMA}/db-schema.sql"
 psql -U $DBUSER -f "${SCHEMA}/db-schema.sql"
 psql -U postgres -d "${PGDATABASE}" <<END
@@ -108,20 +110,29 @@ zrccrefs"""
 
 
 # import data
-mdb-tables -1 "${MDB}" | while read T ; do
-  if [[ "${T}" = "Copy Of *" ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
-  if [[ "${T}" = "~tmp*" ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
-  if [[ "${T}" = "~TMP*" ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
-  # if [[ ${IGNORE} = *\n${T,,}* ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
-  if grep -qE "^${T,,}$" <<<$IGNORE ; then echo "*** SKIPPING '${T}'"; continue; fi
-  echo "*** '${T}'"
-  mdb-export "${MDB}" "${T}" > "${SCHEMA}/${T}.csv"
-  mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" > "${SCHEMA}/${T}.data.sql"
-  sed -i "1 i SET search_path=\"${SCHEMA}\",public;" "${SCHEMA}/${T}.data.sql"
-  # mdb-export -q "'" -I ${DBMS} "${MDB}" ${T} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${SCHEMA}
-  # mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" | psql -U $DBUSER -d ${SCHEMA}
-  psql -U $DBUSER -f "${SCHEMA}/${T}.data.sql"
-done
+if [ -f "${MDB}" ] ; then
+    mdb-tables -1 "${MDB}" | while read T ; do
+      if [[ "${T}" = "Copy Of *" ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
+      if [[ "${T}" = "~tmp*" ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
+      if [[ "${T}" = "~TMP*" ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
+      # if [[ ${IGNORE} = *\n${T,,}* ]] ; then echo "*** SKIPPING '${T}'"; continue; fi
+      if grep -qE "^${T,,}$" <<<$IGNORE ; then echo "*** SKIPPING '${T}'"; continue; fi
+      echo "*** '${T}'"
+      if [ ! -f  "${SCHEMA}/${T}.data.sql" ] ; then
+          mdb-export "${MDB}" "${T}" > "${SCHEMA}/${T}.csv"
+          mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" > "${SCHEMA}/${T}.data.sql"
+          sed -i "1 i SET search_path=\"${SCHEMA}\",public;" "${SCHEMA}/${T}.data.sql"
+          # mdb-export -q "'" -I ${DBMS} "${MDB}" ${T} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${SCHEMA}
+          # mdb-export -q "'" -I ${DBMS} "${MDB}" "${T}" | sed "s/'1900-01-00 00:00:00'/NULL/g" | psql -U $DBUSER -d ${SCHEMA}
+      fi
+      psql -U $DBUSER -f "${SCHEMA}/${T}.data.sql"
+    done
+else
+    for f in ${SCHEMA}/*.data.sql ; do
+        echo "*** '${f}'"
+        psql -U $DBUSER -f "${f}"
+    done
+fi
 
 while IFS= read -r T ; do
   if [ -z "${T}" ] ; then continue; fi

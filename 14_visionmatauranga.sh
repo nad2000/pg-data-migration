@@ -57,7 +57,7 @@ ALTER TABLE "${SCHEMA}".ar_vm ADD COLUMN IF NOT EXISTS not_applicable boolean NU
 \echo INSERT INTO proposal_vm_notes...
 INSERT INTO proposal_vm_notes(
   number, notes, proposal_id, not_applicable)
-SELECT s.proposal, s.notes, p.id, s.not_applicable
+SELECT s.proposal, s.notes, p.id, COALESCE(s.not_applicable, false)
 FROM "${SCHEMA}".ar_vm AS s
 LEFT JOIN proposal AS p ON p."number"=s.proposal
 WHERE s.notes IS NOT NULL AND trim(s.notes) != ''
@@ -67,7 +67,7 @@ SET (number, notes, proposal_id, not_applicable)
     EXCLUDED.number,
     COALESCE(proposal_vm_notes.notes, EXCLUDED.notes),
     EXCLUDED.proposal_id,
-    COALESCE(proposal_vm_notes.not_applicable, EXCLUDED.not_applicable)
+    COALESCE(proposal_vm_notes.not_applicable, EXCLUDED.not_applicable, false)
 );
 EOF
 
@@ -133,7 +133,7 @@ SET "share"=EXCLUDED."share";
 
 INSERT INTO proposal_vm_notes(
   number, notes, proposal_id, not_applicable)
-SELECT s.id AS proposal, s.notes, p.id, s.not_applicable
+SELECT s.id AS proposal, s.notes, p.id, COALESCE(s.not_applicable, false)
 FROM "${SCHEMA}".$source_table AS s
 LEFT JOIN proposal AS p ON p."number"=s.id  -- s.proposal
 WHERE s.notes IS NOT NULL AND trim(s.notes) != ''
@@ -143,7 +143,7 @@ SET (number, notes, proposal_id, not_applicable)
     EXCLUDED.number,
     COALESCE(proposal_vm_notes.notes, EXCLUDED.notes),
     EXCLUDED.proposal_id,
-    COALESCE(proposal_vm_notes.not_applicable, EXCLUDED.not_applicable)
+    COALESCE(proposal_vm_notes.not_applicable, EXCLUDED.not_applicable, false)
 );
 EOF
 
@@ -196,7 +196,7 @@ WHEN NOT MATCHED THEN INSERT (contract_id, number, "code", "share")
 
 INSERT INTO contract_vm_notes(
   number, notes, contract_id, not_applicable)
-SELECT s.id AS contract, s.notes, c.id, s.not_applicable
+SELECT s.id AS contract, s.notes, c.id, COALESCE(s.not_applicable, true)
 FROM "${SCHEMA}".visionmatauranga_contract AS s
 LEFT JOIN contract AS c ON c."number"=s.id  -- s.proposal
 WHERE s.notes IS NOT NULL AND trim(s.notes) != ''
@@ -206,6 +206,6 @@ SET (number, notes, contract_id, not_applicable)
     EXCLUDED.number,
     COALESCE(contract_vm_notes.notes, EXCLUDED.notes),
     EXCLUDED.contract_id,
-    COALESCE(contract_vm_notes.not_applicable, EXCLUDED.not_applicable)
+    COALESCE(contract_vm_notes.not_applicable, EXCLUDED.not_applicable, false)
 );
 EOF

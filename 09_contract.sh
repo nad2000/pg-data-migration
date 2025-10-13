@@ -896,8 +896,7 @@ WITH s AS (
     ORDER BY s.contract, s."period", s.reptype, s.reportdue
 )
 MERGE INTO contract_reporting AS d
-USING s ON s.contract_id=d.contract_id OR
-    s.contract_number=d.contract_number
+USING s ON (s.contract_id=d.contract_id OR s.contract_number=d.contract_number)
     AND s.period = d.period
     AND s.type = d.type
     AND s.due_date = d.due_date
@@ -928,38 +927,6 @@ WHEN MATCHED THEN UPDATE SET (
   COALESCE(d.contract_id, s.contract_id),
   COALESCE(d.contract_number, s.contract_number)
 );
-/*
-INSERT INTO contract_reporting(
-  "period",
-  type,
-  due_date, reported, reported_date,
-  assessed, assessed_date,
-  exported, exported_date,
-  duration,
-  contract_id, contract_number)
-SELECT DISTINCT ON (s.contract, s."period", s.reptype, s.reportdue)
-  "period",
-  reptype,
-  reportdue, reported, reporteddate,
-  assessed, assesseddate,
-  exported, exporteddate,
-  s.duration,
-  c.id, s.contract
-FROM "${SCHEMA}".contract_allocations AS s LEFT JOIN contract AS c
-  ON c.number=s.contract
-WHERE reporteddate IS NOT NULL OR assesseddate IS NOT NULL OR exporteddate IS NOT NULL
-ORDER BY s.contract, s."period", s.reptype, s.reportdue
-ON CONFLICT (contract_id, contract_number, period, type, due_date) DO UPDATE
-SET (
-  due_date, reported, reported_date, assessed, assessed_date,
-  exported, exported_date, duration,
-  contract_id, contract_number)
-= ROW (
-  EXCLUDED.due_date, EXCLUDED.reported, EXCLUDED.reported_date,
-  EXCLUDED.assessed, EXCLUDED.assessed_date,
-  EXCLUDED.exported, EXCLUDED.exported_date, EXCLUDED.duration,
-  EXCLUDED.contract_id, EXCLUDED.contract_number);
-*/
 EOF
 
 has_table contract_host && psql <<EOF
