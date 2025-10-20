@@ -20,50 +20,7 @@ def favicon(request):
 
 urlpatterns = [
     # path("", TemplateView.as_view(template_name="pages/home.html"), name="home"),
-    path("", RedirectView.as_view(url="rfda/", permanent=False), name="home"),
-    # path("about/", TemplateView.as_view(template_name="pages/about.html"), name="about"),
-    # Django Admin, use {% url 'admin:index' %}
-    path("rfda/", admin.site.urls),
-    # User management
-    path("users/", include("rfda.users.urls", namespace="users")),
-    path("accounts/", include("allauth.urls")),
-    # Your stuff: custom urls includes go here
-    path("pages/", include("django.contrib.flatpages.urls")),
-    path(
-        "password_reset/",
-        auth_views.PasswordResetView.as_view(),
-        name="admin_password_reset",
-    ),
-    path(
-        "password_reset/done/",
-        auth_views.PasswordResetDoneView.as_view(),
-        name="password_reset_done",
-    ),
-    path(
-        "reset/<uidb64>/<token>/",
-        auth_views.PasswordResetConfirmView.as_view(),
-        name="password_reset_confirm",
-    ),
-    path(
-        "reset/done/",
-        auth_views.PasswordResetCompleteView.as_view(),
-        name="password_reset_complete",
-    ),
-    path("explorer/", include("explorer.urls")),
-] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-
-# API URLS
-urlpatterns += [
-    # # API base url
-    # path("api/", include("config.api_router")),
-    # # DRF auth token
-    # path("auth-token/", obtain_auth_token),
-    # path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),
-    # path(
-    #     "api/docs/",
-    #     SpectacularSwaggerView.as_view(url_name="api-schema"),
-    #     name="api-docs",
-    # ),
+    path("", RedirectView.as_view(url="rfda/admin/", permanent=False)),
     path(
         "robots.txt",
         cache_page(None)(
@@ -73,7 +30,63 @@ urlpatterns += [
         ),
     ),
     path("favicon.ico", favicon),
-]
+    path("rfda/", include([
+            path("", RedirectView.as_view(url="admin/", permanent=False), name="home"),
+            path("about/", TemplateView.as_view(template_name="pages/about.html"), name="about"),
+            # Django Admin, use {% url 'admin:index' %}
+            path("admin/", admin.site.urls),
+            # User management
+            path("users/", include("rfda.users.urls", namespace="users")),
+            path("accounts/", include("allauth.urls")),
+            # Your stuff: custom urls includes go here
+            path("pages/", include("django.contrib.flatpages.urls")),
+            path(
+                "password_reset/",
+                auth_views.PasswordResetView.as_view(),
+                name="admin_password_reset",
+            ),
+            path(
+                "password_reset/done/",
+                auth_views.PasswordResetDoneView.as_view(),
+                name="password_reset_done",
+            ),
+            path(
+                "reset/<uidb64>/<token>/",
+                auth_views.PasswordResetConfirmView.as_view(),
+                name="password_reset_confirm",
+            ),
+            path(
+                "reset/done/",
+                auth_views.PasswordResetCompleteView.as_view(),
+                name="password_reset_complete",
+            ),
+            path("explorer/", include("explorer.urls")),
+            path(
+                "robots.txt",
+                cache_page(None)(
+                    lambda *args, **kwargs: HttpResponse(
+                        "User-agent: *\nDisallow: /", content_type="text/plain"
+                    )
+                ),
+            ),
+            path("favicon.ico", favicon),
+        ])
+    )
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# API URLS
+# urlpatterns += [
+#     # # API base url
+#     # path("api/", include("config.api_router")),
+#     # # DRF auth token
+#     # path("auth-token/", obtain_auth_token),
+#     # path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),
+#     # path(
+#     #     "api/docs/",
+#     #     SpectacularSwaggerView.as_view(url_name="api-schema"),
+#     #     name="api-docs",
+#     # ),
+# ]
 
 if settings.DEBUG:
     # This allows the error pages to be debugged during development, just visit
