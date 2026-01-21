@@ -26,8 +26,8 @@ psql <<EOF
 SET search_path TO stage,"\$user",public;
 -- Fix ${table_name} numbers:
 UPDATE "${table_name}" AS d
-SET number=f.code||d.number 
-FROM "fund" AS f 
+SET number=f.code||d.number
+FROM "fund" AS f
 WHERE d.fund_id=f.id AND d.number ~ '^-';
 EOF
 }
@@ -194,3 +194,10 @@ IFS=':' read DEFAULT_FUND DEFAULT_FUND3 <<< "${fund["$SCHEMA"]}"
 
 # psql -XSn10ztq -c "ALTER ROLE rfda SET search_path='stage,\"$user\",public';"
 # >&/dev/null && echo "*** \"${SCHEMA}\".\"$1\""; return $?
+
+# Exit if there is no schema with the given DB name
+psql -c '\dn' | grep -q "${SCHEMA}" &>/dev/null
+if [ "$?" != "0" ] ; then
+    echo "*** Schema \"${SCHEMA}\" deosn't exist"
+    exit
+fi

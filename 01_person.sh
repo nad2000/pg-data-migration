@@ -39,6 +39,7 @@ EOF
 
 has_table ar_collaborationpartners && psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo UPDATE "${SCHEMA}".ar_collaborationpartners...
 UPDATE "${SCHEMA}".ar_collaborationpartners
 SET person_id=person_code(firstname, lastname, initials)
 WHERE (person_id IS NULL OR trim(person_id)='');
@@ -46,30 +47,97 @@ WHERE (person_id IS NULL OR trim(person_id)='');
 INSERT INTO person(
   code, title, initials, firstname, lastname,
   label_name, country_name, country,
-  email, institution, department, active, publish)
+  email, institution, department, active, publish, source_db)
 SELECT
   s.person_id, trim(s.title), s.initials, s.firstname, s.lastname,
   s.labelname, s.country, c.code,
-  s.email, s.institution, s.department, false, false
+  s.email, s.institution, s.department, false, false, '${SCHEMA}'
 FROM "${SCHEMA}".ar_collaborationpartners AS s
 LEFT JOIN country AS c ON upper(c.name)=upper(trim(s.country))
 ON CONFLICT (code) DO NOTHING;
 EOF
 
-has_table people && psql <<EOF
+for t in people ar_people ; do
+
+    has_table ${t} && psql <<EOF
 SET search_path TO stage,"\$user",public;
+WITH s AS (
+  SELECT s.*, c.code AS country_code
+  FROM "${SCHEMA}"."${t}" AS s
+  LEFT JOIN country AS c
+    ON upper(c.name)=upper(trim(s.country))
+)
+MERGE INTO person AS d
+USING s ON s.person=d.code
+WHEN NOT MATCHED THEN INSERT (
+  code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
+  label_name, source_code, "position", address, delivery, postcode, city, country_name, country, phone, extension,
+  fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
+  gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
+  url, date_added, date_changed, "ref_update_request", "date_update_request", source_db)
+VALUES (
+  s.person, s.orc_id, s.activity, trim(s.title), s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
+  s.labelname, upper(s.source), s."position", s.address, s.delivery, s.pocode, s.city, s.country, s.country_code, s.phone, s.extension,
+  s.fax, s.phonepvt, s.email, s.institution, s.department, s.active, s.notation, s.publish, s.rcccomment,
+  nullif(upper(trim(s.gender)), ''), s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
+  s.url, s.date_added, s.date_changed, s."ref update request", s."date update request", '${SCHEMA}')
+WHEN MATCHED THEN UPDATE SET
+  orcid=coalesce(d.orcid, s.orc_id),
+  activity=coalesce(d.activity, s.activity),
+  title=coalesce(d.title, trim(s.title)),
+  initials=coalesce(d.initials, trim(s.initials)),
+  firstname=coalesce(d.firstname, s.firstname),
+  lastname=coalesce(d.lastname, s.surname),
+  salutation=coalesce(d.salutation, s.salutation),
+  friendly_name=coalesce(d.friendly_name, s.friendlyname),
+  label_name=coalesce(d.label_name, s.labelname),
+  source_code=coalesce(d.source_code, trim(s.source)),
+  "position"=coalesce(d."position", s."position"),
+  address=coalesce(d.address, s.address),
+  delivery=coalesce(d.delivery, s.delivery),
+  postcode=coalesce(d.postcode, s.pocode),
+  city=coalesce(d.city, s.city),
+  country_name=coalesce(d.country_name, s.country),
+  country=coalesce(d.country, s.country_code),
+  phone=coalesce(d.phone, s.phone),
+  extension=coalesce(d.extension, s.extension),
+  fax=coalesce(d.fax, s.fax),
+  phone_pvt=coalesce(d.phone_pvt, s.phonepvt),
+  email=coalesce(d.email, s.email),
+  institution=coalesce(d.institution, s.institution),
+  department=coalesce(d.department, s.department),
+  active=coalesce(d.active, s.active),
+  notes=coalesce(d.notes, s.notation),
+  publish=coalesce(d.publish, s.publish),
+  rcc_comment=coalesce(d.rcc_comment, s.rcccomment),
+  ---
+  gender=coalesce(d.gender, s.gender),
+  maori_descent=coalesce(d.maori_descent, s.maoridescent),
+  year_hipd=coalesce(d.year_hipd, s.yearhipd),
+  year_hipd_since=coalesce(d.year_hipd_since, s.yearhipdsince),
+  marsden_newsletter=coalesce(d.marsden_newsletter, s.marsdennewsletter),
+  year_added=coalesce(d.year_added, s.yearadded),
+  use_when=coalesce(d.use_when, s.usewhen),
+  --
+  url=coalesce(d.url, s.url),
+  date_added=coalesce(d.date_added, s.date_added),
+  date_changed=coalesce(d.date_changed, s.date_changed),
+  "ref_update_request"=coalesce(d."ref_update_request", s."ref update request"),
+  "date_update_request"=coalesce(d."date_update_request", s."date update request"),
+  source_db=coalesce(d.source_db, '${SCHEMA}');
+/*
 INSERT INTO person(
   code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
   label_name, source_code, "position", address, delivery, postcode, city, country_name, country, phone, extension,
   fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
-  url, date_added, date_changed, "ref_update_request", "date_update_request")
+  url, date_added, date_changed, "ref_update_request", "date_update_request", source_db)
 SELECT
   s.person, s.orc_id, s.activity, trim(s.title), s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
   s.labelname, upper(s.source), s."position", s.address, s.delivery, s.pocode, s.city, s.country, c.code, s.phone, s.extension,
   s.fax, s.phonepvt, s.email, s.institution, s.department, s.active, s.notation, s.publish, s.rcccomment,
   nullif(upper(trim(s.gender)), ''), s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
-  s.url, s.date_added, s.date_changed, s."ref update request", s."date update request"
+  s.url, s.date_added, s.date_changed, s."ref update request", s."date update request", '${SCHEMA}'
 FROM "${SCHEMA}".people AS s
 LEFT JOIN country AS c ON upper(c.name)=upper(trim(s.country))
 ON CONFLICT (code) DO UPDATE
@@ -77,7 +145,7 @@ SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly
   label_name, source_code, "position", address, delivery, postcode, city, country_name, country, phone, extension,
   fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
-  url, date_added, date_changed, "ref_update_request", "date_update_request")
+  url, date_added, date_changed, "ref_update_request", "date_update_request", source_db)
 = ROW (
   EXCLUDED.orcid, EXCLUDED.activity, EXCLUDED.title, EXCLUDED.initials,
   EXCLUDED.firstname, EXCLUDED.lastname, EXCLUDED.salutation, EXCLUDED.friendly_name,
@@ -89,46 +157,49 @@ SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly
   EXCLUDED.gender, EXCLUDED.maori_descent, EXCLUDED.year_hipd, EXCLUDED.year_hipd_since,
   EXCLUDED.marsden_newsletter, EXCLUDED.year_added, EXCLUDED.use_when,
   EXCLUDED.url, EXCLUDED.date_added, EXCLUDED.date_changed, EXCLUDED."ref_update_request",
-  EXCLUDED."date_update_request");
+  EXCLUDED."date_update_request", '${SCHEMA}');
+*/
 EOF
 
-has_table ar_people &&  psql <<EOF
-SET search_path TO stage,"\$user",public;
-INSERT INTO person(
-  code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
-  label_name, source_code, "position", address, delivery, postcode, city, country_name, country, phone, extension,
-  fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
-  gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
-  url, date_added, date_changed, "ref_update_request", "date_update_request")
-SELECT
-  s.person, s.orc_id, s.activity, trim(s.title), s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
-  s.labelname, upper(s.source), s."position", s.address, s.delivery, s.pocode, s.city, s.country, c.code, s.phone, s.extension,
-  s.fax, s.phonepvt, s.email, s.institution, s.department, s.active, s.notation, s.publish, s.rcccomment,:
-  nullif(upper(trim(s.gender)),''), s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
-  s.url, s.date_added, s.date_changed, s."ref update request", s."date update request"
-FROM "${SCHEMA}".ar_people AS s
-LEFT JOIN country AS c ON upper(c.name)=upper(trim(s.country))
-LEFT JOIN person AS d ON d.code=s.person AND d.date_changed>s.date_changed
-ON CONFLICT (code) DO UPDATE
-SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
-  label_name, source_code, "position", address, delivery, postcode, city,
-  country_name, country, phone, extension,
-  fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
-  gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
-  url, date_added, date_changed, "ref_update_request", "date_update_request")
-= ROW (
-  EXCLUDED.orcid, EXCLUDED.activity, EXCLUDED.title, EXCLUDED.initials,
-  EXCLUDED.firstname, EXCLUDED.lastname, EXCLUDED.salutation, EXCLUDED.friendly_name,
-  EXCLUDED.label_name, EXCLUDED.source_code, EXCLUDED."position", EXCLUDED.address,
-  EXCLUDED.delivery, new_postcode(person.postcode, EXCLUDED.postcode), EXCLUDED.city,
-  EXCLUDED.country_name, EXCLUDED.country, EXCLUDED.phone, EXCLUDED.extension,
-  EXCLUDED.fax, EXCLUDED.phone_pvt, EXCLUDED.email, EXCLUDED.institution, EXCLUDED.department,
-  EXCLUDED.active, EXCLUDED.notes, EXCLUDED.publish, EXCLUDED.rcc_comment,
-  EXCLUDED.gender, EXCLUDED.maori_descent, EXCLUDED.year_hipd, EXCLUDED.year_hipd_since,
-  EXCLUDED.marsden_newsletter, EXCLUDED.year_added, EXCLUDED.use_when,
-  EXCLUDED.url, EXCLUDED.date_added, EXCLUDED.date_changed, EXCLUDED."ref_update_request",
-  EXCLUDED."date_update_request");
-EOF
+done
+
+# has_table ar_people &&  psql <<EOF
+# SET search_path TO stage,"\$user",public;
+# INSERT INTO person(
+#   code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
+#   label_name, source_code, "position", address, delivery, postcode, city, country_name, country, phone, extension,
+#   fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
+#   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
+#   url, date_added, date_changed, "ref_update_request", "date_update_request")
+# SELECT
+#   s.person, s.orc_id, s.activity, trim(s.title), s.initials, s.firstname, s.surname, s.salutation, s.friendlyname,
+#   s.labelname, upper(s.source), s."position", s.address, s.delivery, s.pocode, s.city, s.country, c.code, s.phone, s.extension,
+#   s.fax, s.phonepvt, s.email, s.institution, s.department, s.active, s.notation, s.publish, s.rcccomment,:
+#   nullif(upper(trim(s.gender)),''), s.maoridescent, s.yearhipd, s.yearhipdsince, s.marsdennewsletter, s.yearadded, s.usewhen,
+#   s.url, s.date_added, s.date_changed, s."ref update request", s."date update request"
+# FROM "${SCHEMA}".ar_people AS s
+# LEFT JOIN country AS c ON upper(c.name)=upper(trim(s.country))
+# LEFT JOIN person AS d ON d.code=s.person AND d.date_changed>s.date_changed
+# ON CONFLICT (code) DO UPDATE
+# SET (orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,
+#   label_name, source_code, "position", address, delivery, postcode, city,
+#   country_name, country, phone, extension,
+#   fax, phone_pvt, email, institution, department, active, notes, publish, rcc_comment,
+#   gender, maori_descent, year_hipd, year_hipd_since, marsden_newsletter, year_added, use_when,
+#   url, date_added, date_changed, "ref_update_request", "date_update_request")
+# = ROW (
+#   EXCLUDED.orcid, EXCLUDED.activity, EXCLUDED.title, EXCLUDED.initials,
+#   EXCLUDED.firstname, EXCLUDED.lastname, EXCLUDED.salutation, EXCLUDED.friendly_name,
+#   EXCLUDED.label_name, EXCLUDED.source_code, EXCLUDED."position", EXCLUDED.address,
+#   EXCLUDED.delivery, new_postcode(person.postcode, EXCLUDED.postcode), EXCLUDED.city,
+#   EXCLUDED.country_name, EXCLUDED.country, EXCLUDED.phone, EXCLUDED.extension,
+#   EXCLUDED.fax, EXCLUDED.phone_pvt, EXCLUDED.email, EXCLUDED.institution, EXCLUDED.department,
+#   EXCLUDED.active, EXCLUDED.notes, EXCLUDED.publish, EXCLUDED.rcc_comment,
+#   EXCLUDED.gender, EXCLUDED.maori_descent, EXCLUDED.year_hipd, EXCLUDED.year_hipd_since,
+#   EXCLUDED.marsden_newsletter, EXCLUDED.year_added, EXCLUDED.use_when,
+#   EXCLUDED.url, EXCLUDED.date_added, EXCLUDED.date_changed, EXCLUDED."ref_update_request",
+#   EXCLUDED."date_update_request");
+# EOF
 
 has_table author &&  psql <<EOF
 SET search_path TO stage,"\$user",public;
@@ -167,7 +238,7 @@ UPDATE "${SCHEMA}".ar_persons
 SET person_id=person_code(first_name, family_name, initials)
 WHERE (person_id IS NULL OR trim(person_id)='');
 
-INSERT INTO person(
+INSERT INTO person AS d (
   code, title, initials, firstname, lastname, other_names,
   label_name, gender, maori_descent,
   date_of_birth,
@@ -175,7 +246,7 @@ INSERT INTO person(
   postal_address, city, postcode, country_name, country, home_address,
   phd_date, phd_years_since, phd_exemption_requested, phd_exemption_granted, phd_exemption_reason,
   residency_status, residency_years, degree_year,
-  active, publish, "marsden_newsletter", "ref_update_request"
+  active, publish, "marsden_newsletter", "ref_update_request", source_db
 )
 SELECT DISTINCT ON (s.person_id)
   s.person_id, trim(s.person_title), s.initials, s.first_name, s.family_name, s.other_names,
@@ -189,7 +260,7 @@ SELECT DISTINCT ON (s.person_id)
   END AS phd_date,
   s.phd_years_since, s.phd_exemption_requested, s.phd_exemption_granted, s.phd_exemption_reason,
   s.residency_status, s.residency_years, s.degree_year,
-  true, true, false, false
+  true, true, false, false, '${SCHEMA}'
 FROM "${SCHEMA}".ar_persons AS s
 LEFT JOIN country AS c ON upper(c.name)=upper(trim(s.country))
 WHERE s.person_id IS NOT NULL AND trim(s.person_id) != ''
@@ -203,16 +274,17 @@ SET (
   postal_address, city, postcode,
   country_name, country, home_address,
   phd_date, phd_years_since, phd_exemption_requested, phd_exemption_granted, phd_exemption_reason,
-  residency_status, residency_years, degree_year
+  residency_status, residency_years, degree_year, source_db
 ) = ROW (
   EXCLUDED.title, EXCLUDED.initials, EXCLUDED.firstname, EXCLUDED.lastname, EXCLUDED.other_names,
   EXCLUDED.label_name, EXCLUDED.gender, EXCLUDED.maori_descent,
   EXCLUDED.date_of_birth,
   EXCLUDED.work_phone, EXCLUDED.home_phone, EXCLUDED.mobile_phone,
-  EXCLUDED.postal_address, EXCLUDED.city, new_postcode(person.postcode, EXCLUDED.postcode),
+  EXCLUDED.postal_address, EXCLUDED.city, new_postcode(d.postcode, EXCLUDED.postcode),
   EXCLUDED.country_name, EXCLUDED.country, EXCLUDED.home_address,
   EXCLUDED.phd_date, EXCLUDED.phd_years_since, EXCLUDED.phd_exemption_requested, EXCLUDED.phd_exemption_granted, EXCLUDED.phd_exemption_reason,
-  EXCLUDED.residency_status, EXCLUDED.residency_years, EXCLUDED.degree_year
+  EXCLUDED.residency_status, EXCLUDED.residency_years, EXCLUDED.degree_year,
+  coalesce(d.source_db, EXCLUDED.source_db)
 );
 
 INSERT INTO person_email_address(person_id, email, "primary", source_id)
@@ -223,11 +295,11 @@ ORDER BY s.email_address,  p.id, p.source_id DESC
 ON CONFLICT (email) DO NOTHING;
 
 WITH s AS (
-  SELECT 1 AS rank, person_id, ethnicity1 AS ethnicity FROM mwf.ar_persons WHERE ethnicity1 IS NOT NULL AND ethnicity1 != 0
+  SELECT 1 AS rank, person_id, ethnicity1 AS ethnicity FROM "${SCHEMA}".ar_persons WHERE ethnicity1 IS NOT NULL AND ethnicity1 != 0
   UNION
-  SELECT 2, person_id, ethnicity2 FROM mwf.ar_persons WHERE ethnicity2 IS NOT NULL AND ethnicity2 != 0
+  SELECT 2, person_id, ethnicity2 FROM "${SCHEMA}".ar_persons WHERE ethnicity2 IS NOT NULL AND ethnicity2 != 0
   UNION
-  SELECT 3, person_id, ethnicity3 FROM mwf.ar_persons WHERE ethnicity3 IS NOT NULL AND ethnicity3 != 0
+  SELECT 3, person_id, ethnicity3 FROM "${SCHEMA}".ar_persons WHERE ethnicity3 IS NOT NULL AND ethnicity3 != 0
 )
 INSERT INTO person_ethnicity(
   rank, ethnicity, person_id)
@@ -267,20 +339,27 @@ EOF
 
 has_table people-ethnicity &&  psql <<EOF
 SET search_path TO stage,"\$user",public;
-INSERT INTO person_ethnicity(
+\echo MERGE INTO person_ethnicity...
+WITH s AS (
+    SELECT DISTINCT ON (p.id, left(s.ethnicity, 2))
+      s.rank, s.date_lastchange, s.who, left(s.ethnicity, 2) AS ethnicity, p.id AS person_id
+    FROM person AS p
+      JOIN "${SCHEMA}"."people-ethnicity" AS s ON s.person=p.code
+)
+MERGE INTO person_ethnicity  AS t
+USING s ON s.person_id=t.person_id AND s.ethnicity=t.ethnicity
+WHEN MATCHED AND s.date_lastchange>t.last_change
+THEN UPDATE SET
+    last_change=s.date_lastchange,
+    "who"=s."who"
+WHEN NOT MATCHED THEN INSERT (
   rank, last_change, who, ethnicity, person_id)
-SELECT DISTINCT ON (p.id, s.ethnicity)
-  s.rank, s.date_lastchange, s.who, s.ethnicity, p.id
-FROM person AS p
-  JOIN "${SCHEMA}"."people-ethnicity" AS s ON s.person=p.code
-  -- JOIN ethnicity AS e ON e.code=s.ethnicity
-  LEFT JOIN person_ethnicity AS d ON d.person_id=p.id AND d.ethnicity=s.ethnicity
-WHERE d.id IS NULL
-ORDER BY p.id, s.ethnicity;
+VALUES (s.rank, s.date_lastchange, s.who, s.ethnicity, s.person_id);
 EOF
 
 has_table people-iwi &&  psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo INSERT INTO person_iwi...
 INSERT INTO person_iwi(
   rank, last_change, who, iwi_id, person_id)
 SELECT
@@ -295,6 +374,7 @@ EOF
 
 psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo INSERT INTO person_contact_number...
 WITH s AS (
     SELECT 'primary'::varchar AS type, phone AS "number", NULL::varchar AS "extension", id AS person_id FROM person
     WHERE phone IS NOT NULL AND trim(phone)!=''

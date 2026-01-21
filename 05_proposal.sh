@@ -4,9 +4,9 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 
 psql <<EOF
 SET search_path TO stage,"\$user",public;
-ALTER TABLE stage.proposal ADD COLUMN IF NOT EXISTS source_db VARCHAR(10) NULL;
+ALTER TABLE stage.proposal ADD COLUMN IF NOT EXISTS source_db VARCHAR(30) NULL;
 ALTER TABLE stage.proposal ADD COLUMN IF NOT EXISTS is_preliminary boolean NULL DEFAULT false;
-ALTER TABLE stage.proposal_history ADD COLUMN IF NOT EXISTS source_db VARCHAR(10) NULL;
+ALTER TABLE stage.proposal_history ADD COLUMN IF NOT EXISTS source_db VARCHAR(30) NULL;
 ALTER TABLE stage.proposal_history ADD COLUMN IF NOT EXISTS is_preliminary boolean NULL DEFAULT false;
 EOF
 
@@ -342,6 +342,7 @@ EOF
 
 psql <<EOF
 SET search_path TO stage,"\$user",public;
+\echo -- ALTER TABLE "${SCHEMA}".ar_proposal ...
 ALTER TABLE "${SCHEMA}".ar_proposal
   ADD COLUMN IF NOT EXISTS duration_years integer default NULL,
   ADD COLUMN IF NOT EXISTS duration_months integer default NULL,
@@ -363,7 +364,7 @@ ALTER TABLE "${SCHEMA}".ar_proposal
   ADD COLUMN IF NOT EXISTS abstract text default NULL,
   ADD COLUMN IF NOT EXISTS title text default NULL;
 
-\echo -- "${SCHEMA}"."ar_proposal"
+\echo -- "${SCHEMA}"."ar_proposal" ...
 WITH s AS (
   SELECT
     fund_period,
@@ -406,7 +407,9 @@ WITH s AS (
 )
 INSERT INTO proposal(
   source_db,
-  state, "number", project_title,
+  state,
+  "number",
+  project_title,
   -- decision,
   active,
   panel_list,
@@ -431,7 +434,9 @@ INSERT INTO proposal(
   fund_type)
 SELECT DISTINCT ON (s.proposal)
   '${SCHEMA}' AS source_db,
-  COALESCE(s.state, 'submitted'), s.proposal, s.project_title,
+  COALESCE(s.state, 'submitted'),
+  s.proposal,
+  s.project_title,
   -- s.decision,
   true,
   s.panels,
@@ -518,6 +523,7 @@ fi
 
 psql  <<EOF
 SET search_path TO stage,"\$user",public;
+\echo -- INSERT INTO proposal_history ...
 INSERT INTO proposal_history(
   source_db,
   id, state, "number", project_title, decision, active, panel_list,
@@ -649,7 +655,7 @@ JOIN fund AS f ON f.code=s.fund
 WHERE proposal.number=s.proposal AND proposal.state NOT IN ('accepted', 'archived');
 EOF
 
-psql  <<EOF
+psql <<EOF
 SET search_path TO stage,"\$user",public;
 INSERT INTO proposal_history(
   source_db,
@@ -686,6 +692,7 @@ EOF
 
 has_table ar_proposal_full && has_table ar_proposal_preliminary && psql  <<EOF
 SET search_path TO stage,"\$user",public;
+\echo -- UPDATE proposal SET state='archived' ...
 UPDATE proposal SET state='archived'
 WHERE state!='archived' AND number IN (
   SELECT proposal FROM "${SCHEMA}".ar_proposal_full
@@ -693,7 +700,7 @@ WHERE state!='archived' AND number IN (
   SELECT proposal FROM "${SCHEMA}".ar_proposal_preliminary);
 EOF
 
-has_table ar_proposal && psql  <<EOF
+has_table ar_proposal && psql <<EOF
 SET search_path TO stage,"\$user",public;
 \echo -- "${SCHEMA}"."ar_proposal"
 UPDATE proposal SET state='archived'
@@ -703,6 +710,7 @@ EOF
 
 psql  <<EOF
 SET search_path TO stage,"\$user",public;
+\echo -- INSERT INTO proposal_history ...
 INSERT INTO proposal_history(
   source_db,
   id, state, "number", project_title, decision, active, panel_list,

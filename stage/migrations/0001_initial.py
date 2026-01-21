@@ -667,6 +667,7 @@ class Migration(migrations.Migration):
                 ('residency_years', models.IntegerField(blank=True, null=True)),
                 ('degree_year', models.CharField(blank=True, max_length=16, null=True)),
                 ('country', models.ForeignKey(blank=True, db_column='country', editable=False, null=True, on_delete=django.db.models.deletion.CASCADE, related_name='+', to='stage.country')),
+                ('source_db', models.CharField(blank=True, max_length=30, null=True)),
             ],
             options={
                 'db_table': 'stage"."person',
@@ -915,7 +916,7 @@ class Migration(migrations.Migration):
             options={
                 'verbose_name': 'historical proposal-panel relationship',
                 'verbose_name_plural': 'historical proposal-panel relationships',
-                'db_table': 'panel_proposal_history',
+                'db_table': 'stage"."panel_proposal_history',
                 'ordering': ('-history_date', '-history_id'),
                 'get_latest_by': ('history_date', 'history_id'),
             },
@@ -939,7 +940,7 @@ class Migration(migrations.Migration):
             options={
                 'verbose_name': 'historical funds requested',
                 'verbose_name_plural': 'historical funds requesteds',
-                'db_table': 'funds_requested_history',
+                'db_table': 'stage"."funds_requested_history',
                 'ordering': ('-history_date', '-history_id'),
                 'get_latest_by': ('history_date', 'history_id'),
             },
@@ -1105,7 +1106,7 @@ class Migration(migrations.Migration):
             options={
                 'verbose_name': 'historical proposal RCC',
                 'verbose_name_plural': 'historical proposal RCCs',
-                'db_table': 'proposal_rcc_history',
+                'db_table': 'stage"."proposal_rcc_history',
                 'ordering': ('-history_date', '-history_id'),
                 'get_latest_by': ('history_date', 'history_id'),
             },
@@ -1158,7 +1159,7 @@ class Migration(migrations.Migration):
             options={
                 'verbose_name': 'historical proposal team',
                 'verbose_name_plural': 'historical proposal teams',
-                'db_table': 'proposal_team_history',
+                'db_table': 'stage"."proposal_team_history',
                 'ordering': ('-history_date', '-history_id'),
                 'get_latest_by': ('history_date', 'history_id'),
             },
@@ -1350,7 +1351,7 @@ class Migration(migrations.Migration):
             options={
                 'verbose_name': 'historical proposal',
                 'verbose_name_plural': 'historical proposals',
-                'db_table': 'proposal_history',
+                'db_table': 'stage"."proposal_history',
                 'ordering': ('-history_date', '-history_id'),
                 'get_latest_by': ('history_date', 'history_id'),
             },
@@ -1406,7 +1407,7 @@ class Migration(migrations.Migration):
             options={
                 'verbose_name': 'historical contract',
                 'verbose_name_plural': 'historical contracts',
-                'db_table': 'contract_history',
+                'db_table': 'stage"."contract_history',
                 'ordering': ('-history_date', '-history_id'),
                 'get_latest_by': ('history_date', 'history_id'),
             },

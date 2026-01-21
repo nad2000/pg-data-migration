@@ -687,6 +687,7 @@ class Person(models.Model):
         CareerStage, blank=True, through="PersonCareerStage", verbose_name=_("career stages")
     )
     affiliations = models.ManyToManyField(Source, blank=True, through="Affiliation")
+    source_db = models.CharField(max_length=30, null=True, blank=True)
 
     def __str__(self):
         return f"{self.code}: {self.firstname} {self.lastname}"
@@ -1182,17 +1183,17 @@ class Proposal(ProposalMixin, models.Model):
 
 
 simple_history.register(
-    ProposalRcc, inherit=True, table_name="proposal_rcc_history", bases=[models.Model]
+    ProposalRcc, inherit=True, table_name='stage\".\"proposal_rcc_history', bases=[models.Model]
 )
 
 simple_history.register(
-    Proposal, inherit=True, table_name="proposal_history", bases=[ProposalMixin, models.Model]
+    Proposal, inherit=True, table_name='stage\".\"proposal_history', bases=[ProposalMixin, models.Model]
 )
 
 simple_history.register(
     Proposal.panels.through,
     inherit=True,
-    table_name="panel_proposal_history",
+    table_name='stage\".\"panel_proposal_history',
     bases=[models.Model],
 )
 
@@ -1226,7 +1227,7 @@ class ProposalTeam(models.Model):
 simple_history.register(
     ProposalTeam,
     inherit=True,
-    table_name="proposal_team_history",
+    table_name='stage\".\"proposal_team_history',
     bases=[models.Model],
 )
 
@@ -1254,7 +1255,7 @@ class FundsRequested(FundsRequestedMixin, models.Model):
 simple_history.register(
     FundsRequested,
     inherit=True,
-    table_name="funds_requested_history",
+    table_name='stage\".\"funds_requested_history',
     bases=[FundsRequestedMixin, models.Model],
 )
 
@@ -1428,8 +1429,8 @@ class Contract(ContractMixin, models.Model):
     notes = models.TextField(blank=True, null=True)
     completed_on = models.DateField(blank=True, null=True)
     rccs = models.ManyToManyField(
-        Rcc, blank=True, 
-        through="ContractRcc", 
+        Rcc, blank=True,
+        through="ContractRcc",
         related_name="contracts"
     )
     fors = models.ManyToManyField(
@@ -1573,7 +1574,7 @@ class ContractFor(models.Model):
 simple_history.register(
     Contract,
     inherit=True,
-    table_name="contract_history",
+    table_name='stage\".\"contract_history',
     history_change_reason_field=models.CharField(max_length=400, null=True),
     bases=[ContractMixin, models.Model],
 )
