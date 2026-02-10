@@ -144,10 +144,12 @@ ALTER TABLE "${SCHEMA}".contract_old
   ADD COLUMN IF NOT EXISTS currency integer default NULL,
   ADD COLUMN IF NOT EXISTS actualamount integer default NULL;
 
+
 \echo -- UPDATE "${SCHEMA}".contract_old
 UPDATE "${SCHEMA}".contract_old
 SET year=('19'||split_part(proposal, '-', 2))::integer
 WHERE proposal IS NOT NULL AND year IS NULL AND  trim(proposal) != '' AND proposal ~ '-[89][0-9]-';
+
 EOF
 
 has_table contract && psql <<EOF
@@ -215,7 +217,26 @@ ALTER TABLE "${SCHEMA}".contracts_withdrawn
   ADD COLUMN IF NOT EXISTS totalamount integer default NULL,
   ADD COLUMN IF NOT EXISTS currency integer default NULL,
   ADD COLUMN IF NOT EXISTS actualamount integer default NULL;
+EOF
 
+for t in contract contract_old contracts_withdrawn ; do
+    has_table $t && psql <<EOF
+\echo -- UPDATE "${SCHEMA}"."${t}".startdate...
+WITH s AS (
+    SELECT contract, contractyr
+    FROM "${SCHEMA}".contract_allocations
+    WHERE period=1 AND contractyr IS NOT NULL
+    GROUP BY contract, contractyr
+)
+UPDATE "${SCHEMA}".$t AS d
+SET startdate=s.contractyr
+FROM s
+WHERE d.startdate IS NULL;
+EOF
+done
+
+has_table contract && psql <<EOF
+SET search_path TO stage,"\$user",public;
 \echo -- INSERT INTO contract from "${SCHEMA}".contract, "${SCHEMA}".contract_old, and "${SCHEMA}".contracts_withdrawn
 WITH s AS  (
   SELECT

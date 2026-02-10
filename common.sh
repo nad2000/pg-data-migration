@@ -5,7 +5,8 @@ if [ ! -S /run/postgresql/.s.PGSQL.5432 ] ; then
   export PGHOST=localhost
 fi
 export PGOPTIONS='--client-min-messages=warning'
-export PGDATABASE="${2-rfda}"
+# export PGDATABASE="${2-rfda}"
+export PGDATABASE="${2-pmspp}"
 export SCHEMA="${1-rfda}"
 export PGUSER=$DBUSER
 export APP=stage
@@ -166,9 +167,10 @@ fund["trv25"]="TR:TRV"
 fund["twn"]="TW:TWN"
 fund["twn24"]="TW:TWN"
 fund["twn25"]="TW:TWN"
-IFS=':' read DEFAULT_FUND DEFAULT_FUND3 <<< "${fund["$SCHEMA"]}"
+IFS=':' read DEFAULT_FUND DEFAULT_FUND3 <<< "${fund["$(sed 's/[0-9]\+$//g' <<<"$SCHEMA")"]}"
 # DEFAULT_FUND="'${DEFAULT_FUND}'"
 # DEFAULT_FUND3="'${DEFAULT_FUND3}'"
+## echo $DEFAULT_FUND .. $DEFAULT_FUND3
 
 # case $SCHEMA in
 #   'fm')

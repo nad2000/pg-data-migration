@@ -57,6 +57,9 @@ SELECT ((CHAR_LENGTH(\$1) - CHAR_LENGTH(REPLACE(\$1, \$2, ''))) / CHAR_LENGTH(\$
 $\$ LANGUAGE sql;
 EOF
 
+# Genrating SQL migration:
+# ./manage.py sqlmigrate --skip-checks --traceback stage 0001 | sed 's/ REFERENCES .*")/\0 ON DELETE CASCADE/' > 0001.sql
+
 psql <<EOF
 SET search_path TO stage,"\$user",public;
 CREATE OR REPLACE FUNCTION replace_foreign_key(
