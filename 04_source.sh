@@ -2,6 +2,16 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
+for t in $(psql -Xnz0t -U  pmspp pmspp -c "SELECT table_name FROM information_schema.columns WHERE table_schema='${SCHEMA}' AND column_name='source'") ; do
+    psql <<EOF
+SET search_path TO stage,"${SCHEMA}","\$user",public;
+\echo ... UPDATE "${SCHEMA}"."${t}" ...
+UPDATE "${SCHEMA}"."${t}"
+SET source=upper(source)
+WHERE source!=upper(source);
+EOF
+done
+
 if has_table source ; then
 psql <<EOF
 SET search_path TO stage,"\$user",public;
@@ -16,7 +26,8 @@ ALTER TABLE "${SCHEMA}".source
 EOF
 
 psql <<EOF
-SET search_path TO stage,"\$user",public;
+SET search_path TO stage,"${SCHEMA}","\$user",public;
+\echo ... INSERT INTO source ...
 INSERT INTO source(
   code, is_active, institution,
   legal_name, alt_name, grid, coordinator_code, address,

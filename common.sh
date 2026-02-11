@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-DBUSER=rfda
+export DBUSER=${DBUSE:=rfda}
 if [ ! -S /run/postgresql/.s.PGSQL.5432 ] ; then
   export PGHOST=localhost
 fi
@@ -10,8 +10,10 @@ export PGDATABASE="${2-pmspp}"
 export SCHEMA="${1-rfda}"
 export PGUSER=$DBUSER
 export APP=stage
-export PROPOSAL_MASTER=fm.proposal_master
 export ECHO=all
+# export PROPOSAL_MASTER=fm.proposal_master
+export PROPOSAL_MASTER=$(psql -XSn10ztq -c "SELECT schema_name FROM information_schema.schemata where schema_name LIKE 'fm%' order by 1 desc limit 1").proposal_master
+
 
 function has_table() {
   psql -XSn10ztq -c "SELECT 1 FROM \"${SCHEMA}\".\"$1\" LIMIT 0" >&/dev/null && echo "*** \"${SCHEMA}\".\"$1\""; return $?
@@ -24,7 +26,8 @@ function has_column() {
 function fix_numbers() {
 local table_name=$1
 psql <<EOF
-SET search_path TO stage,"\$user",public;
+-- SET search_path TO stage,"\$user",public;
+SET search_path TO stage,"${SCHEMA}";
 -- Fix ${table_name} numbers:
 UPDATE "${table_name}" AS d
 SET number=f.code||d.number

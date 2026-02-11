@@ -10,7 +10,8 @@ PGPORT=${PGPORT:-5432}
 if [ ! -S /run/postgresql/.s.PGSQL.${PGPORT} ] ; then
   export PGHOST=localhost
 fi
-export PGDATABASE=${2:-rfda}
+# export PGDATABASE=${2:-rfda}
+export PGDATABASE=${2:-pmspp}
 export PGUSER=$DBUSER
 export PGOPTIONS='--client-min-messages=warning'
 
@@ -41,13 +42,14 @@ fi
 # create database and import table schema
 ## createdb -U postgres -O $DBUSER ${SCHEMA}
 # mdb-schema "${MDB}" ${DBMS} | tr 'A-Z' 'a-z' | psql -U $DBUSER -d ${SCHEMA}
-psql -U $DBUSER -c "CREATE SCHEMA IF NOT EXISTS \"${SCHEMA}\";"
+psql -U postgres -c "CREATE SCHEMA IF NOT EXISTS \"${SCHEMA}\"; ALTER SCHEMA \"${SCHEMA}\" OWNER TO ${DBUSER};"
 if [ ! -f "${SCHEMA}/db-schema.sql" ] ; then
     mdb-schema "${MDB}" -N "${SCHEMA}" ${DBMS} > "${SCHEMA}/db-schema.sql"
-    sed -i "/SET / a SET search_path=\"${SCHEMA}\",public;" "${SCHEMA}/db-schema.sql"
+    # sed -i "/SET / a SET search_path=\"${SCHEMA}\",public;" "${SCHEMA}/db-schema.sql"
+    sed -i "/SET / a SET search_path=\"${SCHEMA}\";" "${SCHEMA}/db-schema.sql"
 fi
 #" sed -i "s/CREATE TABLE IF NOT EXISTS /\0 \"${SCHEMA}\"./" "${SCHEMA}/db-schema.sql"
-psql -U $DBUSER -f "${SCHEMA}/db-schema.sql"
+psql -f "${SCHEMA}/db-schema.sql"
 psql -U postgres -d "${PGDATABASE}" <<END
 UPDATE pg_cast SET castcontext = 'a' WHERE oid IN (
   SELECT c.oid
