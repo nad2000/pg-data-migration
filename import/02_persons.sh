@@ -1,8 +1,24 @@
 #!/usr/bin/env bash
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
+psql <<EOF
+\echo ... MERGE INTO title ...
+WITH s AS (
+	SELECT DISTINCT title
+	FROM stage.person
+	WHERE title IS NOT NULL
+)
+MERGE INTO title AS t
+USING s ON upper(t.name)=upper(s.title)
+WHEN MATCHED THEN DO NOTHING
+WHEN NOT MATCHED THEN INSERT (code, "name", name_en)
+	VALUES (
+		'I'||left(upper(trim(s.title)), 9) ,
+		s.title, s.title);
+EOF
 
 psql <<EOF
+\echo ... UPDATE person AS d SET code=s.code ...
 UPDATE person AS d SET code=s.code
 FROM stage.person AS s LEFT JOIN users_user AS u ON u.email=lower(s.email)
 WHERE
@@ -19,3 +35,74 @@ SET lines=replace(lines,E'\r','')
 WHERE lines IS NOT null AND lines LIKE '%\r%';
 EOF
 
+psql <<EOF
+\echo ... MERGE INTO "person" ...
+WITH pp AS (
+	SELECT email, max(id) AS last_person_id
+	FROM stage.person
+	GROUP BY email
+), s AS (
+	SELECT
+		p.code,
+		p.email,
+		p.date_added AS created_at,
+		p.date_changed AS updated_at,
+		p.date_of_birth,
+		-- p.education_level,
+		-- p.employment_status,
+		-- p.primary_language_spoken,
+		-- p.is_accepted,
+		-- p.has_protection_patterns,
+		CASE
+			WHEN pp.last_person_id IS NOT NULL AND t.user_id IS NULL
+			THEN ae.user_id
+		END AS user_id,
+		p.activity,
+		p.firstname AS first_name,
+		p.lastname AS last_name,
+		-- p.middle_names,
+		p.friendly_name,
+		p.initials,
+		p.label_name,
+		p.orcid,
+		p.other_names,
+		p.salutation,
+		-- p.title,
+		-- p.address_id,
+		p.maori_descent AS is_maori_descendent,
+		p.active AS is_active,
+		title.code AS title
+	FROM stage.person AS p LEFT JOIN pp ON p.id=pp.last_person_id
+	LEFT JOIN account_emailaddress AS ae ON ae.email=p.email
+	LEFT JOIN "person" AS t ON t.user_id=ae.user_id
+	LEFT JOIN "title" ON upper(title.name)=upper(p.title)
+)
+MERGE INTO "person" AS t
+USING s ON s.code=t.code
+WHEN NOT MATCHED THEN INSERT (
+	created_at, updated_at, date_of_birth, user_id, activity, code, email,
+	first_name, friendly_name, initials, label_name, last_name, orcid, other_names,
+	salutation, is_maori_descendent, is_active, title, is_accepted, has_protection_patterns)
+VALUES (
+	s.created_at, s.updated_at, s.date_of_birth, s.user_id, s.activity, s.code, s.email,
+	s.first_name, s.friendly_name, s.initials, s.label_name, s.last_name, s.orcid,
+	s.other_names, s.salutation, s.is_maori_descendent, s.is_active, s.title, true, false)
+WHEN MATCHED THEN UPDATE SET
+	email=COALESCE(t.email, s.email),
+	created_at=COALESCE(t.created_at, s.created_at),
+	updated_at=COALESCE(t.updated_at, s.updated_at),
+	date_of_birth=COALESCE(t.date_of_birth, s.date_of_birth),
+	user_id=COALESCE(t.user_id, s.user_id),
+	activity=COALESCE(t.activity, s.activity),
+	first_name=COALESCE(t.first_name, s.first_name),
+	friendly_name=COALESCE(t.friendly_name, s.friendly_name),
+	initials=COALESCE(t.initials, s.initials),
+	label_name=COALESCE(t.label_name, s.label_name),
+	last_name=COALESCE(t.last_name, s.last_name),
+	orcid=COALESCE(t.orcid, s.orcid),
+	other_names=COALESCE(t.other_names, s.other_names),
+	salutation=COALESCE(t.salutation, s.salutation),
+	title=COALESCE(t.title, s.title),
+	is_maori_descendent=COALESCE(t.is_maori_descendent, s.is_maori_descendent),
+	is_active=COALESCE(t.is_active, s.is_active);
+EOF

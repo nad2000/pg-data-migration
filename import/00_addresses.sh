@@ -3,10 +3,38 @@
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
 psql <<EOF
+-- remove duplicate email addresses:
+DELETE FROM stage.person_email_address WHERE id NOT IN (SELECT max(id) FROM stage.person_email_address GROUP BY lower(trim(email)));
+EOF
+
+psql -c 'ALTER TABLE stage.person ALTER COLUMN email TYPE character varying (60) COLLATE ignore_accent_case;'
+psql -c 'ALTER TABLE stage.person_email_address ALTER COLUMN email TYPE character varying (254) COLLATE ignore_accent_case;'
+psql -c 'ALTER TABLE stage.contract_reporting ALTER COLUMN email_acknowledgement TYPE character varying (255) COLLATE ignore_accent_case;'
+psql -c 'ALTER TABLE stage.proposal_person ALTER COLUMN email_address TYPE character varying (240) COLLATE ignore_accent_case;'
+
+psql <<EOF
 \echo ... UPDATE stage.source(address) ...
 UPDATE stage.source
 SET address=replace(address, E'\r','')
 WHERE address IS NOT null AND address LIKE '%\r%';
+--
+\echo ... UPDATE stage.source(city, country) ...
+WITH c AS (
+	SELECT DISTINCT
+		upper(a.city) AS city,
+		upper(a.country) AS country_code,
+		upper(cc.name) AS country_name
+	FROM "address" AS a LEFT JOIN "country" AS c ON c.name ~* a.city
+	  LEFT JOIN "country" AS cc ON cc.code=a.country
+	WHERE c.code IS NULL AND a.city IS NOT NULL AND TRIM(a.city)!= ''
+)
+UPDATE stage.source AS s
+SET city=c.city, country=coalesce(s.country, c.country_code)
+FROM  c
+WHERE (s.city IS NULL OR trim(c.city) = '')
+	AND s.address ~* c.city
+	AND s.address IS NOT NULL AND
+	TRIM(s.address)!= '';
 --
 \echo ... UPDATE stage.source(country) ...
 UPDATE stage.source AS s

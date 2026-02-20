@@ -1099,3 +1099,77 @@ WHEN NOT MATCHED THEN INSERT (contract_id, rcc_id, share) VALUES (s.contract_id,
 EOF
 
 fix_numbers contract
+
+psql <<EOF
+SET search_path TO stage,"${SCHEMA}",public;
+WITH d AS (
+	SELECT
+		c.id, c.proposal_id, c.number, c.start_date, c.end_date, c.year, c.duration,
+		max(due_date -
+			CASE
+				WHEN 'fellow' ~* f.description THEN INTERVAL '3 months'
+				WHEN f.catalyst_cost_centre IS NOT NULL AND f.catalyst_cost_centre!=0 OR 'catalyst' ~* f.description THEN INTERVAL '1 months'
+				ELSE INTERVAL '2 months'
+			END
+		) AS last_reporting_due_date,
+		min(a.contract_yr) AS first_allocation_start_date,
+		count(DISTINCT cr.period) AS reporting_period_count,
+		count(DISTINCT a.period) AS allocation_period_count
+	FROM stage.contract AS c
+	LEFT JOIN stage.contract_reporting AS cr
+		ON cr.contract_id = c.id
+	LEFT JOIN stage.fund AS f
+		ON f.id=c.fund_id
+	LEFT JOIN stage.contract_allocation AS a
+		ON a.contract_id=c.id
+	WHERE c.end_date IS NULL OR c.start_date IS NULL OR c.year IS NULL OR c.duration IS NULL
+	GROUP BY c.id, c.proposal_id, c.number, c.start_date, c.end_date, c.year, c.duration
+	-- ORDER BY c.year
+), guessed_year AS (
+	SELECT c.id, c.proposal_id, COALESCE(
+		EXTRACT(YEAR FROM (COALESCE(c.start_date, d.first_allocation_start_date, p.start_date))),
+		p."year"::int+1
+	) AS "year"
+	FROM d JOIN stage.contract AS c ON c.id=d.id
+	JOIN stage.proposal AS p ON p.id=c.proposal_id
+	WHERE c."year" IS NULL
+), guessed_start_date AS (
+	SELECT c.id, COALESCE(
+			d.first_allocation_start_date,
+			FORMAT('%s-03-01', COALESCE(c.year::int, gy.year, 1789))::date,
+			p.start_date
+	) AS start_date
+	FROM d JOIN stage.contract AS c ON c.id=d.id
+	JOIN stage.proposal AS p ON p.id=c.proposal_id
+	LEFT JOIN guessed_year AS gy ON gy.id=c.id
+	WHERE c.start_date IS NULL
+), guessed_end_date AS (
+	SELECT c.id, COALESCE(
+			c.start_date,
+			gsd.start_date,
+			FORMAT('%s-03-01', COALESCE(c.year::int, gy.year, 1789))::date
+	) + (COALESCE(c.duration, GREATEST(d.reporting_period_count, d.allocation_period_count))) * INTERVAL '1 year' - INTERVAL '1 day'
+	AS end_date
+	FROM d JOIN stage.contract AS c ON c.id=d.id
+	LEFT JOIN guessed_year AS gy ON gy.id=c.id
+	LEFT JOIN guessed_start_date AS gsd ON gsd.id=c.id
+	WHERE c.end_date IS NULL
+		AND (
+			c.duration IS NOT NULL OR
+			d.reporting_period_count IS NOT NULL OR
+			d.allocation_period_count IS NOT NULL
+		)
+)
+UPDATE stage.contract AS c
+SET
+	"year"=COALESCE(c."year", gy."year"::varchar),
+	start_date=COALESCE(c.start_date, gsd.start_date),
+	end_date=COALESCE(c.end_date, ged.end_date),
+	duration=COALESCE(c.duration, GREATEST(d.reporting_period_count, d.allocation_period_count))
+FROM d LEFT JOIN guessed_year AS gy ON gy.id=d.id
+LEFT JOIN guessed_start_date AS gsd ON gsd.id=d.id
+LEFT JOIN guessed_end_date AS ged ON ged.id=d.id
+WHERE d.id=c.id AND (c.year IS NULL OR c.start_date IS NULL OR c.end_date IS NULL OR c.duration IS NULL);
+EOF
+
+##
