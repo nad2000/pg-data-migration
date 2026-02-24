@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
+
+psql <<EOF
+\echo ... UPDATE stage.person_address ...
+UPDATE stage.person_address
+SET lines=replace(lines,E'\r','')
+WHERE lines IS NOT null AND lines LIKE '%\r%';
+EOF
+
 psql <<EOF
 \echo ... MERGE INTO title ...
 WITH s AS (
@@ -25,14 +33,6 @@ WHERE
     d.code IS NULL
     AND (u.id IS NOT NULL AND u.email=lower(s.email) OR d.email=lower(s.email))
     AND s.code NOT IN (SELECT code FROM person);
-
-EOF
-
-psql <<EOF
-\echo ... UPDATE stage.person_address ...
-UPDATE stage.person_address
-SET lines=replace(lines,E'\r','')
-WHERE lines IS NOT null AND lines LIKE '%\r%';
 EOF
 
 psql <<EOF
@@ -106,3 +106,4 @@ WHEN MATCHED THEN UPDATE SET
 	is_maori_descendent=COALESCE(t.is_maori_descendent, s.is_maori_descendent),
 	is_active=COALESCE(t.is_active, s.is_active);
 EOF
+
