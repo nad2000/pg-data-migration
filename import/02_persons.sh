@@ -57,6 +57,7 @@ WITH pp AS (
 			WHEN pp.last_person_id IS NOT NULL AND t.user_id IS NULL
 			THEN ae.user_id
 		END AS user_id,
+		t.id AS person_id,
 		p.activity,
 		p.firstname AS first_name,
 		p.lastname AS last_name,
@@ -74,11 +75,11 @@ WITH pp AS (
 		title.code AS title
 	FROM stage.person AS p LEFT JOIN pp ON p.id=pp.last_person_id
 	LEFT JOIN account_emailaddress AS ae ON ae.email=p.email
-	LEFT JOIN "person" AS t ON t.user_id=ae.user_id
+        LEFT JOIN "person" AS t ON t.user_id=ae.user_id or t.email=s.email OR t.code=s.code
 	LEFT JOIN "title" ON upper(title.name)=upper(p.title)
 )
 MERGE INTO "person" AS t
-USING s ON s.code=t.code
+USING s ON s.
 WHEN NOT MATCHED THEN INSERT (
 	created_at, updated_at, date_of_birth, user_id, activity, code, email,
 	first_name, friendly_name, initials, label_name, last_name, orcid, other_names,
