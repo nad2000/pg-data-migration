@@ -79,7 +79,7 @@ WITH pp AS (
 	LEFT JOIN "title" ON upper(title.name)=upper(p.title)
 )
 MERGE INTO "person" AS t
-USING s ON s.
+USING s ON s.email=t.email AND t.user_id IS NOT DISTINCT FROM s.user_id
 WHEN NOT MATCHED THEN INSERT (
 	created_at, updated_at, date_of_birth, user_id, activity, code, email,
 	first_name, friendly_name, initials, label_name, last_name, orcid, other_names,
