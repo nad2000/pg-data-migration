@@ -26,6 +26,13 @@ WHEN NOT MATCHED THEN INSERT (code, "name", name_en)
 EOF
 
 psql <<EOF
+\echo ... UPDATE person AS p (email) ...
+UPDATE person AS p
+SET	email=u.email
+FROM users_user AS u WHERE u.id=p.user_id AND u.email IS DISTINCT FROM p.email;
+EOF
+
+psql <<EOF
 \echo ... UPDATE person AS d SET code=s.code ...
 UPDATE person AS d SET code=s.code
 FROM stage.person AS s LEFT JOIN users_user AS u ON u.email=lower(s.email)
@@ -33,6 +40,16 @@ WHERE
     d.code IS NULL
     AND (u.id IS NOT NULL AND u.email=lower(s.email) OR d.email=lower(s.email))
     AND s.code NOT IN (SELECT code FROM person);
+EOF
+
+psql <<EOF
+ALTER TABLE stage.person ADD COLUMN IF NOT EXISTS user_id int NULL;
+ALTER TABLE stage.person ADD COLUMN IF NOT EXISTS person_id int NULL;
+\echo ... UPDATE stage.person AS s ... user_id AND person_id
+UPDATE stage.person AS s
+SET person_id=p.id, user_id=p.user_id
+FROM account_emailaddress AS ae JOIN "person" AS p ON p.user_id = ae.user_id
+WHERE ae.email=s.email AND s.person_id IS NULL;
 EOF
 
 psql <<EOF
