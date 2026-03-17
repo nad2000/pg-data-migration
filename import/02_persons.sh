@@ -54,13 +54,25 @@ EOF
 
 psql <<EOF
 \echo ... MERGE INTO "person" ...
-WITH pp AS (
+WITH
+update_emails AS (
+	UPDATE person AS p
+	SET	email=u.email
+	FROM users_user AS u
+	WHERE
+		u.id=p.user_id AND u.email IS DISTINCT FROM p.email
+	RETURNING *
+),
+pp AS (
 	SELECT email, max(id) AS last_person_id
 	FROM stage.person
 	GROUP BY email
-), s AS (
-	SELECT
+),
+s AS (
+	SELECT DISTINCT ON (p.code)
 		p.code,
+		u.email AS user_email,
+		t.email AS person_email,
 		p.email,
 		p.date_added AS created_at,
 		p.date_changed AS updated_at,
@@ -71,10 +83,10 @@ WITH pp AS (
 		-- p.is_accepted,
 		-- p.has_protection_patterns,
 		CASE
-			WHEN pp.last_person_id IS NOT NULL AND t.user_id IS NULL
-			THEN ae.user_id
+			WHEN pp.last_person_id IS NOT NULL
+				AND p.email=u.email THEN p.user_id
 		END AS user_id,
-		t.id AS person_id,
+		p.person_id,
 		p.activity,
 		p.firstname AS first_name,
 		p.lastname AS last_name,
@@ -90,13 +102,20 @@ WITH pp AS (
 		p.maori_descent AS is_maori_descendent,
 		p.active AS is_active,
 		title.code AS title
-	FROM stage.person AS p LEFT JOIN pp ON p.id=pp.last_person_id
-	LEFT JOIN account_emailaddress AS ae ON ae.email=p.email
-        LEFT JOIN "person" AS t ON t.user_id=ae.user_id or t.email=s.email OR t.code=s.code
+    FROM stage.person AS p LEFT JOIN pp ON p.id=pp.last_person_id
+    LEFT JOIN "person" AS t ON t.user_id=p.user_id OR t.email=p.email OR t.code=p.code
 	LEFT JOIN "title" ON upper(title.name)=upper(p.title)
+	LEFT JOIN users_user AS u ON u.id=p.user_id
+	--  WHERE NOT ((p.code IS NULL OR trim(p.code) = '') AND (p.email IS NULL OR trim(p.email) = ''))
+),
+up AS (
+	UPDATE "person" AS p
+	SET code=s.code
+	FROM s WHERE s.person_id=p.id AND (p.code IS NULL OR p.code!=s.code) AND s.code NOT IN (SELECT code FROM "person")
+	RETURNING *
 )
 MERGE INTO "person" AS t
-USING s ON s.email=t.email AND t.user_id IS NOT DISTINCT FROM s.user_id
+USING s ON s.code = t.code OR s.user_id = t.user_id -- s.email=t.email AND t.user_id IS NOT DISTINCT FROM s.user_id
 WHEN NOT MATCHED THEN INSERT (
 	created_at, updated_at, date_of_birth, user_id, activity, code, email,
 	first_name, friendly_name, initials, label_name, last_name, orcid, other_names,
@@ -138,4 +157,3 @@ SET user_id=t.user_id
 FROM person AS t
 WHERE s.user_id IS NULL AND t.user_id IS NOT NULL AND (t.code=s.code OR t.email=s.email);
 EOF
-
