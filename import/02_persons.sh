@@ -145,15 +145,20 @@ WHEN MATCHED THEN UPDATE SET
 EOF
 
 psql <<EOF
+\echo ... UPDATE stage.person AS s (person_id SET NULL)...
+UPDATE stage.person AS s
+SET person_id=NULL
+WHERE s.person_id NOT IN (SELECT id FROM person);
+
 \echo ... UPDATE stage.person AS s (person_id)...
 UPDATE stage.person AS s
 SET person_id=t.id
 FROM person AS t
-WHERE s.person_id IS NULL AND (t.code=s.code OR t.email=s.email);
+WHERE (t.code=s.code OR t.email=s.email) AND (s.person_id IS NULL OR t.id!=s.person_id);
 
 \echo ... UPDATE stage.person AS s (user_id)...
 UPDATE stage.person AS s
 SET user_id=t.user_id
 FROM person AS t
-WHERE s.user_id IS NULL AND t.user_id IS NOT NULL AND (t.code=s.code OR t.email=s.email);
+WHERE (t.code=s.code OR t.email=s.email) AND (s.user_id IS NULL OR t.user_id!=s.user_id);
 EOF

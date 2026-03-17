@@ -2,7 +2,6 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
-
 psql <<EOF
 /*
     application_contact_email
@@ -25,7 +24,7 @@ WITH s AS (
     SELECT s.*, p.person_id AS t_coordinator_id
     FROM stage.source AS s LEFT JOIN stage.person AS p ON p.id=s.coordinator_id
 )
-MERGE INTO "person" AS t
+MERGE INTO organisation AS t
 USING s ON s.code = t.code
 WHEN NOT MATCHED THEN INSERT (
     name,
@@ -35,7 +34,6 @@ WHEN NOT MATCHED THEN INSERT (
     coordinator_id,
     grid,
     gst,
-    id,
     is_active,
     legal_name,
     notes,
@@ -54,7 +52,6 @@ VALUES (
     s.coordinator_id,
     s.grid,
     s.gst,
-    s.id,
     s.is_active,
     s.legal_name,
     s.notes,
@@ -74,7 +71,7 @@ WHEN MATCHED AND NOT (
     address_id=coalesce(t.address_id, s.address_id),
     alt_name=coalesce(t.alt_name, s.alt_name),
     code=coalesce(t.code, s.code),
-    coordinator_id=coalesce(t.coordinator_id, p.persorn_id),
+    coordinator_id=coalesce(t.coordinator_id, s.t_coordinator_id),
     grid=coalesce(t.grid, s.grid),
     gst=coalesce(t.gst, s.gst),
     is_active=coalesce(t.is_active, s.is_active),
@@ -99,3 +96,6 @@ WHEN MATCHED AND NOT (
 	generate_to,
 	last_registration,
 */
+UPDATE organisation SET is_active = false WHERE code LIKE 'X-%';
+EOF
+
