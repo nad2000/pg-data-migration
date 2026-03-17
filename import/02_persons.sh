@@ -125,3 +125,17 @@ WHEN MATCHED THEN UPDATE SET
 	is_active=COALESCE(t.is_active, s.is_active);
 EOF
 
+psql <<EOF
+\echo ... UPDATE stage.person AS s (person_id)...
+UPDATE stage.person AS s
+SET person_id=t.id
+FROM person AS t
+WHERE s.person_id IS NULL AND (t.code=s.code OR t.email=s.email);
+
+\echo ... UPDATE stage.person AS s (user_id)...
+UPDATE stage.person AS s
+SET user_id=t.user_id
+FROM person AS t
+WHERE s.user_id IS NULL AND t.user_id IS NOT NULL AND (t.code=s.code OR t.email=s.email);
+EOF
+
