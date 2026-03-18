@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-export DBUSER=${DBUSE:=rfda}
-if [ ! -S /run/postgresql/.s.PGSQL.5432 ] ; then
+export DBUSER=${DBUSE:=pmspp}
+if [ ! -S /run/postgresql/.s.PGSQL.5432 -a -z "${PGHOST}" ] ; then
   export PGHOST=localhost
 fi
 export PGOPTIONS='--client-min-messages=warning'

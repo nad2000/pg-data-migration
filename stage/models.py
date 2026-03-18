@@ -70,7 +70,7 @@ class CareerStage(models.Model):
         return self.description
 
     class Meta:
-        db_table = 'stage\".\"career_stage'
+        db_table = 'stage"."career_stage'
         ordering = ["code"]
 
 
@@ -82,7 +82,7 @@ class ReportType(models.Model):
         return f"{self.code}: {self.description}"
 
     class Meta:
-        db_table = 'stage\".\"report_type'
+        db_table = 'stage"."report_type'
 
 
 class RoleType(models.Model):
@@ -94,7 +94,7 @@ class RoleType(models.Model):
         return f"{self.code}: {self.name}"
 
     class Meta:
-        db_table = 'stage\".\"role_type'
+        db_table = 'stage"."role_type'
 
 
 class EventType(models.Model):
@@ -105,7 +105,7 @@ class EventType(models.Model):
         return f"{self.code}: {self.description}"
 
     class Meta:
-        db_table = 'stage\".\"event_type'
+        db_table = 'stage"."event_type'
 
 
 class ContractStatus(models.Model):
@@ -116,7 +116,7 @@ class ContractStatus(models.Model):
         return f"{self.code}: {self.description}"
 
     class Meta:
-        db_table = 'stage\".\"contract_status'
+        db_table = 'stage"."contract_status'
         verbose_name_plural = "contract statuses"
 
 
@@ -128,7 +128,7 @@ class Category(models.Model):
         return f"{self.code}: {self.description}"
 
     class Meta:
-        db_table = 'stage\".\"category'
+        db_table = 'stage"."category'
         verbose_name_plural = "categories"
 
 
@@ -155,7 +155,7 @@ class Country(models.Model):
         return f"{self.code}/{self.code3}: {self.name}"
 
     class Meta:
-        db_table = 'stage\".\"country'
+        db_table = 'stage"."country'
         verbose_name_plural = "countries"
 
 
@@ -168,7 +168,7 @@ class VisionMatauranga(models.Model):
         return f"{self.code}: {self.framework}"
 
     class Meta:
-        db_table = 'stage\".\"vision_matauranga'
+        db_table = 'stage"."vision_matauranga'
         verbose_name = "Vision Mātauranga"
 
 
@@ -181,7 +181,7 @@ class Seo(models.Model):
         return f"{self.code}: {self.description}"
 
     class Meta:
-        db_table = 'stage\".\"socio_economic_objective'
+        db_table = 'stage"."socio_economic_objective'
         verbose_name = "SEO"
         verbose_name_plural = "SEOs"
 
@@ -195,7 +195,7 @@ class TypeOfActivity(models.Model):
         return f"{self.code}: {self.description}"
 
     class Meta:
-        db_table = 'stage\".\"type_of_activity'
+        db_table = 'stage"."type_of_activity'
         verbose_name_plural = "type of activities"
 
 
@@ -205,7 +205,7 @@ class Iwi(models.Model):
     description = models.CharField(max_length=255, blank=True, null=True)
 
     class Meta:
-        db_table = 'stage\".\"iwi'
+        db_table = 'stage"."iwi'
 
 
 class PersonIwi(models.Model):
@@ -217,7 +217,7 @@ class PersonIwi(models.Model):
 
     class Meta:
         # auto_created = True
-        db_table = 'stage\".\"person_iwi'
+        db_table = 'stage"."person_iwi'
 
 
 class PersonRcc(models.Model):
@@ -226,7 +226,7 @@ class PersonRcc(models.Model):
 
     class Meta:
         # auto_created = True
-        db_table = 'stage\".\"person_rcc'
+        db_table = 'stage"."person_rcc'
         unique_together = (("person", "rcc"),)
         verbose_name = "person RCC"
         verbose_name_plural = "person RCCs"
@@ -243,7 +243,7 @@ class PersonFor(models.Model):
 
     class Meta:
         # auto_created = True
-        db_table = 'stage\".\"person_for'
+        db_table = 'stage"."person_for'
         unique_together = (("person", "code"),)
         verbose_name = "person FOR"
         verbose_name_plural = "person FORs"
@@ -258,7 +258,7 @@ class PersonEthnicity(models.Model):
 
     class Meta:
         # auto_created = True
-        db_table = 'stage\".\"person_ethnicity'
+        db_table = 'stage"."person_ethnicity'
         unique_together = (("person", "ethnicity"),)
 
 
@@ -279,7 +279,7 @@ class PersonCareerStage(models.Model):
     )
 
     class Meta:
-        db_table = 'stage\".\"person_career_stage'
+        db_table = 'stage"."person_career_stage'
 
 
 class Qualification(models.Model):
@@ -295,7 +295,7 @@ class Qualification(models.Model):
         return self.description or self.code
 
     class Meta:
-        db_table = 'stage\".\"qualification'
+        db_table = 'stage"."qualification'
         ordering = ["definition"]
 
 
@@ -319,7 +319,7 @@ class FieldOfResearch(models.Model):
         return self.description or self.code
 
     class Meta:
-        db_table = 'stage\".\"field_of_research'
+        db_table = 'stage"."field_of_research'
         verbose_name_plural = _("fields of research")
 
 
@@ -337,7 +337,7 @@ class FieldOfStudy(models.Model):
         return self.description
 
     class Meta:
-        db_table = 'stage\".\"field_of_study'
+        db_table = 'stage"."field_of_study'
         ordering = ["description"]
         verbose_name_plural = _("fields of study")
 
@@ -369,7 +369,7 @@ class AcademicRecord(models.Model):
     put_code = models.PositiveIntegerField(_("put-code"), null=True, blank=True, editable=False)
 
     class Meta:
-        db_table = 'stage\".\"academic_record'
+        db_table = 'stage"."academic_record'
 
 
 class Award(models.Model):
@@ -379,7 +379,7 @@ class Award(models.Model):
         return self.name
 
     class Meta:
-        db_table = 'stage\".\"award'
+        db_table = 'stage"."award'
 
 
 class Recognition(models.Model):
@@ -401,7 +401,7 @@ class Recognition(models.Model):
         return self.award.name
 
     class Meta:
-        db_table = 'stage\".\"recognition'
+        db_table = 'stage"."recognition'
 
 
 class Source(models.Model):
@@ -449,7 +449,7 @@ class Source(models.Model):
         return f"{self.code}: {self.institution or self.legal_name}"
 
     class Meta:
-        db_table = 'stage\".\"source'
+        db_table = 'stage"."source'
 
 
 class SourceRor(models.Model):
@@ -457,7 +457,7 @@ class SourceRor(models.Model):
 
     class Meta:
         managed = False
-        db_table = 'stage\".\"source_ror'
+        db_table = 'stage"."source_ror'
 
 
 class PersonIdentifierType(models.Model):
@@ -469,7 +469,7 @@ class PersonIdentifierType(models.Model):
         return self.description
 
     class Meta:
-        db_table = 'stage\".\"person_identifier_type'
+        db_table = 'stage"."person_identifier_type'
         ordering = ["description"]
         unique_together = (("code", "description"),)
 
@@ -486,7 +486,7 @@ class PersonIdentifier(models.Model):
     put_code = models.PositiveIntegerField(_("put-code"), null=True, blank=True, editable=False)
 
     class Meta:
-        db_table = 'stage\".\"person_identifier'
+        db_table = 'stage"."person_identifier'
 
     def clean(self, *args, **kwargs):
         super().clean(*args, **kwargs)
@@ -541,7 +541,7 @@ class Affiliation(models.Model):
     department = models.CharField(max_length=120, blank=True, null=True)
 
     class Meta:
-        db_table = 'stage\".\"affiliation'
+        db_table = 'stage"."affiliation'
         unique_together = (("person", "source", "role", "start_date", "end_date"),)
 
 
@@ -693,7 +693,7 @@ class Person(models.Model):
         return f"{self.code}: {self.firstname} {self.lastname}"
 
     class Meta:
-        db_table = 'stage\".\"person'
+        db_table = 'stage"."person'
 
 
 class PersonAddress(models.Model):
@@ -732,7 +732,7 @@ class PersonAddress(models.Model):
         return f"{self.type} address"
 
     class Meta:
-        db_table = 'stage\".\"person_address'
+        db_table = 'stage"."person_address'
 
 
 class PersonContactNumber(models.Model):
@@ -761,7 +761,7 @@ class PersonContactNumber(models.Model):
         return value
 
     class Meta:
-        db_table = 'stage\".\"person_contact_number'
+        db_table = 'stage"."person_contact_number'
         unique_together = (("person", "type", "number", "extension"),)
 
 
@@ -780,7 +780,7 @@ class Author(models.Model):
     isi_loc = models.CharField(max_length=50, blank=True, null=True)
 
     class Meta:
-        db_table = 'stage\".\"author'
+        db_table = 'stage"."author'
 
 
 class PersonEmailAddress(models.Model):
@@ -800,7 +800,7 @@ class PersonEmailAddress(models.Model):
         return self.email
 
     class Meta:
-        db_table = 'stage\".\"person_email_address'
+        db_table = 'stage"."person_email_address'
         # unique_together = (("person", "email", "source"),)
 
 
@@ -814,7 +814,7 @@ class Rcc(models.Model):
         return f"{self.rcc}: {self.description}"
 
     class Meta:
-        db_table = 'stage\".\"rcc'
+        db_table = 'stage"."rcc'
         verbose_name = "RCC"
         verbose_name_plural = "RCCs"
 
@@ -828,7 +828,7 @@ class Ethnicity(models.Model):
 
     class Meta:
         verbose_name_plural = "ethnicities"
-        db_table = 'stage\".\"ethnicity'
+        db_table = 'stage"."ethnicity'
 
 
 class FundType(models.Model):
@@ -840,7 +840,7 @@ class FundType(models.Model):
 
     class Meta:
         unique_together = (("category", "grant"),)
-        db_table = 'stage\".\"fund_type'
+        db_table = 'stage"."fund_type'
 
 
 class Fund(models.Model):
@@ -858,7 +858,7 @@ class Fund(models.Model):
         return (self.code,)
 
     class Meta:
-        db_table = 'stage\".\"fund'
+        db_table = 'stage"."fund'
 
 
 class Panellist(models.Model):
@@ -885,7 +885,7 @@ class Panellist(models.Model):
         return f"{self.role}: {self.person}"
 
     class Meta:
-        db_table = 'stage\".\"panellist'
+        db_table = 'stage"."panellist'
         unique_together = (("panel", "person", "elected_on", "expires_on"),)
 
 
@@ -912,7 +912,7 @@ class Panel(models.Model):
         return f"{self.code}: {self.description}"
 
     class Meta:
-        db_table = 'stage\".\"panel'
+        db_table = 'stage"."panel'
 
 
 # class Panel_Proposal(models.Model):
@@ -925,7 +925,7 @@ class Keyword(TagBase):
     class Meta:
         verbose_name = "Keyword"
         verbose_name_plural = "Keywords"
-        db_table = 'stage\".\"keyword'
+        db_table = 'stage"."keyword'
 
 
 class KeywordedItem(GenericTaggedItemBase, TaggedItemBase):
@@ -939,22 +939,20 @@ class KeywordedItem(GenericTaggedItemBase, TaggedItemBase):
     class Meta:
         verbose_name = "keyworded item"
         verbose_name_plural = "keyworded items"
-        db_table = 'stage\".\"keyworded_item'
+        db_table = 'stage"."keyworded_item'
 
 
 class ProposalVisionMatauranga(models.Model):
 
     number = models.CharField("proposal number", max_length=40)
     proposal = models.ForeignKey("Proposal", on_delete=models.CASCADE, blank=True, null=True)
-    code = models.ForeignKey(
-        VisionMatauranga, on_delete=models.CASCADE, db_column="code"
-    )
+    code = models.ForeignKey(VisionMatauranga, on_delete=models.CASCADE, db_column="code")
     share = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         # verbose_name = ""
         # verbose_name_plural = ""
-        db_table = 'stage\".\"proposal_vm'
+        db_table = 'stage"."proposal_vm'
         # auto_created = True
         unique_together = (("proposal", "code"),)
 
@@ -967,7 +965,7 @@ class ProposalVisionMataurangaNotes(models.Model):
     notes = models.TextField(null=True, blank=True)
 
     class Meta:
-        db_table = 'stage\".\"proposal_vm_notes'
+        db_table = 'stage"."proposal_vm_notes'
 
 
 class ProposalMixin:
@@ -1003,7 +1001,7 @@ class ProposalRcc(models.Model):
 
     class Meta:
         # auto_created = True
-        db_table = 'stage\".\"proposal_rcc'
+        db_table = 'stage"."proposal_rcc'
         unique_together = (("proposal", "rcc"),)
         verbose_name = "proposal RCC"
         verbose_name_plural = "proposal RCCs"
@@ -1022,7 +1020,7 @@ class ProposalFor(models.Model):
 
     class Meta:
         # auto_created = True
-        db_table = 'stage\".\"proposal_for'
+        db_table = 'stage"."proposal_for'
         unique_together = (("proposal", "code"),)
         verbose_name = "proposal FOR"
         verbose_name_plural = "proposal FORs"
@@ -1036,7 +1034,7 @@ class ProposalToa(models.Model):
 
     class Meta:
         # auto_created = True
-        db_table = 'stage\".\"proposal_toa'
+        db_table = 'stage"."proposal_toa'
         unique_together = (("proposal", "toa"),)
         verbose_name_plural = "proposl TOAes"
         verbose_name = "proposl TOA"
@@ -1050,7 +1048,7 @@ class ProposalSeo(models.Model):
 
     class Meta:
         # auto_created = True
-        db_table = 'stage\".\"proposal_seo'
+        db_table = 'stage"."proposal_seo'
         unique_together = (("proposal", "seo"),)
         verbose_name = "proposal SEO"
         verbose_name_plural = "proposal SEOs"
@@ -1068,7 +1066,7 @@ class ProposalSeo(models.Model):
 class Proposal(ProposalMixin, models.Model):
 
     state = StatusField(choices_name="STATUS")
-    number = models.CharField(unique=True, max_length=40)
+    number = models.CharField(null=False, max_length=40)
     is_preliminary = models.BooleanField(null=True, blank=True, default=False)
     portal_number = models.CharField(
         max_length=10, blank=True, null=True, verbose_name="Portal proposal ID"
@@ -1094,7 +1092,7 @@ class Proposal(ProposalMixin, models.Model):
     decision = StatusField(blank=True, null=True, choices_name="DECISIONS")
     active = models.BooleanField()
     panels = models.ManyToManyField(
-        Panel, blank=True, db_table='stage\".\"panel_proposal', related_name="proposals"
+        Panel, blank=True, db_table='stage"."panel_proposal', related_name="proposals"
     )
     panel_list = models.CharField(max_length=30, blank=True, null=True)
 
@@ -1127,7 +1125,7 @@ class Proposal(ProposalMixin, models.Model):
     keywords = models.ManyToManyField(
         Keyword,
         verbose_name="Keywords",
-        db_table='stage\".\"proposal_keyword',
+        db_table='stage"."proposal_keyword',
         related_name="proposals",
     )
     keyword_list = models.CharField(max_length=255, blank=True, null=True)
@@ -1135,7 +1133,7 @@ class Proposal(ProposalMixin, models.Model):
     seo_keywords = models.ManyToManyField(
         Keyword,
         verbose_name="SEO Keywords",
-        db_table='stage\".\"proposal_seo_keyword',
+        db_table='stage"."proposal_seo_keyword',
         related_name="+",
     )
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
@@ -1179,21 +1177,30 @@ class Proposal(ProposalMixin, models.Model):
         return f"{self.number}: {self.project_title}"
 
     class Meta:
-        db_table = 'stage\".\"proposal'
+        db_table = 'stage"."proposal'
+        constraints = [
+            models.UniqueConstraint(
+                fields=["number", "is_preliminary"],
+                name="unique_proposal",
+            )
+        ]
 
 
 simple_history.register(
-    ProposalRcc, inherit=True, table_name='stage\".\"proposal_rcc_history', bases=[models.Model]
+    ProposalRcc, inherit=True, table_name='stage"."proposal_rcc_history', bases=[models.Model]
 )
 
 simple_history.register(
-    Proposal, inherit=True, table_name='stage\".\"proposal_history', bases=[ProposalMixin, models.Model]
+    Proposal,
+    inherit=True,
+    table_name='stage"."proposal_history',
+    bases=[ProposalMixin, models.Model],
 )
 
 simple_history.register(
     Proposal.panels.through,
     inherit=True,
-    table_name='stage\".\"panel_proposal_history',
+    table_name='stage"."panel_proposal_history',
     bases=[models.Model],
 )
 
@@ -1220,14 +1227,14 @@ class ProposalTeam(models.Model):
         return str(self.person)
 
     class Meta:
-        db_table = 'stage\".\"proposal_team'
+        db_table = 'stage"."proposal_team'
         unique_together = (("person", "proposal", "role"),)
 
 
 simple_history.register(
     ProposalTeam,
     inherit=True,
-    table_name='stage\".\"proposal_team_history',
+    table_name='stage"."proposal_team_history',
     bases=[models.Model],
 )
 
@@ -1248,14 +1255,14 @@ class FundsRequested(FundsRequestedMixin, models.Model):
         return f"{self.year}/{self.period}: {self.requested}"
 
     class Meta:
-        db_table = 'stage\".\"funds_requested'
+        db_table = 'stage"."funds_requested'
         unique_together = (("proposal", "period"),)
 
 
 simple_history.register(
     FundsRequested,
     inherit=True,
-    table_name='stage\".\"funds_requested_history',
+    table_name='stage"."funds_requested_history',
     bases=[FundsRequestedMixin, models.Model],
 )
 
@@ -1273,7 +1280,7 @@ class Committee(models.Model):
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
 
     class Meta:
-        db_table = 'stage\".\"committee'
+        db_table = 'stage"."committee'
         unique_together = (("person", "elected_on"),)
 
 
@@ -1345,7 +1352,7 @@ class ProposalPerson(models.Model):
     ethnicity3 = models.IntegerField(blank=True, null=True)
 
     class Meta:
-        db_table = 'stage\".\"proposal_person'
+        db_table = 'stage"."proposal_person'
         unique_together = (("person", "proposal", "source", "first_name", "family_name"),)
 
 
@@ -1428,11 +1435,7 @@ class Contract(ContractMixin, models.Model):
     duration = models.IntegerField(blank=True, null=True)
     notes = models.TextField(blank=True, null=True)
     completed_on = models.DateField(blank=True, null=True)
-    rccs = models.ManyToManyField(
-        Rcc, blank=True,
-        through="ContractRcc",
-        related_name="contracts"
-    )
+    rccs = models.ManyToManyField(Rcc, blank=True, through="ContractRcc", related_name="contracts")
     fors = models.ManyToManyField(
         FieldOfResearch,
         blank=True,
@@ -1453,7 +1456,7 @@ class Contract(ContractMixin, models.Model):
     # keywords = TaggableManager(
     keywords = models.ManyToManyField(
         Keyword,
-        db_table='stage\".\"contract_keyword',
+        db_table='stage"."contract_keyword',
         related_name="contracts",
     )
     # fund = models.CharField(max_length=4, blank=True, null=True)
@@ -1461,7 +1464,7 @@ class Contract(ContractMixin, models.Model):
     seo_keywords = models.ManyToManyField(
         Keyword,
         verbose_name="SEO Keywords",
-        db_table='stage\".\"contract_seo_keyword',
+        db_table='stage"."contract_seo_keyword',
         related_name="+",
     )
     fund = models.ForeignKey(Fund, on_delete=models.CASCADE, blank=True, null=True)
@@ -1473,7 +1476,7 @@ class Contract(ContractMixin, models.Model):
     code = models.CharField(max_length=3, blank=True, null=True)
     panel_code = models.CharField(max_length=3, blank=True, null=True)
     panels = models.ManyToManyField(
-        Panel, blank=True, db_table='stage\".\"panel_contract', related_name="contracts"
+        Panel, blank=True, db_table='stage"."panel_contract', related_name="contracts"
     )
 
     # "ie-contracts"
@@ -1486,22 +1489,20 @@ class Contract(ContractMixin, models.Model):
         return f"{self.number}: {self.project_title}"
 
     class Meta:
-        db_table = 'stage\".\"contract'
+        db_table = 'stage"."contract'
 
 
 class ContractVisionMatauranga(models.Model):
 
     number = models.CharField("contract number", max_length=40, blank=True, null=True)
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
-    code = models.ForeignKey(
-        VisionMatauranga, on_delete=models.CASCADE, db_column="code"
-    )
+    code = models.ForeignKey(VisionMatauranga, on_delete=models.CASCADE, db_column="code")
     share = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         # verbose_name = ""
         # verbose_name_plural = ""
-        db_table = 'stage\".\"contract_vm'
+        db_table = 'stage"."contract_vm'
         # auto_created = True
         unique_together = (("contract", "code"),)
 
@@ -1514,32 +1515,27 @@ class ContractVisionMataurangaNotes(models.Model):
     notes = models.TextField(null=True, blank=True)
 
     class Meta:
-        db_table = 'stage\".\"contract_vm_notes'
+        db_table = 'stage"."contract_vm_notes'
 
 
 class ContractSeo(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
-    seo = models.ForeignKey(
-        Seo, on_delete=models.CASCADE, verbose_name="SEO"
-    )
+    seo = models.ForeignKey(Seo, on_delete=models.CASCADE, verbose_name="SEO")
     share = models.PositiveSmallIntegerField(null=True, blank=True)
 
     def __str__(self):
         return self.code_id
 
     class Meta:
-        db_table = 'stage\".\"contract_seo'
+        db_table = 'stage"."contract_seo'
         unique_together = (("contract", "seo"),)
         verbose_name = "contract SEO"
         verbose_name_plural = "contract SEOs"
 
 
-
 class ContractRcc(models.Model):
     contract = models.ForeignKey(Contract, on_delete=models.CASCADE)
-    rcc = models.ForeignKey(
-        Rcc, on_delete=models.CASCADE, verbose_name="RCC"
-    )
+    rcc = models.ForeignKey(Rcc, on_delete=models.CASCADE, verbose_name="RCC")
     share = models.PositiveSmallIntegerField(default=True, null=True, blank=True)
 
     def __str__(self):
@@ -1547,7 +1543,7 @@ class ContractRcc(models.Model):
 
     class Meta:
         # auto_created = True
-        db_table = 'stage\".\"contract_rcc'
+        db_table = 'stage"."contract_rcc'
         unique_together = (("contract", "rcc"),)
         verbose_name = "contract RCC"
         verbose_name_plural = "contract RCCs"
@@ -1565,7 +1561,7 @@ class ContractFor(models.Model):
 
     class Meta:
         # auto_created = True
-        db_table = 'stage\".\"contract_for'
+        db_table = 'stage"."contract_for'
         unique_together = (("contract", "code"),)
         verbose_name = "contract FOR"
         verbose_name_plural = "contract FORs"
@@ -1574,7 +1570,7 @@ class ContractFor(models.Model):
 simple_history.register(
     Contract,
     inherit=True,
-    table_name='stage\".\"contract_history',
+    table_name='stage"."contract_history',
     history_change_reason_field=models.CharField(max_length=400, null=True),
     bases=[ContractMixin, models.Model],
 )
@@ -1588,7 +1584,7 @@ class ContractAmount(models.Model):
     amount = models.DecimalField(max_digits=10, decimal_places=4)
 
     class Meta:
-        db_table = 'stage\".\"contract_amount'
+        db_table = 'stage"."contract_amount'
         unique_together = (("contract", "year"),)
 
 
@@ -1623,7 +1619,7 @@ class ContractAllocation(models.Model):
     duration = models.IntegerField(blank=True, null=True)
 
     class Meta:
-        db_table = 'stage\".\"contract_allocation'
+        db_table = 'stage"."contract_allocation'
         unique_together = (("contract", "contract_number", "period"),)
 
 
@@ -1636,7 +1632,7 @@ class ContractPanelAllocation(models.Model):
     panel_code = models.CharField(max_length=3, blank=True, null=True)
 
     class Meta:
-        db_table = 'stage\".\"contract_panel_allocation'
+        db_table = 'stage"."contract_panel_allocation'
 
 
 class ContractTeam(models.Model):
@@ -1679,7 +1675,7 @@ class ContractTeam(models.Model):
     notes = models.TextField(null=True, blank=True)
 
     class Meta:
-        db_table = 'stage\".\"contract_team'
+        db_table = 'stage"."contract_team'
         unique_together = (("contract", "contract_number", "person", "person_name"),)
 
 
@@ -1701,7 +1697,7 @@ class ContractHost(models.Model):
     )
 
     class Meta:
-        db_table = 'stage\".\"contract_host'
+        db_table = 'stage"."contract_host'
         unique_together = (("source", "source_code", "coordinator", "coordinator_code"),)
 
 
@@ -1716,7 +1712,7 @@ class ContractVisit(models.Model):
     is_completed = models.BooleanField(blank=True, null=True)
 
     class Meta:
-        db_table = 'stage\".\"contract_visit'
+        db_table = 'stage"."contract_visit'
 
 
 def default_user():
@@ -1751,7 +1747,7 @@ class ContractLog(models.Model):
         return super().save(*args, **kwargs)
 
     class Meta:
-        db_table = 'stage\".\"contract_log'
+        db_table = 'stage"."contract_log'
 
 
 class PublicationType(models.Model):
@@ -1765,7 +1761,7 @@ class PublicationType(models.Model):
         return f"{self.code}: {self.description}"
 
     class Meta:
-        db_table = 'stage\".\"publication_type'
+        db_table = 'stage"."publication_type'
 
 
 class PublicationStatus(models.Model):
@@ -1775,14 +1771,17 @@ class PublicationStatus(models.Model):
     description = models.CharField(max_length=100, blank=True, null=True)
 
     def natural_key(self):
-        return (self.type, self.code,)
+        return (
+            self.type,
+            self.code,
+        )
 
     def __str__(self):
         return f"{self.type.code}/{self.code}: {self.description}"
 
     class Meta:
         verbose_name_plural = "publication statuses"
-        db_table = 'stage\".\"publication_status'
+        db_table = 'stage"."publication_status'
         unique_together = (("type", "code"),)
 
 
@@ -1827,7 +1826,7 @@ class Publication(models.Model):
         return f"{self.contract_number}: {self.title}"
 
     class Meta:
-        db_table = 'stage\".\"publication'
+        db_table = 'stage"."publication'
 
 
 class CoordinatorRole(models.Model):
@@ -1844,7 +1843,7 @@ class CoordinatorRole(models.Model):
         return f"{self.code}: {self.description}"
 
     class Meta:
-        db_table = 'stage\".\"coordinator_role'
+        db_table = 'stage"."coordinator_role'
 
 
 class CoordinatorRoleFund(models.Model):
@@ -1855,7 +1854,7 @@ class CoordinatorRoleFund(models.Model):
 
     class Meta:
         # auto_created = True
-        db_table = 'stage\".\"coordinator_role_fund'
+        db_table = 'stage"."coordinator_role_fund'
         unique_together = (("coordinator_role", "fund"),)
 
 
@@ -1888,7 +1887,7 @@ class Coordinator(models.Model):
         return f"{self.source.code}/{self.role}: {self.person}"
 
     class Meta:
-        db_table = 'stage\".\"coordinator'
+        db_table = 'stage"."coordinator'
         unique_together = (("role", "person", "source"),)
 
 
@@ -1925,7 +1924,7 @@ class Referee(models.Model):
     url = models.CharField(max_length=100, blank=True, null=True)
 
     class Meta:
-        db_table = 'stage\".\"referee'
+        db_table = 'stage"."referee'
         unique_together = (("proposal", "person"),)
 
 
@@ -2006,7 +2005,7 @@ class ContractReporting(models.Model):
     duration = models.IntegerField(blank=True, null=True)
 
     class Meta:
-        db_table = 'stage\".\"contract_reporting'
+        db_table = 'stage"."contract_reporting'
         unique_together = (("contract", "contract_number", "period", "type", "due_date"),)
 
 
@@ -2033,14 +2032,14 @@ class ReportContent(models.Model):
     progress_comment = models.TextField(blank=True, null=True)
     principal = models.CharField(max_length=255, blank=True, null=True)
     vm = models.TextField(blank=True, null=True)
-    data_repositories = models.TextField(db_column='data_repositories', blank=True, null=True)
+    data_repositories = models.TextField(db_column="data_repositories", blank=True, null=True)
     national_conference_presentations = models.SmallIntegerField(blank=True, null=True)
 
     def __str__(self):
         return self.report_id or f"ID: {self.pk}"
 
     class Meta:
-        db_table = 'stage\".\"report_content'
+        db_table = 'stage"."report_content'
 
 
 class RftContrib(models.Model):
@@ -2050,7 +2049,7 @@ class RftContrib(models.Model):
     fund_activity = models.CharField(max_length=255, blank=True, null=True)
 
     class Meta:
-        db_table = 'stage\".\"rft_contrib'
+        db_table = 'stage"."rft_contrib'
 
 
 class CollaboratorCountry(models.Model):
@@ -2075,7 +2074,7 @@ class CollaboratorCountry(models.Model):
     )
 
     class Meta:
-        db_table = 'stage\".\"collaborator_country'
+        db_table = 'stage"."collaborator_country'
         unique_together = (("proposal", "country", "source"),)
 
 
@@ -2118,7 +2117,7 @@ class ContractEvent(models.Model):
     note = models.CharField(max_length=255, blank=True, null=True)
 
     class Meta:
-        db_table = 'stage\".\"contract_event'
+        db_table = 'stage"."contract_event'
 
 
 class ProposalExchange(models.Model):
@@ -2140,7 +2139,7 @@ class ProposalExchange(models.Model):
     duration_days = models.PositiveSmallIntegerField(blank=True, null=True)
 
     class Meta:
-        db_table = 'stage\".\"proposal_exchange'
+        db_table = 'stage"."proposal_exchange'
         # unique_together = (("proposal", "country", "traveller", "country_name", "start_date"),)
 
 
@@ -2166,7 +2165,7 @@ class ContractExchange(models.Model):
     notes = models.CharField(max_length=255, blank=True, null=True, help_text="Reported notes")
 
     class Meta:
-        db_table = 'stage\".\"contract_exchange'
+        db_table = 'stage"."contract_exchange'
         # unique_together = (("contract", "country", "traveller", "country_name", "start_date"),)
 
 
@@ -2191,9 +2190,8 @@ class CollaborationPartner(models.Model):
     )
 
     class Meta:
-        db_table = 'stage\".\"collaboration_partner'
+        db_table = 'stage"."collaboration_partner'
         unique_together = (("person", "proposal"),)
-
 
 
 class VariationLookup(models.Model):
@@ -2204,5 +2202,4 @@ class VariationLookup(models.Model):
         return f"{self.level}: {self.description}"
 
     class Meta:
-        db_table = 'stage\".\"variation_lookup'
-
+        db_table = 'stage"."variation_lookup'
