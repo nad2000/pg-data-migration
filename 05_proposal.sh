@@ -71,7 +71,7 @@ CREATE OR REPLACE FUNCTION proposal_year(varchar) RETURNS varchar AS $\$
 $\$ LANGUAGE SQL;
 EOF
 
-psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='app_id' AND table_schema='${SCHEMA}'" | while read -r table
+psql -Xnz0t -c "SELECT table_name FROM information_schema.columns WHERE column_name='app_id' AND table_schema='${SCHEMA}'" | while read -r table
 do
   if [ -n "${table}" ] && ! has_column "${table}" proposal ; then
     echo "**** \"${SCHEMA}\".\"${table}\""
@@ -187,6 +187,12 @@ EOF
 
 for t in $(psql -Xnz0t -U  pmspp pmspp -c "SELECT table_name FROM ${SCHEMA}.proposal_tables ORDER BY ordering, table_name") ; do
 
+  has_column "${t}" pi && psql <<EOF
+SET search_path TO stage,"\$user",public;
+\echo ... ALTER TABLE "${SCHEMA}"."${t}"
+ALTER TABLE "${SCHEMA}"."${t}" RENAME COLUMN pi TO principal;
+EOF
+
   psql <<EOF
 SET search_path TO stage,"\$user",public;
 \echo ... ALTER TABLE "${SCHEMA}"."${t}" ...
@@ -217,6 +223,36 @@ ALTER TABLE "${SCHEMA}"."${t}"
   ADD COLUMN IF NOT EXISTS project text default NULL;
 EOF
 
+  psql <<EOF
+  UPDATE "${SCHEMA}"."${t}" AS p
+  SET source=upper(COALESCE(m.source, split_part(p.proposal, '-', 3)))
+  FROM "${PROPOSAL_MASTER}" AS m
+  WHERE p.source IS NULL OR trim(p.source)='' AND m.proposal=p.proposal;
+
+  UPDATE "${SCHEMA}"."${t}" AS p
+  SET year=COALESCE(p.app_year, m.year, proposal_year(p.proposal))
+  FROM "${PROPOSAL_MASTER}" AS m
+  WHERE p.year IS NULL OR trim(p.year)='' AND m.proposal=p.proposal;
+
+  UPDATE "${SCHEMA}"."${t}"
+  SET state=CASE
+    WHEN app_status IS NULL AND '${t}' ~ '^ar_' THEN 'archived'
+    WHEN TRIM(app_status)='' AND '${t}' ~ '^ar_' THEN 'archived'
+    WHEN app_status IS NOT NULL AND  THEN lower(app_status)
+    ELSE 'submitted'
+  END
+  WHERE state IS NULL OR trim(state)='';
+
+  UPDATE "${SCHEMA}"."${t}"
+  SET duration=CASE
+      WHEN ((duration_years IS NULL OR duration_years=0)
+        AND (duration_months IS NULL OR duration_months=0)
+        AND (duration_days IS NULL OR duration_days=0)) THEN NULL::interval
+      ELSE make_interval(duration_years, duration_months,0,duration_days)
+    END
+  WHERE duration IS NULL AND (duration_years IS NOT NULL OR duration_months IS NOT NULL OR duration_days IS NOT NULL);
+EOF
+
   case "${t}" in
     *_preliminary)
       psql <<EOF
@@ -241,14 +277,15 @@ WITH s AS (
     p.summary,
     COALESCE(p.fund, '$DEFAULT_FUND') AS fund,
     p.abstract,
-    p.app_year,
+    p.year,
+    COALESCE(p.duration, f.duration) AS duration,
     true AS is_preliminary
   FROM "${SCHEMA}"."${t}" AS p LEFT JOIN "${SCHEMA}"."${t/_preliminary/_full}" AS f
     ON f.proposal=p.proposal
 ), d AS (
 	SELECT DISTINCT ON (s.proposal)
 	  '${SCHEMA}' AS source_db,
-	  CASE WHEN '${t}' ~ '^ar_' THEN 'archived' ELSE 'submitted' END AS state,
+          s.state,
 	  s.proposal,
 	  s.project_title,
 	  s.decision,
@@ -259,8 +296,8 @@ WITH s AS (
 	  c.id AS coordinator_id, s.coordinator,
 	  p.id AS principal_id, s.principal,
 	  f.id AS fund_id,
-	  o.id,
-	  COALESCE(s.app_year, m.year, proposal_year(s.proposal)) AS year,
+	  s.year,
+	  s.duration,
 	  is_preliminary,
           o.id AS source_id
 	FROM s
@@ -284,11 +321,12 @@ WHEN NOT MATCHED THEN INSERT (
   principal_code,
   fund_id,
   source_id,
+  duration,
   "year")
 VALUES (
   d.source_db,
   d.is_preliminary,
-  state,
+  d.state,
   d.proposal, d.project_title, d.decision, d.active, d.panels,
   d.category,
   d.keywords,
@@ -298,10 +336,11 @@ VALUES (
   d.principal_id, d.principal,
   d.fund_id,
   d.source_id,
-  COALESCE(d.year, proposal_year(d.proposal)))
+  d.duration,
+  d.year
 WHEN MATCHED THEN UPDATE SET
   source_db=coalesce(t.source_db, '${SCHEMA}'),
-  -- state=
+  state=d.state,
   project_title=coalesce(t.project_title, d.project_title),
   decision=coalesce(t.decision, d.decision),
   active=coalesce(t.active, d.active),
@@ -316,6 +355,7 @@ WHEN MATCHED THEN UPDATE SET
   principal_id=coalesce(t.principal_id, d.principal_id),
   fund_id=coalesce(t.fund_id, d.fund_id),
   source_id=coalesce(t.source_id, d.source_id),
+  duration=coalesce(t.duration, d.duration),
   year=coalesce(t.year, d.year),
   is_preliminary=coalesce(t.is_preliminary, d.is_preliminary)
 ;
@@ -344,14 +384,16 @@ WITH s AS (
     p.summary,
     COALESCE(f.fund, '$DEFAULT_FUND') AS fund,
     f.abstract,
-    p.app_year,
+    p.year,
+    p.duration,
+    p.state,
     (f.proposal IS NULL) AS is_preliminary
   FROM "${SCHEMA}"."${t/_full/_preliminary}" AS p RIGHT JOIN "${SCHEMA}"."${t}" AS f
     ON f.proposal=p.proposal
 ), d AS (
 	SELECT DISTINCT ON (s.proposal)
 	  '${SCHEMA}' AS source_db,
-	  CASE WHEN '${t}' ~ '^ar_' THEN 'archived' ELSE 'submitted' END AS state,
+          s.state,
 	  s.proposal,
 	  s.project_title,
 	  s.decision,
@@ -363,7 +405,8 @@ WITH s AS (
 	  p.id AS principal_id, s.principal,
 	  f.id AS fund_id,
 	  o.id,
-	  COALESCE(s.app_year, m.year, proposal_year(s.proposal)) AS year,
+          s.duration,
+	  s.year,
 	  is_preliminary,
           o.id AS source_id
 	FROM s
@@ -387,6 +430,7 @@ WHEN NOT MATCHED THEN INSERT (
   principal_code,
   fund_id,
   source_id,
+  duration,
   "year")
 VALUES (
   d.source_db,
@@ -401,10 +445,11 @@ VALUES (
   d.principal_id, d.principal,
   d.fund_id,
   d.source_id,
-  COALESCE(d.year, proposal_year(d.proposal)))
+  d.duration,
+  d.year
 WHEN MATCHED THEN UPDATE SET
   source_db=coalesce(t.source_db, '${SCHEMA}'),
-  -- state=
+  state=d.state,
   project_title=coalesce(t.project_title, d.project_title),
   decision=coalesce(t.decision, d.decision),
   active=coalesce(t.active, d.active),
@@ -419,11 +464,129 @@ WHEN MATCHED THEN UPDATE SET
   principal_id=coalesce(t.principal_id, d.principal_id),
   fund_id=coalesce(t.fund_id, d.fund_id),
   source_id=coalesce(t.source_id, d.source_id),
+  duration=coalesce(t.duration, d.duration),
   year=coalesce(t.year, d.year),
   is_preliminary=coalesce(t.is_preliminary, d.is_preliminary)
 ;
 EOF
       ;;
+    *)
+      echo "**** Import from \"${SCHEMA}\".\"${t}\""
+      psql <<EOF
+SET search_path TO stage,"\$user",public;
+\echo -- "${SCHEMA}"."${t}"
+WITH s AS (
+  SELECT
+    p.proposal,
+    p."portal proposal id" AS portal_number,
+    -- 1 AS precenece,
+    p.principal,
+    p.coordinator,
+    COALESCE(p.project, p.title) AS project_title,
+    p.decision AS decision,
+    p.active AS active,
+    p.panels AS panels,
+    NULL AS fundsrequested,
+    NULL AS notation,
+    p.category,
+    p.keywords,
+    -- NULL AS quartile,
+    p.summary,
+    COALESCE(p.fund, '$DEFAULT_FUND') AS fund,
+    p.abstract,
+    p.duration,
+    p.year,
+    p.state,
+    NULL AS is_preliminary
+  FROM "${SCHEMA}"."${t}" AS p
+), d AS (
+	SELECT DISTINCT ON (s.proposal)
+	  '${SCHEMA}' AS source_db,
+	  s.state,
+	  s.proposal,
+	  s.project_title,
+	  s.decision,
+	  s.active,
+	  s.panels,
+	  s.category, s.keywords, s.summary, s.abstract,
+	  s.fundsrequested AS funds_requested, s.notation, -- s.quartile,
+	  c.id AS coordinator_id, s.coordinator,
+	  p.id AS principal_id,
+	  f.id AS fund_id,
+	  o.id,
+          s.duration,
+          s.year,
+	  is_preliminary,
+          o.id AS source_id,
+          ----
+          s.fund_period,
+          s.catalyst_stream,
+          s.date_start,
+          s.state,
+          s.principal,
+          s.seo_keywords,
+          s.fund_type
+	FROM s
+	LEFT JOIN person AS c ON c.code=s.coordinator
+	LEFT JOIN person AS p ON p.code=s.principal
+	LEFT JOIN ${PROPOSAL_MASTER} AS m ON m.proposal=s.proposal
+	LEFT JOIN source AS o ON o.code=m.source
+	LEFT JOIN fund AS f ON f.code=s.fund
+	ORDER BY s.proposal -- , s.precenece DESC
+)
+MERGE INTO proposal AS t
+USING d ON d.proposal=t.number
+WHEN NOT MATCHED THEN INSERT (
+  source_db, is_preliminary,
+  state, "number", project_title, decision, active, panel_list,
+  category, keyword_list, summary, abstract,
+  funds_requested, notes, -- quartile,
+  coordinator_id,
+  coordinator_code,
+  principal_id,
+  principal_code,
+  fund_id,
+  source_id,
+  duration,
+  "year")
+VALUES (
+  d.source_db,
+  d.is_preliminary,
+  d.state,
+  d.proposal, d.project_title, d.decision, d.active, d.panels,
+  d.category,
+  d.keywords,
+  d.summary, d.abstract,
+  d.funds_requested, d.notation, -- d.quartile,
+  d.coordinator_id, d.coordinator,
+  d.principal_id, d.principal,
+  d.fund_id,
+  d.source_id,
+  d.duration,
+  d.year
+WHEN MATCHED THEN UPDATE SET
+  source_db=coalesce(t.source_db, '${SCHEMA}'),
+  state=d.state,
+  project_title=coalesce(t.project_title, d.project_title),
+  decision=coalesce(t.decision, d.decision),
+  active=coalesce(t.active, d.active),
+  panel_list=coalesce(t.panel_list, d.panels),
+  category=coalesce(t.category, d.category),
+  keyword_list=coalesce(t.keyword_list, d.keywords),
+  summary=coalesce(t.summary, d.summary),
+  abstract=coalesce(t.abstract, d.abstract),
+  funds_requested=coalesce(t.funds_requested, d.funds_requested),
+  notes=coalesce(t.notes, d.notation), -- quartile,
+  coordinator_id=coalesce(t.coordinator_id, d.coordinator_id),
+  principal_id=coalesce(t.principal_id, d.principal_id),
+  fund_id=coalesce(t.fund_id, d.fund_id),
+  source_id=coalesce(t.source_id, d.source_id),
+  duration=coalesce(t.duration, d.duration),
+  year=coalesce(t.year, d.year),
+  is_preliminary=d.is_preliminary
+;
+EOF
+       ;;
   esac
 
 done
@@ -605,7 +768,7 @@ exit
 #   EXCLUDED.year);
 # EOF
 
-psql <<EOF
+has_table ar_proposal && psql <<EOF
 SET search_path TO stage,"\$user",public;
 \echo -- ALTER TABLE "${SCHEMA}".ar_proposal ...
 
@@ -626,7 +789,7 @@ WITH s AS (
       ELSE lower(app_status)
     END AS "state",
     proposal,
-    nullif(trim(pi),'') AS principal,
+    nullif(trim(s.principal),'') AS principal,
     -- 2 AS precenece,
     -- principal,
     -- coordinator,
@@ -949,7 +1112,8 @@ INSERT INTO proposal_history(
   history_change_reason)
 SELECT
   '${SCHEMA}' AS source_db,
-  id, state, "number", project_title, decision, active, panel_list,
+  id, state,
+  "number", project_title, decision, active, panel_list,
   funds_requested, notes,
   category, keyword_list, summary,
   abstract,
