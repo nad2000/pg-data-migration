@@ -59,10 +59,13 @@ EOF
 
 for t in people ar_people ; do
 
-    has_table ${t} && psql <<EOF
--- SET search_path TO stage,"\$user",public;
+  # has_column ${t} person && psql <<EOF
+# ALTER TABLE "${SCHEMA}"."${t}" RENAME COLUMN person TO code;
+# EOF
+
+  has_table ${t} && psql <<EOF
 SET search_path TO stage,"${SCHEMA}","\$user",public;
-UPDATE "${SCHEMA}"."${t}" SET code=uppper(code) WHERE code != upper(code);
+UPDATE "${SCHEMA}"."${t}" SET person=upper(person) WHERE person != upper(person);
 WITH s AS (
   SELECT s.*, c.code AS country_code
   FROM "${SCHEMA}"."${t}" AS s
@@ -204,7 +207,6 @@ done
 # EOF
 
 has_table author &&  psql <<EOF
--- SET search_path TO stage,"\$user",public;
 SET search_path TO stage,"${SCHEMA}","\$user",public;
 INSERT INTO author(
   id, person_code, lastname, firstname, initials, name,
@@ -222,7 +224,6 @@ SET (person_code, lastname, firstname, initials, name,
 EOF
 
 has_table ar_persons && psql <<EOF
--- SET search_path TO stage,"\$user",public;
 SET search_path TO stage,"${SCHEMA}","\$user",public;
 ALTER TABLE IF EXISTS "${SCHEMA}".ar_persons
   ADD COLUMN IF NOT EXISTS portal_app_id varchar(40),
@@ -315,7 +316,6 @@ ON CONFLICT (person_id, ethnicity) DO NOTHING;
 EOF
 
 psql  <<EOF
--- SET search_path TO stage,"\$user",public;
 SET search_path TO stage,"${SCHEMA}","\$user",public;
 INSERT INTO person_email_address(person_id, email, "primary", source_id)
 SELECT DISTINCT ON (p.email) p.id, p.email, true, p.source_id
@@ -327,7 +327,6 @@ ON CONFLICT (email) DO NOTHING;
 EOF
 
 has_table rcc_people &&  psql <<EOF
--- SET search_path TO stage,"\$user",public;
 SET search_path TO stage,"${SCHEMA}","\$user",public;
 INSERT INTO person_rcc(person_id, rcc_id)
 SELECT DISTINCT p.id, r.id
@@ -344,7 +343,6 @@ ON CONFLICT DO NOTHING;
 EOF
 
 has_table people-ethnicity &&  psql <<EOF
--- SET search_path TO stage,"\$user",public;
 SET search_path TO stage,"${SCHEMA}","\$user",public;
 \echo MERGE INTO person_ethnicity...
 WITH s AS (
@@ -365,7 +363,6 @@ VALUES (s.rank, s.date_lastchange, s.who, s.ethnicity, s.person_id);
 EOF
 
 has_table people-iwi &&  psql <<EOF
-- SET search_path TO stage,"\$user",public;
 SET search_path TO stage,"${SCHEMA}","\$user",public;
 \echo INSERT INTO person_iwi...
 INSERT INTO person_iwi(
@@ -381,7 +378,6 @@ ORDER BY p.id, c.id;
 EOF
 
 psql <<EOF
--- SET search_path TO stage,"\$user",public;
 SET search_path TO stage,"${SCHEMA}","\$user",public;
 \echo INSERT INTO person_contact_number...
 WITH s AS (
@@ -415,7 +411,6 @@ ON CONFLICT (type, "number", extension, person_id
 EOF
 
 psql <<EOF
--- SET search_path TO stage,"\$user",public;
 SET search_path TO stage,"${SCHEMA}","\$user",public;
 WITH s AS (
     SELECT id AS person_id, 'primary'::varchar AS type, address AS "lines",
@@ -440,7 +435,6 @@ WHERE d.id IS NULL;
 EOF
 
 psql <<EOF
--- SET search_path TO stage,"\$user",public;
 SET search_path TO stage,"${SCHEMA}","\$user",public;
 INSERT INTO person_identifier(value, code_id, person_id)
 SELECT p.orcid, (SELECT id FROM person_identifier_type WHERE code='02' LIMIT 1), p.id

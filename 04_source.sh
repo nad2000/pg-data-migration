@@ -2,14 +2,20 @@
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
 
-for t in $(psql -Xnz0t -U  pmspp pmspp -c "SELECT table_name FROM information_schema.columns WHERE table_schema='${SCHEMA}' AND column_name='source'") ; do
-    psql <<EOF
-SET search_path TO stage,"${SCHEMA}","\$user",public;
-\echo ... UPDATE "${SCHEMA}"."${t}" ...
-UPDATE "${SCHEMA}"."${t}"
-SET source=upper(source)
-WHERE source!=upper(source);
+# for t in $(psql -Xnz0t -U  pmspp pmspp -c "SELECT table_name FROM information_schema.columns WHERE table_schema='${SCHEMA}' AND column_name='source'") ;
+# psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='app_id' AND table_schema='${SCHEMA}'"
+psql -Xnz0t -U  pmspp pmspp -c "SELECT table_name FROM information_schema.columns WHERE table_schema='${SCHEMA}' AND column_name='source'" | while read -r table
+do
+  if [ -n "${table}" ]; then
+      echo --- UPDATE "${SCHEMA}"."${table}" ...
+        psql <<EOF
+    SET search_path TO stage,"${SCHEMA}","\$user",public;
+    \echo ... UPDATE "${SCHEMA}"."${table}" ...
+    UPDATE "${SCHEMA}"."${table}"
+    SET source=upper(source)
+    WHERE source!=upper(source);
 EOF
+  fi
 done
 
 if has_table source ; then
