@@ -4,7 +4,7 @@ source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/com
 
 # for t in $(psql -Xnz0t -U  pmspp pmspp -c "SELECT table_name FROM information_schema.columns WHERE table_schema='${SCHEMA}' AND column_name='source'") ;
 # psql -t0 -c "SELECT table_name FROM information_schema.columns WHERE column_name='app_id' AND table_schema='${SCHEMA}'"
-psql -Xnz0t -U  pmspp pmspp -c "SELECT table_name FROM information_schema.columns WHERE table_schema='${SCHEMA}' AND column_name='source'" | while read -r table
+psql -Xnz0t -c "SELECT table_name FROM information_schema.columns WHERE table_schema='${SCHEMA}' AND column_name='source'" | while read -r table
 do
   if [ -n "${table}" ]; then
       echo --- UPDATE "${SCHEMA}"."${table}" ...

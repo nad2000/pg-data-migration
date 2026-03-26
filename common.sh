@@ -12,7 +12,7 @@ export PGUSER=$DBUSER
 export APP=stage
 export ECHO=all
 # export PROPOSAL_MASTER=fm.proposal_master
-export PROPOSAL_MASTER=$(psql -XSn10ztq -c "SELECT schema_name FROM information_schema.schemata where schema_name LIKE 'fm%' order by 1 desc limit 1").proposal_master
+export PROPOSAL_MASTER=$(psql -XSn10ztq -c "SELECT table_schema||'.'||table_name FROM information_schema.tables WHERE table_name='proposal_master' AND (table_schema LIKE 'fm%' OR table_schema='${SCHEMA}') ORDER BY CASE table_schema WHEN '${SCHEMA}' THEN 0 ELSE 1 END, 1 DESC LIMIT 1")
 
 
 function has_table() {
