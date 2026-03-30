@@ -83,6 +83,24 @@ FROM s JOIN proposal_team AS pt
 ON CONFLICT (member_id, "period") DO NOTHING;
 EOF
 
+psql  <<EOF
+SET search_path TO stage,"\$user",public;
+ALTER TABLE stage.proposal ADD COLUMN IF NOT EXISTS is_team_application boolean;
+WITH s AS (
+  SELECT p.number, count(*) AS team_size
+  FROM proposal_team AS pt JOIN proposal AS p ON p.id=pt.proposal_id
+  WHERE p.is_team_application IS NULL
+  GROUP BY p.number
+)
+UPDATE proposal AS p
+SET is_team_application=s.team_size>1
+FROM s WHERE p.number=s.number AND p.is_team_application IS NULL;
+
+UPDATE proposal AS p
+SET is_team_application=false
+WHERE is_team_application IS NULL;
+EOF
+
 # psql  <<EOF
 #
 # SET search_path TO stage,"\$user",public;

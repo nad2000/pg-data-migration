@@ -1125,3 +1125,14 @@ EOF
 
 fix_numbers proposal
 
+psql <<EOF
+-- link to organizations
+ALTER TABLE stage.proposal ADD COLUMN IF NOT EXISTS org_id integer;
+
+UPDATE stage.proposal AS p
+SET org_id=o.id
+FROM organisation AS o JOIN stage.source AS s ON s.code=o.code
+WHERE
+  p.org_id IS NULL
+  AND s.id=p.source_id;
+EOF
