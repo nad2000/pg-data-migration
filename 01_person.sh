@@ -130,6 +130,18 @@ WHEN MATCHED THEN UPDATE SET
   "ref_update_request"=coalesce(d."ref_update_request", s."ref update request"),
   "date_update_request"=coalesce(d."date_update_request", s."date update request"),
   source_db=coalesce(d.source_db, '${SCHEMA}');
+
+\echo UPDATE emails... assign temporary email addresses to records with missing emails to allow deduplication of records with the same email address but different codes.
+UPDATE stage.person SET email='P/'||code||'@portals.royalsociety.org.nz' WHERE email IS NULL;
+
+\echo deduplicate emails...
+WITH s AS (
+	SELECT code, email, lag(email) OVER (PARTITION BY email) AS email0
+	FROM stage.person)
+UPDATE stage.person AS p
+SET email=REPLACE(s.email, '@', '+'||s.code||'@')
+FROM s WHERE email0 IS NOT NULL AND p.code=s.code;
+
 /*
 INSERT INTO person(
   code, orcid, activity, title, initials, firstname, lastname, salutation, friendly_name,

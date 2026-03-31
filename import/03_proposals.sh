@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
+
 psql <<EOF
 ALTER TABLE stage.proposal ADD COLUMN IF NOT EXISTS round_id int NULL;
 WITH s AS (
@@ -162,4 +163,87 @@ VALUES (
 	 s.summary,
 	 0, false, false, true)
 WHEN MATCHED THEN DO NOTHING;
+EOF
+
+psql <<EOF
+ALTER TABLE stage.proposal_team ADD COLUMN IF NOT EXISTS is_funded boolean;
+WITH s0 AS (SELECT member_id, sum(fte) AS fte FROM stage.proposal_effort GROUP BY member_id),
+s AS (
+  SELECT pt.id, s0.fte
+  FROM stage.proposal_team AS pt LEFT JOIN s0 ON s0.member_id=pt.id
+)
+UPDATE stage.proposal_team AS pt
+SET is_funded=(s.fte IS NOT NULL AND s.fte>0.0)
+FROM s WHERE s.id=pt.id AND pt.is_funded IS NULL;
+EOF
+
+psql <<EOF
+WITH s0 AS (
+	SELECT
+		a.id AS application_id,
+		p.id AS person_id,
+		coalesce(p.email, u.email,
+			'P/'||s.person_code||'@portals.royalsociety.org.nz',
+			'P/NA@portals.royalsociety.org.nz'
+			) AS email,
+		p.user_id,
+		s.role,
+		s.is_funded,
+		s.is_postdoc,
+		s.person_code
+	FROM stage.proposal_team AS s
+	JOIN stage.proposal AS pr ON pr.id=s.proposal_id
+	LEFT JOIN stage.person AS sp ON s.person_id=sp.id AND s.person_code=sp.code
+	LEFT JOIN person AS p ON p.id=sp.person_id AND s.person_code=p.code
+	LEFT JOIN users_user AS u ON u.id=p.user_id
+	JOIN application AS a ON a.number=pr.number AND a.site_id=0
+		AND a.is_preliminary IS NOT DISTINCT FROM pr.is_preliminary
+	-- LEFT JOIN "member" AS m ON
+), s AS (
+	SELECT DISTINCT ON (application_id, email) s0.*
+	FROM s0
+	ORDER BY application_id, email
+)
+MERGE INTO "member" AS t
+USING s ON s.application_id=t.application_id AND s.email=t.email
+WHEN NOT MATCHED THEN INSERT (application_id, person_id, email, user_id, "role", is_funded, is_postdoc)
+	VALUES(s.application_id, s.person_id, s.email, s.user_id, s.role, s.is_funded, s.is_postdoc)
+WHEN MATCHED
+	AND (
+		s.person_id IS DISTINCT FROM t.person_id
+		OR s.user_id IS DISTINCT FROM t.user_id
+		OR s.role IS DISTINCT FROM t.role
+		OR s.is_funded IS DISTINCT FROM t.is_funded
+		OR s.is_postdoc IS DISTINCT FROM t.is_postdoc)
+THEN UPDATE SET
+	 person_id=coalesce(s.person_id, t.person_id),
+	 user_id=coalesce(s.user_id, t.user_id),
+	 "role"=coalesce(s.role, t.role),
+	 is_funded=coalesce(s.is_funded, t.is_funded),
+	 is_postdoc=coalesce(s.is_postdoc, t.is_postdoc);
+EOF
+
+psql <<EOF
+WITH s AS (
+	SELECT DISTINCT ON (m.id, s.period)
+		m.id AS member_id,
+		-- s.member_id,
+		s.period,
+		s.fte
+	FROM stage.proposal_effort AS s
+	JOIN stage.proposal_team AS pt ON pt.id=s.member_id
+	JOIN stage.proposal AS sp ON sp.id=pt.proposal_id
+	JOIN person AS p ON pt.person_code=p.code
+	JOIN application AS a ON a.number=pt.proposal_number AND a.site_id=0
+		AND a.is_preliminary IS NOT DISTINCT FROM sp.is_preliminary
+	JOIN "member" AS m ON m.application_id=a.id AND m.person_id=p.id
+	WHERE s.fte>0.0
+	ORDER BY m.id, s.period
+)
+MERGE INTO member_effort AS t
+USING s ON s.member_id=t.member_id AND s.period=t.period
+WHEN NOT MATCHED THEN INSERT (member_id, "period", fte)
+	VALUES(s.member_id, s."period", s.fte)
+WHEN MATCHED AND t.fte IS DISTINCT FROM s.fte THEN UPDATE SET
+	 fte=coalesce(s.fte, t.fte);
 EOF
