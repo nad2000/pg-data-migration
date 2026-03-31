@@ -187,6 +187,8 @@ WITH s0 AS (
 			'P/NA@portals.royalsociety.org.nz'
 			) AS email,
 		p.user_id,
+		coalesce(u.first_name, p.first_name, sp.firstname) AS first_name,
+		coalesce(u.last_name, p.last_name, sp.lastname) AS last_name,
 		s.role,
 		s.is_funded,
 		s.is_postdoc,
@@ -206,17 +208,23 @@ WITH s0 AS (
 )
 MERGE INTO "member" AS t
 USING s ON s.application_id=t.application_id AND s.email=t.email
-WHEN NOT MATCHED THEN INSERT (application_id, person_id, email, user_id, "role", is_funded, is_postdoc)
-	VALUES(s.application_id, s.person_id, s.email, s.user_id, s.role, s.is_funded, s.is_postdoc)
+WHEN NOT MATCHED THEN INSERT (
+		application_id, person_id, email, user_id, "role", is_funded, is_postdoc, first_name, last_name)
+	VALUES(s.application_id, s.person_id, s.email, s.user_id, s.role, s.is_funded, s.is_postdoc, s.first_name, s.last_name)
 WHEN MATCHED
 	AND (
 		s.person_id IS DISTINCT FROM t.person_id
 		OR s.user_id IS DISTINCT FROM t.user_id
 		OR s.role IS DISTINCT FROM t.role
 		OR s.is_funded IS DISTINCT FROM t.is_funded
-		OR s.is_postdoc IS DISTINCT FROM t.is_postdoc)
+		OR s.is_postdoc IS DISTINCT FROM t.is_postdoc
+		OR s.first_name IS DISTINCT FROM t.first_name
+		OR s.last_name IS DISTINCT FROM t.last_name
+	)
 THEN UPDATE SET
 	 person_id=coalesce(s.person_id, t.person_id),
+ 	 first_name=coalesce(s.first_name, t.first_name),
+ 	 last_name=coalesce(s.last_name, t.last_name),
 	 user_id=coalesce(s.user_id, t.user_id),
 	 "role"=coalesce(s.role, t.role),
 	 is_funded=coalesce(s.is_funded, t.is_funded),
@@ -245,5 +253,5 @@ USING s ON s.member_id=t.member_id AND s.period=t.period
 WHEN NOT MATCHED THEN INSERT (member_id, "period", fte)
 	VALUES(s.member_id, s."period", s.fte)
 WHEN MATCHED AND t.fte IS DISTINCT FROM s.fte THEN UPDATE SET
-	 fte=coalesce(s.fte, t.fte);
+	 fte=coalesce(s.fte, t.fte)
 EOF
