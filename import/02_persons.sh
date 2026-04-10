@@ -151,9 +151,19 @@ FROM stage.person AS s
 WHERE s.code=t.code AND s.email IS NOT NULL AND (t.email IS NULL OR trim(t.email) = '') AND t.user_id IS NULL;
 
 UPDATE person AS t
-SET email=s.email
-FROM users_user AS s
-WHERE s.id=t.user_id AND s.email IS NOT NULL AND (t.email IS NULL OR trim(t.email) = '') ;
+SET
+	email=coalesce(t.email, s.email),
+	first_name=coalesce(t.first_name, s.first_name),
+	last_name=coalesce(t.last_name, s.last_name),
+	middle_names=coalesce(t.middle_names, s.middle_names)
+FROM users_user AS s LEFT
+WHERE s.id=t.user_id
+	AND (
+		s.email IS NOT NULL AND (t.email IS NULL OR trim(t.email) = '')
+		OR s.first_name IS NOT NULL AND (t.first_name IS NULL OR trim(t.first_name) = '')
+		OR s.last_name IS NOT NULL AND (t.last_name IS NULL OR trim(t.last_name) = '')
+		OR s.middle_names IS NOT NULL AND (t.middle_names IS NULL OR trim(t.middle_names) = '')
+	);
 EOF
 
 psql <<EOF
@@ -173,4 +183,52 @@ UPDATE stage.person AS s
 SET user_id=t.user_id
 FROM person AS t
 WHERE (t.code=s.code OR t.email=s.email) AND (s.user_id IS NULL OR t.user_id!=s.user_id);
+EOF
+
+psql <<EOF
+\echo set up the peson code conflicting entries... (by user_id)
+UPDATE person AS t
+SET code=s.code||'_'
+FROM stage.person AS s JOIN users_user AS u ON u.id = s.user_id LEFT JOIN person AS p ON p.code=s.code
+WHERE
+	s.user_id=t.user_id AND
+	p.code IS NOT NULL AND t.code IS NULL;
+
+\echo set up the peson code conflicting entries... (by email)
+UPDATE person AS t
+SET code=s.code||'_'
+FROM stage.person AS s LEFT JOIN person AS p ON p.code=s.code
+WHERE
+	s.email=t.email AND
+	p.code IS NOT NULL AND t.code IS NULL;
+
+\echo re-update the person names and email
+UPDATE person AS t
+SET
+	email=coalesce(t.email, s.email),
+	first_name=coalesce(t.first_name, s.firstname),
+	last_name=coalesce(t.last_name, s.lastname)
+FROM stage.person AS s
+WHERE (s.code=t.code OR s.code=t.code||'_')
+	AND (
+		s.email IS NOT NULL AND (t.email IS NULL OR trim(t.email) = '')
+		OR s.firstname IS NOT NULL AND (t.first_name IS NULL OR trim(t.first_name) = '')
+		OR s.lastname IS NOT NULL AND (t.last_name IS NULL OR trim(t.last_name) = '')
+	);
+
+\echo store email addresses for "about to be merged" persons
+WITH rd AS (
+SELECT
+	p.code, pp.code AS code2,
+	p.email, pp.email AS email2,
+	pp.id AS person_id
+FROM person AS p JOIN person AS pp ON pp.code=p.code||'_'
+), d AS (
+	SELECT person_id, email FROM rd
+	UNION
+	SELECT person_id, email2 FROM rd
+)
+INSERT INTO person_email(person_id, email)
+SELECT d.person_id, d.email FROM d LEFT JOIN person_email AS ea ON ea.email=d.email
+WHERE ea.id IS NULL;
 EOF
