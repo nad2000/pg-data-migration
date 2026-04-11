@@ -231,4 +231,23 @@ FROM person AS p JOIN person AS pp ON pp.code=p.code||'_'
 INSERT INTO person_email(person_id, email)
 SELECT d.person_id, d.email FROM d LEFT JOIN person_email AS ea ON ea.email=d.email
 WHERE ea.id IS NULL;
+
+\echo missing codes matching persons by email....
+WITH s0 AS (
+	SELECT t.id, CASE WHEN p.code IS NULL THEN s.code ELSE s.code||'_' END AS code
+	FROM stage.person AS s
+		JOIN account_emailaddress AS ea ON ea.email = s.email
+		JOIN person AS t ON ea.user_id=t.user_id
+		LEFT JOIN person AS p ON p.code=s.code
+	WHERE t.code IS NULL
+	UNION
+	SELECT id, code FROM person WHERE code IS NOT NULL
+), s AS (
+	SELECT DISTINCT ON (code) id, code
+	FROM s0
+	ORDER BY code, id
+)
+UPDATE person AS t SET code=t.code
+FROM s
+WHERE t.id=s.id AND t.code IS NULL;
 EOF
