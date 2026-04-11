@@ -234,11 +234,25 @@ WHERE ea.id IS NULL;
 
 \echo missing codes matching persons by email....
 WITH s0 AS (
-	SELECT t.id, CASE WHEN p.code IS NULL THEN s.code ELSE s.code||'_' END AS code
+	SELECT t.id,
+	CASE
+		WHEN p.code IS NULL THEN s.code
+		WHEN p.code LIKE '%_' THEN s.code||'+'
+		WHEN p.code LIKE '%+' THEN s.code||'*'
+		WHEN p.code LIKE '%*' THEN s.code||':'
+		WHEN p.code LIKE '%:' THEN s.code||'-'
+		ELSE s.code||'_'
+	END AS code
+
 	FROM stage.person AS s
 		JOIN account_emailaddress AS ea ON ea.email = s.email
 		JOIN person AS t ON ea.user_id=t.user_id
-		LEFT JOIN person AS p ON p.code=s.code
+		LEFT JOIN person AS p
+                  ON p.code=s.code
+                  OR p.code = s.code||'_'
+                  OR p.code = s.code||'+'
+                  OR p.code = s.code||'*'
+                  OR p.code = s.code||':'
 	WHERE t.code IS NULL
 	UNION
 	SELECT id, code FROM person WHERE code IS NOT NULL
