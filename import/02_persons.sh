@@ -265,3 +265,24 @@ UPDATE person AS t SET code=t.code
 FROM s
 WHERE t.id=s.id AND t.code IS NULL;
 EOF
+
+psql <<EOF
+SELECT id AS person_type_id FROM django_content_type WHERE model='person' AND app_label='portal' \gset
+\echo ... store the notes of the persons
+WITH vars AS (
+	SELECT id AS person_type_id FROM django_content_type WHERE model='person' AND app_label='portal' LIMIT 1
+), pn AS (
+	SELECT
+		s.person_id AS object_id,
+		s.notes AS "content",
+		vars.person_type_id AS content_type_id
+	FROM vars CROSS JOIN stage.person AS s LEFT JOIN "note" AS n
+		ON n.object_id=s.person_id
+			AND n.content_type_id=vars.person_type_id
+			AND n.content=s.notes
+ 	WHERE s.notes IS NOT NULL AND s.person_id IS NOT NULL AND n.id IS NULL
+)
+INSERT INTO note(object_id, "content", content_type_id)
+SELECT object_id, "content", content_type_id
+FROM pn;
+EOF
