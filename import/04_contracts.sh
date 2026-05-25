@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+
+source "$( cd -- "$( dirname -- "${BASH_SOURCE[0]}" )" &> /dev/null && pwd )/common.sh"
+
+psql <<EOF
+\echo ... ALTER TABLE stage.contract ADD COLUMN org_id ...
+ALTER TABLE stage. contract ADD COLUMN IF NOT EXISTS
+org_id integer NULL REFERENCES organisation(id) ON DELETE SET NULL;
+
+\echo ... link staged contracts to organisations ...
+UPDATE stage.contract AS c
+SET org_id=o.id
+FROM stage."source" AS s JOIN organisation AS o
+	ON o.code=s.code AND o.name=s.institution
+WHERE s.code=c.source_code AND c.org_id IS NULL;
+
+\echo ... merge contracts from stage to main table ...
+WITH s AS (SELECT DISTINCT ON (c.number, a.number)
+	a.id AS application_id,
+	-- a.number,
+	c.number,
+	c.refcode,
+	coalesce(c.year, c.mf_round_yr) as "year",
+	c.project_title,
+	c.start_date,
+	c.end_date,
+	c.duration,
+	CASE WHEN c.completed_on IS NOT NULL THEN 'archived' ELSE 'current' END "state",
+	true AS is_vm_na,
+	0 AS site_id
+FROM stage.contract AS c JOIN application AS a
+	ON a.number=c.proposal_number
+		AND (a.is_preliminary IS NULL OR NOT a.is_preliminary)
+  JOIN organisation AS o ON (o.code=c.source_code AND o.id=c.org_id)
+  JOIN person AS p ON p.code=c.principal_code
+  LEFT JOIN users_user AS u ON u.id=p.user_id
+ ORDER BY c.number, a.number, a.id)
+ MERGE INTO contract AS t
+ USING s ON s.number=t.number
+ WHEN MATCHED THEN DO NOTHING
+ WHEN NOT MATCHED THEN INSERT (
+	"number",
+	application_id,
+	requires_approval,
+	is_variation,
+	refcode,
+	"year",
+	project_title,
+	start_date,
+	end_date,
+	duration,
+	"state",
+	is_vm_na,
+	site_id
+ ) VALUES (
+	s.number,
+	s.application_id,
+	false,
+	false,
+	s.refcode,
+	s."year",
+	s.project_title,
+	s.start_date,
+	s.end_date,
+	s.duration,
+	s."state",
+	true,
+	0
+ );
+EOF
+
