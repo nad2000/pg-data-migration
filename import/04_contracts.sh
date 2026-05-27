@@ -69,3 +69,33 @@ FROM stage.contract AS c JOIN application AS a
  );
 EOF
 
+psql <<EOF
+\echo ... merge contract allocations from stage to main table ...
+WITH s AS (
+	SELECT
+		c.id AS contract_id,
+		-- contract_number,
+		period,
+		allocation,
+		contract_yr,
+		financial_yr
+		-- ,duration,
+		-- contract_id
+	FROM stage.contract_allocation AS s
+	  JOIN contract AS c ON c.number=s.contract_number
+)
+MERGE INTO allocation AS t
+USING s ON s.contract_id=t.contract_id AND s.period=t.period
+WHEN MATCHED AND (
+	s.allocation IS DISTINCT FROM t.allocation OR
+	s.contract_yr IS DISTINCT FROM t.contract_yr OR
+	s.financial_yr IS DISTINCT FROM t.financial_yr) THEN
+	UPDATE SET
+		allocation=coalesce(t.allocation, s.allocation),
+		contract_yr=coalesce(t.contract_yr, s.contract_yr),
+		financial_yr=coalesce(t.financial_yr, s.financial_yr)
+WHEN NOT MATCHED THEN INSERT
+	(contract_id, period, allocation, contract_yr, financial_yr)
+	VALUES
+	(s.contract_id, s.period, s.allocation, s.contract_yr, s.financial_yr);
+EOF
