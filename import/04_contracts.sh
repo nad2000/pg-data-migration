@@ -98,4 +98,28 @@ WHEN NOT MATCHED THEN INSERT
 	(contract_id, period, allocation, contract_yr, financial_yr)
 	VALUES
 	(s.contract_id, s.period, s.allocation, s.contract_yr, s.financial_yr);
+
+-- stage.contract_amount  -- NO DATA
+-- stage.contract_event -- NO DATA
+-- stage.contract_exchange -- NO DATA
+
+EOF
+
+psql <<EOF
+\echo ... merge contract FORs from stage to main table ...
+
+WITH s AS (SELECT
+	c.id AS contract_id,
+	s.code,
+	s.share
+FROM stage.contract_for AS s
+  JOIN stage.contract AS sc ON sc.id=s.contract_id
+  JOIN contract AS c ON c.number=sc.number)
+MERGE INTO contract_for AS t
+USING s
+ON t.contract_id=s.contract_id AND t.code=s.code
+WHEN MATCHED AND t.share IS DISTINCT FROM s.share THEN UPDATE
+	SET share=coalesce(t.share, s.share)
+WHEN NOT MATCHED THEN INSERT (contract_id, code, "share")
+	VALUES(s.contract_id, s.code, s.share);
 EOF
