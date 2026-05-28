@@ -102,13 +102,25 @@ WHEN NOT MATCHED THEN INSERT
 -- stage.contract_amount  -- NO DATA
 -- stage.contract_event -- NO DATA
 -- stage.contract_exchange -- NO DATA
+-- stage.contract_host -- not clear what it is (only 16 records
+/*
+Not clear how to deal with keword lists containg both ',' and ';' as separators:
+SELECT
+-- number,
+keyword_list
+-- unnest(string_to_array(keyword_list, ';'))
+FROM stage.contract
+WHERE keyword_list IS NOT NULL AND trim(keyword_list)!=''
+AND keyword_list ~ '\;' AND keyword_list ~ '\,';
+*/
 
 EOF
 
 psql <<EOF
 \echo ... merge contract FORs from stage to main table ...
 
-WITH s AS (SELECT
+WITH s AS (
+  SELECT
 	c.id AS contract_id,
 	s.code,
 	s.share
@@ -122,4 +134,24 @@ WHEN MATCHED AND t.share IS DISTINCT FROM s.share THEN UPDATE
 	SET share=coalesce(t.share, s.share)
 WHEN NOT MATCHED THEN INSERT (contract_id, code, "share")
 	VALUES(s.contract_id, s.code, s.share);
+EOF
+
+psql <<EOF
+\echo ... merge contract logs from stage to main table ...
+WITH s AS (
+	SELECT
+		(SELECT id FROM django_content_type WHERE app_label='portal' AND model='contract' LIMIT 1) AS content_type_id,
+		c.id AS object_id,
+		logged_on AS created_at,
+		note AS "content"
+	FROM stage.contract_log AS s JOIN contract AS c ON c.number=s.contract_number)
+MERGE INTO "note" AS t
+USING s ON
+	s.object_id=t.object_id
+	AND s.content_type_id=t.content_type_id
+	AND t.created_at=s.created_at
+	AND t.content=s.content
+WHEN NOT MATCHED THEN INSERT (created_at, content, object_id, content_type_id)
+	VALUES (created_at, content, object_id, content_type_id)
+WHEN MATCHED THEN DO NOTHING;
 EOF
