@@ -201,4 +201,48 @@ UNION
 SELECT upper(trim(name)), org_id FROM org_name;
 CREATE INDEX idx_org_map ON org_map(name);
 
+\echo ... merge contract members from stage to main table ...
+WITH ff AS (
+	SELECT
+	  contract_number, person_code, "role",
+	  CASE WHEN sum(fte) > 0.0001 THEN true ELSE false END AS is_funded
+	FROM stage.contract_team WHERE contract_number IS NOT NULL
+	GROUP BY contract_number, person_code, "role"
+),
+s AS (
+	SELECT DISTINCT ON (s.id)
+		p.user_id,
+		om.org_id AS org_id,
+		s.contract_number,
+		-- period,
+		-- contract_date,
+		-- code,
+		s.person_name AS "name",
+		s.person_code,
+		-- institution,
+		s.is_postdoc,
+		-- fte,
+		country_name,
+		-- contract_id,
+		s.country,
+		s."role",
+		coalesce(p.email, u.email) AS "email",
+		p.id AS person_id,
+		coalesce(ff.is_funded, false) AS is_funded
+	FROM stage.contract_team AS s LEFT JOIN person AS p ON p.code=s.person_code
+	LEFT JOIN org_map AS om ON om.name=upper(trim(s.institution))
+	LEFT JOIN users_user AS u ON p.user_id=u.id
+	LEFT JOIN ff ON ff.contract_number=s.contract_number AND ff.person_code=s.person_code AND ff."role"=s."role"
+)
+MERGE INTO contract_member AS t
+USING s JOIN contract AS c ON c.number=s.contract_number
+ON t.contract_id=c.id AND t."role"=s."role" AND (
+	t.user_id=s.user_id
+	OR s.user_id IS NULL AND t.person_id=s.person_id
+	OR s.user_id IS NULL AND s.person_id IS NOT NULL AND t.name=s.name
+)
+WHEN NOT MATCHED THEN INSERT (email, contract_id, user_id, role, is_postdoc, person_id, name, org_id, is_funded)
+VALUES  (s.email, c.id, s.user_id, s."role", s.is_postdoc, s.person_id, s.name, s.org_id, s.is_funded);
+-- TODO: Update!
+
 EOF
