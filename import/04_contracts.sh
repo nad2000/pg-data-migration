@@ -192,3 +192,13 @@ WHEN MATCHED AND s.share IS DISTINCT FROM t.share THEN
 WHEN NOT MATCHED THEN INSERT  ("share", contract_id, code)
 VALUES (s.share, c.id, seo.code);
 EOF
+
+psql <<EOF
+\echo .. org_map ...
+CREATE TEMPORARY TABLE org_map AS
+SELECT upper(trim(name)) AS "name", id AS org_id FROM organisation
+UNION
+SELECT upper(trim(name)), org_id FROM org_name;
+CREATE INDEX idx_org_map ON org_map(name);
+
+EOF
