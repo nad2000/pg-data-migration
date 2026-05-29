@@ -102,7 +102,9 @@ WHEN NOT MATCHED THEN INSERT
 -- stage.contract_amount  -- NO DATA
 -- stage.contract_event -- NO DATA
 -- stage.contract_exchange -- NO DATA
--- stage.contract_host -- not clear what it is (only 16 records
+-- stage.contract_host -- not clear what it is (only 16 records)
+-- stage.contract_panel_allocation -- not clear what it is (only 10 records)
+-- stage.contract_seo_keyword -- NO DATA
 /*
 Not clear how to deal with keword lists containg both ',' and ';' as separators:
 SELECT
@@ -154,4 +156,39 @@ USING s ON
 WHEN NOT MATCHED THEN INSERT (created_at, content, object_id, content_type_id)
 	VALUES (created_at, content, object_id, content_type_id)
 WHEN MATCHED THEN DO NOTHING;
+EOF
+
+psql <<EOF
+\echo ... merge RCCs from stage to main table ...
+MERGE INTO rcc AS t
+USING stage.rcc AS s
+ON s.rcc=t.rcc
+WHEN NOT MATCHED THEN INSERT
+	(id, rcc, description, source, code)
+	VALUES (s.id, s.rcc, s.description, s.source, s.code);
+SELECT setval(pg_get_serial_sequence('rcc', 'id')
+            , COALESCE(max(id) + 1, 1)
+            , false)
+FROM rcc;
+
+\echo ... merge contract RCCs from stage to main table ...
+MERGE INTO contract_rcc AS t
+USING stage.contract_rcc AS s
+	JOIN stage.contract AS sc ON sc.id=s.contract_id
+	JOIN contract AS c ON c.number=sc.number
+ON s.rcc_id=t.rcc_id AND c.id=t.contract_id
+WHEN NOT MATCHED THEN INSERT (share, contract_id, rcc_id)
+VALUES (s.share, c.id, s.rcc_id);
+EOF
+
+psql <<EOF
+MERGE INTO contract_seo AS t
+USING stage.contract_seo AS s JOIN stage.contract AS sc ON sc.id=s.contract_id
+  JOIN contract AS c ON c.number=sc.number
+  JOIN stage.socio_economic_objective AS seo ON seo.id=s.seo_id
+ON t.contract_id=c.id AND t.code=seo.code
+WHEN MATCHED AND s.share IS DISTINCT FROM t.share THEN
+  UPDATE SET share=coalesce(t.share, s.share)
+WHEN NOT MATCHED THEN INSERT  ("share", contract_id, code)
+VALUES (s.share, c.id, seo.code);
 EOF
